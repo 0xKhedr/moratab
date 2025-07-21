@@ -69,7 +69,7 @@ app.post('/authentication', async (req, res) => {
     res.cookie('jwt', token, {
         maxAge: JWT_AGE * 1000, // (?) Store or calculate
         // secure: true // (!) SSL required
-        sameSite: 'strict',
+        sameSite: 'none',
         priority: 'high',
     });
     res.status(200).json({
