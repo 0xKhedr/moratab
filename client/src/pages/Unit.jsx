@@ -1,56 +1,53 @@
 import './Unit.css';
-import { useState } from 'react';
-
-const initialUnit = {
-    property: 'شقق الغروب',
-    floor: 2,
-    number: '202',
-    contracts: [
-        {
-            id: 1,
-            tenant: 'أليس سميث',
-            start: '2023-01-01',
-            end: '2023-12-31',
-            status: 'نشط',
-        },
-        {
-            id: 2,
-            tenant: 'بوب جونسون',
-            start: '2022-01-01',
-            end: '2022-12-31',
-            status: 'منتهي',
-        },
-        {
-            id: 3,
-            tenant: 'كارول لي',
-            start: '2021-01-01',
-            end: '2021-12-31',
-            status: 'منتهي',
-        },
-    ],
-};
+import { useState, useEffect } from 'react';
+import { useParams } from 'react-router';
+import axios from 'axios';
+import { Link } from 'react-router';
 
 const statusOptions = ['نشط', 'منتهي'];
 
 export default function Unit() {
+    const { unitId } = useParams();
     const [editMode, setEditMode] = useState(false);
-    const [unit, setUnit] = useState(initialUnit);
-    const [editUnit, setEditUnit] = useState(initialUnit);
-    const [contracts, setContracts] = useState(initialUnit.contracts);
+    const [unit, setUnit] = useState(null);
+    const [editUnit, setEditUnit] = useState(null);
+    const [contracts, setContracts] = useState([]);
     const [contractEditId, setContractEditId] = useState(null);
     const [contractForm, setContractForm] = useState({ tenant: '', start: '', end: '', status: 'نشط' });
     const [addingContract, setAddingContract] = useState(false);
     const [deleteContractId, setDeleteContractId] = useState(null);
     const [expandedContractId, setExpandedContractId] = useState(null);
 
+    useEffect(() => {
+        axios.get(`/api/units/${unitId}`).then(res => {
+            setUnit(res.data);
+            setEditUnit(res.data);
+            setContracts(res.data.contracts || []);
+        });
+    }, [unitId]);
+
+    if (!unit) return <div>Loading...</div>;
+
+    // Add a helper to refresh unit data
+    const refreshUnit = () => {
+        axios.get(`/api/units/${unitId}`).then(res => {
+            setUnit(res.data);
+            setEditUnit(res.data);
+            setContracts(res.data.contracts || []);
+        });
+    };
+
     // Handlers for unit info
     const handleEditChange = (e) => {
         const { name, value } = e.target;
         setEditUnit((prev) => ({ ...prev, [name]: value }));
     };
+    // Unit edit/save
     const handleSave = () => {
-        setUnit({ ...editUnit, contracts });
-        setEditMode(false);
+        axios.put(`/api/units/${unitId}`, editUnit).then(() => {
+            refreshUnit();
+            setEditMode(false);
+        });
     };
     const handleCancel = () => {
         setEditUnit(unit);
@@ -67,29 +64,35 @@ export default function Unit() {
         setContractForm((prev) => ({ ...prev, [name]: value }));
     };
     const handleContractSave = () => {
-        setContracts((prev) =>
-            prev.map((c) => (c.id === contractEditId ? { ...contractForm, id: contractEditId } : c))
-        );
-        setContractEditId(null);
-        setContractForm({ tenant: '', start: '', end: '', status: 'نشط' });
+        axios.put(`/api/contracts/${contractEditId}`, contractForm).then(() => {
+            setContractEditId(null);
+            setContractForm({ tenant: '', start: '', end: '', status: 'نشط' });
+            refreshUnit();
+        });
     };
     const handleContractCancel = () => {
         setContractEditId(null);
         setContractForm({ tenant: '', start: '', end: '', status: 'نشط' });
     };
     const handleContractDelete = (id) => {
-        setContracts((prev) => prev.filter((c) => c.id !== id));
-        setDeleteContractId(null);
+        axios.delete(`/api/contracts/${id}`).then(() => {
+            setDeleteContractId(null);
+            refreshUnit();
+        });
     };
     const handleAddContract = () => {
         setAddingContract(true);
         setContractForm({ tenant: '', start: '', end: '', status: 'نشط' });
     };
     const handleAddContractSave = () => {
-        const newId = Math.max(0, ...contracts.map((c) => c.id)) + 1;
-        setContracts((prev) => [...prev, { ...contractForm, id: newId }]);
-        setAddingContract(false);
-        setContractForm({ tenant: '', start: '', end: '', status: 'نشط' });
+        axios.post('/api/contracts', {
+            ...contractForm,
+            unit: unitId
+        }).then(() => {
+            setAddingContract(false);
+            setContractForm({ tenant: '', start: '', end: '', status: 'نشط' });
+            refreshUnit();
+        });
     };
     const handleAddContractCancel = () => {
         setAddingContract(false);
@@ -105,9 +108,14 @@ export default function Unit() {
             <section className="unit-info">
                 <div className="unit-edit-bar">
                     {!editMode ? (
+                        <>
                         <button className="edit-btn" onClick={() => setEditMode(true)}>
                             تعديل
                         </button>
+                        <button className="delete-btn" onClick={handleDeleteUnit} style={{ marginRight: '1rem' }}>
+                            حذف الوحدة
+                        </button>
+                        </>
                     ) : (
                         <>
                             <button className="save-btn" onClick={handleSave}>حفظ</button>
@@ -163,7 +171,7 @@ export default function Unit() {
                                 );
                             }
                             return (
-                                <div className="contract-card" key={contract.id}>
+                                <Link to={`contracts/${contract._id}`} className="contract-card" key={contract._id} style={{ textDecoration: 'none', color: 'inherit' }}>
                                     <div className="contract-tenant"><strong>المستأجر:</strong> {contract.tenant}</div>
                                     <div className="contract-dates">
                                         <span><strong>البداية:</strong> {contract.start}</span>
@@ -172,21 +180,7 @@ export default function Unit() {
                                     <div className="contract-status">
                                         الحالة: <span className="status-badge">{contract.status}</span>
                                     </div>
-                                    <div className="contract-actions">
-                                        <button className="edit-btn" onClick={() => handleContractEdit(contract)}>تعديل</button>
-                                        {!isActive && (
-                                            <button className="cancel-btn" onClick={() => setExpandedContractId(null)}>إغلاق</button>
-                                        )}
-                                        <button className="delete-btn" onClick={() => setDeleteContractId(contract.id)}>حذف</button>
-                                    </div>
-                                    {deleteContractId === contract.id && (
-                                        <div className="delete-confirm">
-                                            <span>هل أنت متأكد من حذف العقد؟</span>
-                                            <button className="delete-btn" onClick={() => handleContractDelete(contract.id)}>نعم</button>
-                                            <button className="cancel-btn" onClick={() => setDeleteContractId(null)}>لا</button>
-                                        </div>
-                                    )}
-                                </div>
+                                </Link>
                             );
                         } else {
                             // Collapsed summary for expired contracts

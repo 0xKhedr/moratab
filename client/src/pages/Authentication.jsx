@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate, useLocation } from "react-router";
 import axios from "axios";
 
 import CheckBox from "@components/CheckBox.jsx";
@@ -8,20 +8,31 @@ import PasswordInput from "@components/PasswordInput.jsx";
 import "./Authentication.css";
 
 export function LogIn() {
-    const handleSubmit = (formData) => {
+    const navigate = useNavigate();
+    const location = useLocation();
+    const usernameRef = useRef();
+    const passwordRef = useRef();
+    const handleSubmit = (e) => {
+        e.preventDefault();
+        const username = usernameRef.current.value;
+        const password = passwordRef.current.value;
         axios.post("authentication", {
-            formData,
+            username,
+            password,
+        }, {withCredentials: true}).then(() => {
+            const from = location.state?.from?.pathname || "/";
+            navigate(from, { replace: true });
         });
     }
 
     return (<>
-        <form id="login-form" action={handleSubmit}>
+        <form id="login-form" onSubmit={handleSubmit}>
             <h3 className="title">مرحبًا بعودتك.</h3>
             <div className="input">
                 <label htmlFor="username">اسم المستخدم<span className="superscript">*</span></label>
-                <input required id="username" type="text" autoComplete="off"></input>
+                <input required id="username" type="text" autoComplete="off" ref={usernameRef} />
                 <label htmlFor="PasswordInput">كلمة المرور<span className="superscript">*</span></label>
-                <PasswordInput />    
+                <PasswordInput inputRef={passwordRef} />    
             </div>
             <div className="option">
                 <CheckBox />
@@ -34,44 +45,65 @@ export function LogIn() {
 }
 
 export function SignUp() {
-    const handleSubmit = (formData) => {
-        axios.post("authentication", {
-            formData,
+    const nameRef = useRef();
+    const usernameRef = useRef();
+    const mailRef = useRef();
+    const phoneRef = useRef();
+    const passwordRef = useRef();
+    const rePasswordRef = useRef();
+    const navigate = useNavigate();
+    const handleSubmit = (e) => {
+        e.preventDefault();
+        if (passwordRef.current.value !== rePasswordRef.current.value) {
+            alert('Passwords do not match');
+            return;
+        }
+        axios.post('/users', {
+            name: nameRef.current.value,
+            username: usernameRef.current.value,
+            mail: mailRef.current.value,
+            phone: phoneRef.current.value,
+            password: passwordRef.current.value,
+        }).then(() => {
+            alert('Signup successful! Please log in.');
+            navigate('/auth');
+        }).catch(err => {
+            alert(err.response?.data?.message || 'Signup failed');
         });
     }
 
     return (
-        <form id="signup-form" action={handleSubmit}>
+        <form id="signup-form" onSubmit={handleSubmit}>
             <h3 className="title">ابدأ الآن</h3>
             <div className="signup-sections">
                 <div className="signup-section personal-info">
                     <h4 className="section-title">المعلومات الشخصية</h4>
                     <div className="input-group">
                         <label htmlFor="name">الاسم</label>
-                        <input id="name" type="text" autoComplete="off" />
+                        <input id="name" type="text" autoComplete="off" ref={nameRef} />
                     </div>
                     <div className="input-group">
                         <label htmlFor="username">اسم المستخدم<span className="superscript">*</span></label>
-                        <input required id="username" type="text" autoComplete="off" />
+                        <input required id="username" type="text" autoComplete="off" ref={usernameRef} />
                     </div>
                     <div className="input-group">
                         <label htmlFor="mail">البريد الإلكتروني</label>
-                        <input id="mail" type="text" autoComplete="off" />
+                        <input id="mail" type="text" autoComplete="off" ref={mailRef} />
                     </div>
                     <div className="input-group">
                         <label htmlFor="phone">رقم الهاتف</label>
-                        <input id="phone" type="text" autoComplete="off" />
+                        <input id="phone" type="text" autoComplete="off" ref={phoneRef} />
                     </div>
                 </div>
                 <div className="signup-section password-info">
                     <h4 className="section-title">كلمة المرور</h4>
                     <div className="input-group">
                         <label htmlFor="PasswordInput">كلمة المرور<span className="superscript">*</span></label>
-                        <PasswordInput />
+                        <PasswordInput inputRef={passwordRef} />
                     </div>
                     <div className="input-group">
                         <label htmlFor="re-PasswordInput">تأكيد كلمة المرور<span className="superscript">*</span></label>
-                        <PasswordInput id="re-PasswordInput" />
+                        <PasswordInput id="re-PasswordInput" inputRef={rePasswordRef} />
                     </div>
                 </div>
             </div>

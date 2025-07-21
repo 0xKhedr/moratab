@@ -1,36 +1,39 @@
 import './Contract.css';
-import { useState } from 'react';
-
-const initialContract = {
-    client: 'أليس سميث',
-    unit: '202',
-    start: '2023-01-01',
-    length: '12 شهر',
-    interval: 'شهري',
-    isMonthly: true,
-    fee: 1200,
-    purpose: 'إيجار سكني',
-    status: 'نشط',
-    payments: [
-        { id: 1, due: { date: '2023-01-01', amount: 1200 }, paid: { date: '2023-01-01', amount: 1200 } },
-        { id: 2, due: { date: '2023-02-01', amount: 1200 }, paid: { date: '2023-02-02', amount: 1200 } },
-        { id: 3, due: { date: '2023-03-01', amount: 1200 }, paid: { date: '2023-03-05', amount: 1200 } },
-        { id: 4, due: { date: '2023-04-01', amount: 1200 }, paid: null },
-        { id: 5, due: { date: '2023-05-01', amount: 1200 }, paid: null },
-    ],
-};
+import { useState, useEffect } from 'react';
+import { useParams } from 'react-router';
+import axios from 'axios';
 
 const statusOptions = ['نشط', 'منتهي'];
 
 export default function Contract() {
+    const { contractId } = useParams();
     const [editMode, setEditMode] = useState(false);
-    const [contract, setContract] = useState(initialContract);
-    const [editContract, setEditContract] = useState(initialContract);
-    const [payments, setPayments] = useState(initialContract.payments);
+    const [contract, setContract] = useState(null);
+    const [editContract, setEditContract] = useState(null);
+    const [payments, setPayments] = useState([]);
     const [paymentEditId, setPaymentEditId] = useState(null);
     const [paymentForm, setPaymentForm] = useState({ due: { date: '', amount: '' }, paid: { date: '', amount: '' } });
     const [addingPayment, setAddingPayment] = useState(false);
     const [deletePaymentId, setDeletePaymentId] = useState(null);
+
+    useEffect(() => {
+        axios.get(`/api/contracts/${contractId}`).then(res => {
+            setContract(res.data);
+            setEditContract(res.data);
+            setPayments(res.data.payments || []);
+        });
+    }, [contractId]);
+
+    if (!contract) return <div>Loading...</div>;
+
+    // Add a helper to refresh contract data
+    const refreshContract = () => {
+        axios.get(`/api/contracts/${contractId}`).then(res => {
+            setContract(res.data);
+            setEditContract(res.data);
+            setPayments(res.data.payments || []);
+        });
+    };
 
     // Handlers for contract info
     const handleEditChange = (e) => {
@@ -41,9 +44,20 @@ export default function Contract() {
             setEditContract((prev) => ({ ...prev, [name]: value }));
         }
     };
+    // Contract edit/save
     const handleSave = () => {
-        setContract({ ...editContract, payments });
-        setEditMode(false);
+        axios.put(`/api/contracts/${contractId}`, editContract).then(() => {
+            refreshContract();
+            setEditMode(false);
+        });
+    };
+    // Contract delete
+    const handleDeleteContract = () => {
+        if (window.confirm('هل أنت متأكد من حذف العقد؟')) {
+            axios.delete(`/api/contracts/${contractId}`).then(() => {
+                window.location.href = '/properties';
+            });
+        }
     };
     const handleCancel = () => {
         setEditContract(contract);
@@ -52,7 +66,7 @@ export default function Contract() {
 
     // Handlers for payments CRUD
     const handlePaymentEdit = (payment) => {
-        setPaymentEditId(payment.id);
+        setPaymentEditId(payment._id);
         setPaymentForm({
             due: { ...payment.due },
             paid: payment.paid ? { ...payment.paid } : { date: '', amount: '' },
@@ -67,29 +81,35 @@ export default function Contract() {
         }
     };
     const handlePaymentSave = () => {
-        setPayments((prev) =>
-            prev.map((p) => (p.id === paymentEditId ? { ...paymentForm, id: paymentEditId } : p))
-        );
-        setPaymentEditId(null);
-        setPaymentForm({ due: { date: '', amount: '' }, paid: { date: '', amount: '' } });
+        axios.put(`/api/payments/${paymentEditId}`, paymentForm).then(() => {
+            setPaymentEditId(null);
+            setPaymentForm({ due: { date: '', amount: '' }, paid: { date: '', amount: '' } });
+            refreshContract();
+        });
     };
     const handlePaymentCancel = () => {
         setPaymentEditId(null);
         setPaymentForm({ due: { date: '', amount: '' }, paid: { date: '', amount: '' } });
     };
     const handlePaymentDelete = (id) => {
-        setPayments((prev) => prev.filter((p) => p.id !== id));
-        setDeletePaymentId(null);
+        axios.delete(`/api/payments/${id}`).then(() => {
+            setDeletePaymentId(null);
+            refreshContract();
+        });
     };
     const handleAddPayment = () => {
         setAddingPayment(true);
         setPaymentForm({ due: { date: '', amount: '' }, paid: { date: '', amount: '' } });
     };
     const handleAddPaymentSave = () => {
-        const newId = Math.max(0, ...payments.map((p) => p.id)) + 1;
-        setPayments((prev) => [...prev, { ...paymentForm, id: newId }]);
-        setAddingPayment(false);
-        setPaymentForm({ due: { date: '', amount: '' }, paid: { date: '', amount: '' } });
+        axios.post('/api/payments', {
+            ...paymentForm,
+            contract: contractId
+        }).then(() => {
+            setAddingPayment(false);
+            setPaymentForm({ due: { date: '', amount: '' }, paid: { date: '', amount: '' } });
+            refreshContract();
+        });
     };
     const handleAddPaymentCancel = () => {
         setAddingPayment(false);
@@ -101,9 +121,14 @@ export default function Contract() {
             <section className="contract-details">
                 <div className="contract-edit-bar">
                     {!editMode ? (
+                        <>
                         <button className="edit-btn" onClick={() => setEditMode(true)}>
                             تعديل
                         </button>
+                        <button className="delete-btn" onClick={handleDeleteContract} style={{ marginRight: '1rem' }}>
+                            حذف العقد
+                        </button>
+                        </>
                     ) : (
                         <>
                             <button className="save-btn" onClick={handleSave}>حفظ</button>
@@ -169,8 +194,8 @@ export default function Contract() {
                     </thead>
                     <tbody>
                         {payments.map(payment => (
-                            paymentEditId === payment.id ? (
-                                <tr key={payment.id} className="payment-edit-row">
+                            paymentEditId === payment._id ? (
+                                <tr key={payment._id} className="payment-edit-row">
                                     <td><input name="due.date" value={paymentForm.due.date} onChange={handlePaymentFormChange} type="date" /></td>
                                     <td><input name="due.amount" value={paymentForm.due.amount} onChange={handlePaymentFormChange} type="number" /></td>
                                     <td><input name="paid.date" value={paymentForm.paid.date} onChange={handlePaymentFormChange} type="date" /></td>
@@ -181,19 +206,27 @@ export default function Contract() {
                                     </td>
                                 </tr>
                             ) : (
-                                <tr key={payment.id} className={payment.paid ? 'paid' : 'unpaid'}>
-                                    <td>{payment.due.date}</td>
-                                    <td>{payment.due.amount} ر.س</td>
+                                <tr key={payment._id} className={payment.paid ? 'paid' : 'unpaid'}>
+                                    <td>{payment.due?.date}</td>
+                                    <td>{payment.due?.amount} ر.س</td>
                                     <td>{payment.paid ? payment.paid.date : '-'}</td>
                                     <td>{payment.paid ? `${payment.paid.amount} ر.س` : '-'}</td>
                                     <td>
-                                        <button className="edit-btn" onClick={() => handlePaymentEdit(payment)}>تعديل</button>
-                                        <button className="delete-btn" onClick={() => setDeletePaymentId(payment.id)}>حذف</button>
-                                        {deletePaymentId === payment.id && (
+                                        <button className="edit-btn" onClick={() => handlePaymentEdit(payment)}>
+                                            تعديل
+                                        </button>
+                                        <button className="delete-btn" onClick={() => setDeletePaymentId(payment._id)}>
+                                            حذف
+                                        </button>
+                                        {deletePaymentId === payment._id && (
                                             <div className="delete-confirm">
                                                 <span>هل أنت متأكد من حذف الدفعة؟</span>
-                                                <button className="delete-btn" onClick={() => handlePaymentDelete(payment.id)}>نعم</button>
-                                                <button className="cancel-btn" onClick={() => setDeletePaymentId(null)}>لا</button>
+                                                <button className="delete-btn" onClick={() => handlePaymentDelete(payment._id)}>
+                                                    نعم
+                                                </button>
+                                                <button className="cancel-btn" onClick={() => setDeletePaymentId(null)}>
+                                                    لا
+                                                </button>
                                             </div>
                                         )}
                                     </td>

@@ -7,7 +7,13 @@ export default function PasswordInput(props) {
 
     return (<div className="PasswordInput-container">
 
-        <input required id={props.id ?? "PasswordInput"} type={visible ? "text" : "password"} autoComplete="off"></input>
+        <input
+            required
+            id={props.id ?? "PasswordInput"}
+            type={visible ? "text" : "password"}
+            autoComplete="off"
+            ref={props.inputRef}
+        />
         <button className={visible ? "active" : ""} type="button" onClick={() => { setVisible(!visible); }}></button>
         
     </div>);

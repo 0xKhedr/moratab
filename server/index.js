@@ -1,7 +1,9 @@
-import express from 'express';
+if (process.env.NODE_ENV !== 'production') await import('dotenv/config');
 import mongoose from 'mongoose';
-import jwt from 'jsonwebtoken';
+import express from 'express';
+import cors from 'cors';
 import cookieParser from 'cookie-parser';
+import jwt from 'jsonwebtoken';
 import { compare } from 'bcrypt';
 
 import {
@@ -11,6 +13,8 @@ import {
 import {
     User,
 } from './models/index.js';
+
+import apiRouter from './routes/index.js';
 
 //- MongoDB Connection
 const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27017/';
@@ -27,8 +31,14 @@ mongoose.connect(MONGO_URI, {
 });
 
 //- Express Application
+const FRONTEND_BASE_URL = process.env.FRONTEND_BASE_URL ?? 'http://localhost:8080';
+
 const app = express();
 app.use(express.json());
+app.use(cors({
+    origin: FRONTEND_BASE_URL,
+    credentials: true,
+}));
 app.use(cookieParser());
 
 //- Express Endpoints
@@ -76,8 +86,10 @@ app.delete('/authentication', (req, res) => {
     });
 });
 
+
+
 //- Express Routes
-app.use(authenticate);
+app.use('/api', authenticate, apiRouter);
 
 //- Express Listener
 const EXPRESS_PORT = process.env.PORT ?? 3030;

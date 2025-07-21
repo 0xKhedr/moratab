@@ -12,7 +12,7 @@ const propertySchema = new Schema({
         trim: true,
         minLength: 3, maxLength: 60,
     },
-    image: {
+    picture: {
         type: {
             _id: false,
             data: {

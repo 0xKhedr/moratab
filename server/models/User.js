@@ -32,7 +32,7 @@ const userSchema = new Schema({
         trim: true,
         minLength: 3, maxLength: 23,
     },
-    image: {
+    picture: {
         type: {
             _id: false,
             data: {
