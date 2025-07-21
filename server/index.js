@@ -76,6 +76,7 @@ app.post('/authentication', async (req, res) => {
     });
     res.status(200).json({
         status: 'success',
+        token, // Always return the JWT in the response body
         data: null
     });
 });
