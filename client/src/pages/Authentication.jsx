@@ -16,7 +16,7 @@ export function LogIn() {
         e.preventDefault();
         const username = usernameRef.current.value;
         const password = passwordRef.current.value;
-        axios.post("authentication", {
+        axios.post("/authentication", {
             username,
             password,
         }, {withCredentials: true}).then(() => {
