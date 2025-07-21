@@ -57,7 +57,7 @@ const router = createBrowserRouter([
   },
 ]);
 
-axios.defaults.baseURL = import.meta.BACKEND_BASE_URL ?? 'http://localhost:3030';
+axios.defaults.baseURL = import.meta.env.VITE_BACKEND_BASE_URL ?? 'http://localhost:3030';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
