@@ -44,6 +44,7 @@ app.use(cookieParser());
 //- Express Endpoints
 const JWT_SECRET = process.env.SECRET ?? 'moratab';
 const JWT_AGE = +process.env.JWT_AGE ?? 24 * 60 * 60; // (!) Seconds
+console.log(JWT_AGE);
 
 app.post('/authentication', async (req, res) => {
     const { username, password } = req.body;
@@ -71,6 +72,7 @@ app.post('/authentication', async (req, res) => {
         secure: true, // (!) SSL required
         sameSite: 'none',
         priority: 'high',
+        httpOnly: true,
     });
     res.status(200).json({
         status: 'success',
