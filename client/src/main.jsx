@@ -57,7 +57,7 @@ const router = createBrowserRouter([
   },
 ]);
 
-axios.defaults.baseURL = import.meta.env.VITE_BACKEND_BASE_URL ?? 'https://moratab.up.railway.app';
+axios.defaults.baseURL = 'https://moratab.up.railway.app';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
