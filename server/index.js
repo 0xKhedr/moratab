@@ -36,7 +36,7 @@ const FRONTEND_BASE_URL = process.env.FRONTEND_BASE_URL ?? 'http://localhost:808
 const app = express();
 app.use(express.json());
 app.use(cors({
-    domain: FRONTEND_BASE_URL,
+    origin: FRONTEND_BASE_URL,
     credentials: true,
 }));
 app.use(cookieParser());
