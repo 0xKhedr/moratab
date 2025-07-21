@@ -1,4 +1,3 @@
-import 'dotenv/config';
 import express from 'express';
 import mongoose from 'mongoose';
 import jwt from 'jsonwebtoken';
@@ -16,7 +15,7 @@ import {
 //- MongoDB Connection
 const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27017/';
 const MONGO_USERNAME = process.env.MONGO_USERNAME ?? 'admin';
-const MONGO_PASSWORD = process.env.MONGO_PASSDWORD ?? 'admin';
+const MONGO_PASSWORD = process.env.MONGO_PASSWORD ?? 'admin';
 
 mongoose.connect(MONGO_URI, {
         dbName: 'moratab',
@@ -81,7 +80,7 @@ app.delete('/authentication', (req, res) => {
 app.use(authenticate);
 
 //- Express Listener
-const EXPRESS_PORT = process.env.EXPRESS_PORT ?? 3030;
+const EXPRESS_PORT = process.env.PORT ?? 3030;
 
 const listen = app.listen(EXPRESS_PORT, () => {
     console.log(`Express Application Listening on Port ${ listen.address().port }`);

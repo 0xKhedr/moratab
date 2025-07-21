@@ -16,7 +16,7 @@ const permitSchema = new Schema({
                 type: ObjectId,
                 required: true,
             },
-            collection: {
+            entity: {
                 type: String,
                 required: true,
                 trim: true,
