@@ -74,7 +74,7 @@ export function SignUp() {
             alert('Passwords do not match');
             return;
         }
-        axios.post('/users', {
+        axios.post('/api/users', {
             name: nameRef.current.value,
             username: usernameRef.current.value,
             mail: mailRef.current.value,

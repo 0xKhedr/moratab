@@ -27,7 +27,7 @@ const userSchema = new Schema({
         minLength: 3, maxLength: 320,
     },
     phone: {
-        type: String, match: /(?:\+\d{1,3} ?)?(?:\(\d+\) ?)?(?:(?:\d{2,4}(?:[- ](?=\d{2}))?)+|\d+)/,
+        type: String,
         required: true,
         trim: true,
         minLength: 3, maxLength: 23,
