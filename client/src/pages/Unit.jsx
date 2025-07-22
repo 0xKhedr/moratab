@@ -5,7 +5,7 @@ import axios from 'axios';
 import { Link } from 'react-router';
 
 const monthlyOrDailyOptions = ['Monthly', 'Daily'];
-const purposeOptions = ['سكني', 'تجاري', 'إداري', 'صناعي', 'زراعي', 'أخرى'];
+const purposeOptions = ['سكني', 'تجاري', 'إداري', 'طبي', 'زراعي', 'أخرى'];
 
 export default function Unit() {
     const { unitId } = useParams();

@@ -197,7 +197,7 @@ export default function Home() {
             <select value={newProperty.purpose} onChange={e => setNewProperty({ ...newProperty, purpose: e.target.value })}>
               <option value="سكني">سكني</option>
               <option value="تجاري">تجاري</option>
-              <option value="مكتبي">مكتبي</option>
+              <option value="طبي">طبي</option>
               <option value="أخرى">أخرى</option>
             </select>
             <button type="submit">إضافة عقار</button>

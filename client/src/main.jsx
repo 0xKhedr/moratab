@@ -1,8 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { RouterProvider, createBrowserRouter, Navigate, useLocation, Outlet } from 'react-router';
+import { RouterProvider, createBrowserRouter, Navigate, useLocation } from 'react-router';
+
 import axios from 'axios';
-axios.defaults.withCredentials = true;
 import Cookies from 'js-cookie';
 
 import Home from '@pages/Home.jsx';
@@ -11,50 +11,35 @@ import Property from '@pages/Property.jsx';
 import Unit from '@pages/Unit.jsx';
 import Contract from '@pages/Contract.jsx';
 
-const ProtectedRoute = ({ children }) => {
-  const jwt = Cookies.get('jwt');
-  const location = useLocation();
-  if (!jwt) {
-    return <Navigate to="/auth" replace state={{ from: location }} />;
-  }
-  return children;
+const Protected = ({ children }) => {
+  return Cookies.get('jwt') ? <Navigate to="/auth" replace state={{ from: useLocation() }} /> : children;
 };
 
 const router = createBrowserRouter([
   {
     path: '/',
-    element: <ProtectedRoute><Home /></ProtectedRoute>,
+    element: <Protected><Home /></Protected>,
   },
   {
     path: '/auth',
     element: <Authentication />,
   },
   {
-    path: '/properties',
-    element: <ProtectedRoute><Outlet /></ProtectedRoute>,
-    children: [
-      {
-        path: '',
-        element: <Home />,
-      },
-      {
-        path: ':propertyId',
-        element: <Property />,
-      },
-      {
-        path: ':propertyId/units/:unitId',
-        element: <Unit />,
-      },
-      {
-        path: ':propertyId/units/:unitId/contracts/:contractId',
-        element: <Contract />,
-      },
-    ],
+    path: '/properties/:propertyId',
+    element: <Protected><Property /></Protected>,
+  },
+  {
+    path: '/properties/:propertyId/units/:unitId',
+    element: <Protected><Unit /></Protected>
+  },
+  {
+    path: '/properties/:propertyId/units/:unitId/contracts/:contractId',
+    element: <Protected><Contract /></Protected>
   },
 ]);
 
-axios.defaults.baseURL = 'https://moratab.up.railway.app';
-// axios.defaults.baseURL = 'http://localhost:3030'
+axios.defaults.baseURL = import.meta.env.VITE_BACKEND_BASE_URL ?? 'http://localhost:3030';
+axios.defaults.withCredentials = true;
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

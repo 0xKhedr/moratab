@@ -4,7 +4,7 @@ import { useParams } from 'react-router';
 import axios from 'axios';
 import { Link } from 'react-router';
 
-const purposeOptions = ['سكني', 'تجاري', 'مكتبي', 'أخرى'];
+const purposeOptions = ['سكني', 'تجاري', 'طبي', 'أخرى'];
 const statusOptions = ['مشغول', 'شاغر'];
 
 export default function Property() {

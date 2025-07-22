@@ -37,6 +37,9 @@ const app = express();
 app.use(express.json());
 app.use(cors(
     {
+        origin: '*',
+    },
+    {
         origin: FRONTEND_BASE_URL,
         credentials: true,
     },
