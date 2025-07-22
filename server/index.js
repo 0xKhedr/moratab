@@ -37,7 +37,7 @@ const app = express();
 app.use(express.json());
 app.use(cors(
     {
-        origin: '*',
+        origin: 'https://66.33.22.191:443',
     },
     {
         origin: FRONTEND_BASE_URL,
