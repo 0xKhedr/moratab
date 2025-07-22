@@ -53,8 +53,8 @@ const router = createBrowserRouter([
   },
 ]);
 
-// axios.defaults.baseURL = 'https://moratab.up.railway.app';
-axios.defaults.baseURL = 'http://localhost:3030'
+axios.defaults.baseURL = 'https://moratab.up.railway.app';
+// axios.defaults.baseURL = 'http://localhost:3030'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
