@@ -35,10 +35,16 @@ const FRONTEND_BASE_URL = process.env.FRONTEND_BASE_URL ?? 'http://localhost:808
 
 const app = express();
 app.use(express.json());
-app.use(cors({
-    origin: FRONTEND_BASE_URL,
-    credentials: true,
-}));
+app.use(cors(
+    {
+        origin: FRONTEND_BASE_URL,
+        credentials: true,
+    },
+    {
+        origin: 'http://localhost:8080',
+        credentials: true,
+    }
+));
 app.use(cookieParser());
 
 //- Express Endpoints
@@ -93,6 +99,8 @@ app.delete('/authentication', (req, res) => {
 
 //- Express Routes
 app.use('/api', authenticate, apiRouter);
+
+// Cron jobs will be handled externally
 
 //- Express Listener
 const EXPRESS_PORT = process.env.PORT ?? 3030;

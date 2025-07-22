@@ -61,11 +61,61 @@
     font-weight: 600;
 }
 
+.payments-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
 .payments-section h3 {
     font-size: 1.3rem;
     font-weight: 700;
-    margin-bottom: 1rem;
+    margin: 0;
     color: #A96424;
+}
+
+.add-payment-btn {
+    background-color: #2854C5;
+    color: white;
+    border: none;
+    border-radius: 0.25rem;
+    padding: 0.5rem 1rem;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.add-payment-btn:hover {
+    background-color: #1a3c8a;
+}
+
+.payments-summary {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+    padding: 1rem;
+    background-color: #f8f8f8;
+    border-radius: 0.5rem;
+    box-shadow: 0 0.05rem 0.2rem #00000010;
+}
+
+.summary-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.summary-label {
+    font-size: 0.9rem;
+    color: #6c757d;
+    margin-bottom: 0.25rem;
+}
+
+.summary-value {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #2854C5;
 }
 
 .payments-table {
@@ -96,6 +146,35 @@
 .payments-table tbody tr.unpaid {
     background: #fff0ed;
     color: #A96424;
+}
+
+.payment-status {
+    display: inline-block;
+    margin-right: 0.5rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 0.25rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.paid-status {
+    background-color: #e6f7e6;
+    color: #28a745;
+    border: 1px solid #28a745;
+}
+
+.unpaid-status {
+    background-color: #fff0ed;
+    color: #dc3545;
+    border: 1px solid #dc3545;
+}
+
+.payment-status-note {
+    display: block;
+    font-size: 0.75rem;
+    color: #6c757d;
+    margin-top: 0.25rem;
+    font-style: italic;
 }
 
 .payments-table tbody tr:not(:last-child) {
@@ -212,4 +291,4 @@
     .payments-table th, .payments-table td {
         padding: 0.5rem 0.5rem;
     }
-} 
+}

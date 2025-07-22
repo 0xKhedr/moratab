@@ -1,5 +1,5 @@
 import express from 'express';
-import { Property } from '../models/index.js';
+import { Property, Unit } from '../models/index.js';
 
 const router = express.Router();
 
@@ -13,7 +13,11 @@ router.get('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
     const property = await Property.findById(req.params.id).populate('owner', 'name');
     if (!property) return res.status(404).json({ message: 'Not found' });
-    res.json(property);
+    // Fetch units for this property
+    const units = await Unit.find({ property: property._id }).populate('contracts');
+    const propertyObj = property.toObject();
+    propertyObj.units = units;
+    res.json(propertyObj);
 });
 
 // Create property
@@ -51,4 +55,4 @@ router.delete('/:id', async (req, res) => {
     res.json({ message: 'Deleted' });
 });
 
-export default router; 
+export default router;

@@ -1,5 +1,5 @@
 import './Property.css';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams } from 'react-router';
 import axios from 'axios';
 import { Link } from 'react-router';
@@ -19,32 +19,33 @@ export default function Property() {
     const [editingManagerId, setEditingManagerId] = useState(null);
     const [editingManagerForm, setEditingManagerForm] = useState({ name: '', email: '' });
     const [unitEditId, setUnitEditId] = useState(null);
-    const [unitForm, setUnitForm] = useState({ number: '', status: 'شاغر', size: '', floor: '' });
+    const [unitForm, setUnitForm] = useState({ number: '', purpose: 'سكني', status: 'شاغر' });
     const [addingUnit, setAddingUnit] = useState(false);
     const [deleteUnitId, setDeleteUnitId] = useState(null);
 
-    useEffect(() => {
-        axios.get(`/api/properties/${propertyId}`).then(res => {
-            setProperty(res.data);
-            setEditProperty(res.data);
-            setUnits(res.data.units || []);
-            setManagers(res.data.managers || []);
-            setEditManagers(res.data.managers || []);
-        });
+    // Helper to refresh property data
+    const refreshProperty = useCallback(async () => {
+        try {
+            const response = await axios.get(`/api/properties/${propertyId}`);
+            const data = response.data;
+            
+            setProperty(data);
+            setEditProperty(data);
+            setUnits(data.units || []);
+            setManagers(data.managers || []);
+            setEditManagers(data.managers || []);
+        } catch (error) {
+            console.error('Error fetching property data:', error);
+            // Could add user notification here
+        }
     }, [propertyId]);
 
-    if (!property) return <div>Loading...</div>;
+    // Load property data on component mount
+    useEffect(() => {
+        refreshProperty();
+    }, [refreshProperty]);
 
-    // Add a helper to refresh property data
-    const refreshProperty = () => {
-        axios.get(`/api/properties/${propertyId}`).then(res => {
-            setProperty(res.data);
-            setEditProperty(res.data);
-            setUnits(res.data.units || []);
-            setManagers(res.data.managers || []);
-            setEditManagers(res.data.managers || []);
-        });
-    };
+    if (!property) return <div>Loading...</div>;
 
     // Handlers for property info
     const handleEditChange = (e) => {
@@ -52,15 +53,19 @@ export default function Property() {
         setEditProperty((prev) => ({ ...prev, [name]: value }));
     };
     // Property edit/save
-    const handleSave = () => {
-        axios.put(`/api/properties/${propertyId}`, {
-            ...editProperty,
-            managers: editManagers
-        }).then(() => {
+    const handleSave = async () => {
+        try {
+            await axios.put(`/api/properties/${propertyId}`, {
+                ...editProperty,
+                managers: editManagers
+            });
             refreshProperty();
             setEditMode(false);
             setEditingManagerId(null);
-        });
+        } catch (error) {
+            console.error('Error saving property:', error);
+            // Could add user notification here
+        }
     };
     const handleCancel = () => {
         setEditProperty(property);
@@ -70,11 +75,15 @@ export default function Property() {
     };
 
     // Property delete
-    const handleDeleteProperty = () => {
+    const handleDeleteProperty = async () => {
         if (window.confirm('هل أنت متأكد من حذف العقار؟')) {
-            axios.delete(`/api/properties/${propertyId}`).then(() => {
+            try {
+                await axios.delete(`/api/properties/${propertyId}`);
                 window.location.href = '/properties';
-            });
+            } catch (error) {
+                console.error('Error deleting property:', error);
+                // Could add user notification here
+            }
         }
     };
 
@@ -83,90 +92,153 @@ export default function Property() {
         const { name, value } = e.target;
         setManagerForm((prev) => ({ ...prev, [name]: value }));
     };
-    const handleAddManager = () => {
+    
+    const handleAddManager = async () => {
         if (!managerForm.name.trim() || !managerForm.email.trim()) return;
-        const newManagers = [...editManagers, { ...managerForm }];
-        axios.put(`/api/properties/${propertyId}`, {
-            ...editProperty,
-            managers: newManagers
-        }).then(() => {
+        
+        try {
+            const newManagers = [...editManagers, { ...managerForm }];
+            await axios.put(`/api/properties/${propertyId}`, {
+                ...editProperty,
+                managers: newManagers
+            });
             setManagerForm({ name: '', email: '' });
             refreshProperty();
-        });
+        } catch (error) {
+            console.error('Error adding manager:', error);
+            // Could add user notification here
+        }
     };
-    const handleRemoveManager = (idx) => {
-        const newManagers = editManagers.filter((_, i) => i !== idx);
-        axios.put(`/api/properties/${propertyId}`, {
-            ...editProperty,
-            managers: newManagers
-        }).then(refreshProperty);
+    
+    const handleRemoveManager = async (idx) => {
+        try {
+            const newManagers = editManagers.filter((_, i) => i !== idx);
+            await axios.put(`/api/properties/${propertyId}`, {
+                ...editProperty,
+                managers: newManagers
+            });
+            refreshProperty();
+        } catch (error) {
+            console.error('Error removing manager:', error);
+            // Could add user notification here
+        }
     };
     // Edit manager inline
     const handleEditManager = (manager) => {
         setEditingManagerId(manager.id);
         setEditingManagerForm({ name: manager.name, email: manager.email });
     };
+    
     const handleEditingManagerFormChange = (e) => {
         const { name, value } = e.target;
         setEditingManagerForm((prev) => ({ ...prev, [name]: value }));
     };
-    const handleSaveManagerEdit = (idx) => {
-        const newManagers = editManagers.map((m, i) => i === idx ? { ...editingManagerForm } : m);
-        axios.put(`/api/properties/${propertyId}`, {
-            ...editProperty,
-            managers: newManagers
-        }).then(() => {
+    
+    const handleSaveManagerEdit = async (idx) => {
+        try {
+            const newManagers = editManagers.map((m, i) => 
+                i === idx ? { ...editingManagerForm } : m
+            );
+            
+            await axios.put(`/api/properties/${propertyId}`, {
+                ...editProperty,
+                managers: newManagers
+            });
+            
             setEditingManagerId(null);
             refreshProperty();
-        });
+        } catch (error) {
+            console.error('Error updating manager:', error);
+            // Could add user notification here
+        }
     };
+    
     const handleCancelManagerEdit = () => {
         setEditingManagerId(null);
     };
 
-    // Handlers for units CRUD (unchanged)
+    // Handlers for units CRUD
     const handleUnitEdit = (unit) => {
         setUnitEditId(unit.id);
-        setUnitForm(unit);
+        setUnitForm({ 
+            number: unit.position?.number || '', 
+            purpose: unit.purpose, 
+            status: unit.status || 'شاغر' 
+        });
     };
+    
     const handleUnitFormChange = (e) => {
         const { name, value } = e.target;
         setUnitForm((prev) => ({ ...prev, [name]: value }));
     };
-    const handleUnitSave = () => {
-        axios.put(`/api/units/${unitEditId}`, unitForm).then(() => {
+    
+    const handleUnitSave = async () => {
+        try {
+            await axios.put(`/api/units/${unitEditId}`, {
+                position: {
+                    number: unitForm.number,
+                    floor: unitForm.floor || 0,
+                },
+                purpose: unitForm.purpose,
+                status: unitForm.status
+            });
+            
             setUnitEditId(null);
-            setUnitForm({ number: '', status: 'شاغر', size: '', floor: '' });
+            setUnitForm({ number: '', purpose: 'سكني', status: 'شاغر' });
             refreshProperty();
-        });
+        } catch (error) {
+            console.error('Error updating unit:', error);
+            // Could add user notification here
+        }
     };
+    // Initial unit form state
+    const initialUnitForm = { number: '', purpose: 'سكني', status: 'شاغر' };
+    
     const handleUnitCancel = () => {
         setUnitEditId(null);
-        setUnitForm({ number: '', status: 'شاغر', size: '', floor: '' });
+        setUnitForm(initialUnitForm);
     };
-    const handleUnitDelete = (id) => {
-        axios.delete(`/api/units/${id}`).then(() => {
+    
+    const handleUnitDelete = async (id) => {
+        try {
+            await axios.delete(`/api/units/${id}`);
             setDeleteUnitId(null);
             refreshProperty();
-        });
+        } catch (error) {
+            console.error('Error deleting unit:', error);
+            // Could add user notification here
+        }
     };
+    
     const handleAddUnit = () => {
         setAddingUnit(true);
-        setUnitForm({ number: '', status: 'شاغر', size: '', floor: '' });
+        setUnitForm(initialUnitForm);
     };
-    const handleAddUnitSave = () => {
-        axios.post('/api/units', {
-            ...unitForm,
-            property: propertyId
-        }).then(() => {
+    
+    const handleAddUnitSave = async () => {
+        try {
+            await axios.post('/api/units', {
+                position: {
+                    number: unitForm.number,
+                    floor: unitForm.floor || 0,
+                },
+                purpose: unitForm.purpose,
+                status: unitForm.status,
+                property: propertyId
+            });
+            
             setAddingUnit(false);
-            setUnitForm({ number: '', status: 'شاغر', size: '', floor: '' });
+            setUnitForm(initialUnitForm);
             refreshProperty();
-        });
+        } catch (error) {
+            console.error('Error adding unit:', error);
+            // Could add user notification here
+        }
     };
+    
     const handleAddUnitCancel = () => {
         setAddingUnit(false);
-        setUnitForm({ number: '', status: 'شاغر', size: '', floor: '' });
+        setUnitForm(initialUnitForm);
     };
 
     return (
@@ -290,34 +362,34 @@ export default function Property() {
                         unitEditId === unit._id ? (
                             <div className="unit-card unit-edit-card" key={unit._id}>
                                 <input name="number" value={unitForm.number} onChange={handleUnitFormChange} placeholder="رقم الوحدة" />
-                                <select name="status" value={unitForm.status} onChange={handleUnitFormChange}>
-                                    {statusOptions.map((s) => <option key={s} value={s}>{s}</option>)}
-                                </select>
-                                <input name="size" value={unitForm.size} onChange={handleUnitFormChange} placeholder="المساحة" />
-                                <input name="floor" value={unitForm.floor} onChange={handleUnitFormChange} placeholder="الطابق" />
+                                    <select name="purpose" value={unitForm.purpose} onChange={handleUnitFormChange}>
+                                        {purposeOptions.map((p) => <option key={p} value={p}>{p}</option>)}
+                                    </select>
+                                    <select name="status" value={unitForm.status} onChange={handleUnitFormChange}>
+                                        {statusOptions.map((s) => <option key={s} value={s}>{s}</option>)}
+                                    </select>
                                 <div className="unit-edit-actions">
                                     <button className="save-btn" onClick={handleUnitSave}>حفظ</button>
                                     <button className="cancel-btn" onClick={handleUnitCancel}>إلغاء</button>
                                 </div>
                             </div>
                         ) : (
-                            <Link to={`units/${unit._id}`} className="unit-card" key={unit._id} style={{ textDecoration: 'none', color: 'inherit' }}>
-                                <div className="unit-number">وحدة {unit.number}</div>
-                                <div className="unit-status">الحالة: {unit.status}</div>
-                                <div className="unit-size">المساحة: {unit.size}</div>
-                                <div className="unit-floor">الطابق: {unit.floor}</div>
-                                {/* Optionally, add actions for edit/delete here if needed */}
-                            </Link>
+                            <Link to={`/properties/${propertyId}/units/${unit._id}`} className="unit-card" key={unit._id} style={{ textDecoration: 'none', color: 'inherit' }}>
+                <h4>وحدة {unit.position?.number ?? ''}</h4>
+                                        <p>الغرض: {unit.purpose}</p>
+                                        <p>الحالة: {unit.status}</p>
+            </Link>
                         )
                     ))}
                     {addingUnit && (
                         <div className="unit-card unit-edit-card">
                             <input name="number" value={unitForm.number} onChange={handleUnitFormChange} placeholder="رقم الوحدة" />
+                            <select name="purpose" value={unitForm.purpose} onChange={handleUnitFormChange}>
+                                {purposeOptions.map((p) => <option key={p} value={p}>{p}</option>)}
+                            </select>
                             <select name="status" value={unitForm.status} onChange={handleUnitFormChange}>
                                 {statusOptions.map((s) => <option key={s} value={s}>{s}</option>)}
                             </select>
-                            <input name="size" value={unitForm.size} onChange={handleUnitFormChange} placeholder="المساحة" />
-                            <input name="floor" value={unitForm.floor} onChange={handleUnitFormChange} placeholder="الطابق" />
                             <div className="unit-edit-actions">
                                 <button className="save-btn" onClick={handleAddUnitSave}>إضافة</button>
                                 <button className="cancel-btn" onClick={handleAddUnitCancel}>إلغاء</button>
@@ -328,4 +400,4 @@ export default function Property() {
             </section>
         </div>
     );
-} 
+}

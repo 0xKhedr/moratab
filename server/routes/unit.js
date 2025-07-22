@@ -1,5 +1,5 @@
 import express from 'express';
-import { Unit } from '../models/index.js';
+import { Unit, Property } from '../models/index.js';
 
 const router = express.Router();
 
@@ -11,7 +11,7 @@ router.get('/', async (req, res) => {
 
 // Get unit by ID
 router.get('/:id', async (req, res) => {
-    const unit = await Unit.findById(req.params.id);
+    const unit = await Unit.findById(req.params.id).populate('property', 'name').populate('contracts');
     if (!unit) return res.status(404).json({ message: 'Not found' });
     res.json(unit);
 });
@@ -19,7 +19,14 @@ router.get('/:id', async (req, res) => {
 // Create unit
 router.post('/', async (req, res) => {
     try {
-        const unit = new Unit(req.body);
+        const { property: propertyId, ...unitData } = req.body;
+        // Fetch the property to get the owner
+        const property = await Property.findById(propertyId);
+        if (!property) {
+            return res.status(400).json({ message: 'Property not found' });
+        }
+        // Set the owner from the property
+        const unit = new Unit({ ...unitData, property: propertyId, owner: property.owner });
         await unit.save();
         res.status(201).json(unit);
     } catch (err) {
@@ -45,4 +52,4 @@ router.delete('/:id', async (req, res) => {
     res.json({ message: 'Deleted' });
 });
 
-export default router; 
+export default router;

@@ -13,14 +13,17 @@ export function LogIn() {
     const location = useLocation();
     const usernameRef = useRef();
     const passwordRef = useRef();
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
         const username = usernameRef.current.value;
         const password = passwordRef.current.value;
-        axios.post("/authentication", {
-            username,
-            password,
-        }).then((res) => {
+        
+        try {
+            const res = await axios.post("/authentication", {
+                username,
+                password,
+            });
+            
             // 100% reliable: set JWT from response body if present
             if (res.data && res.data.token) {
                 Cookies.set('jwt', res.data.token, { sameSite: 'strict' });
@@ -38,7 +41,10 @@ export function LogIn() {
             }
             const from = location.state?.from?.pathname || "/";
             navigate(from, { replace: true });
-        });
+        } catch (error) {
+            console.error('Login error:', error);
+            alert('فشل تسجيل الدخول. يرجى التحقق من اسم المستخدم وكلمة المرور.');
+        }
     }
 
     return (<>
@@ -68,24 +74,27 @@ export function SignUp() {
     const passwordRef = useRef();
     const rePasswordRef = useRef();
     const navigate = useNavigate();
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
         if (passwordRef.current.value !== rePasswordRef.current.value) {
             alert('Passwords do not match');
             return;
         }
-        axios.post('/api/users', {
-            name: nameRef.current.value,
-            username: usernameRef.current.value,
-            mail: mailRef.current.value,
-            phone: phoneRef.current.value,
-            password: passwordRef.current.value,
-        }).then(() => {
+        
+        try {
+            await axios.post('/api/users', {
+                name: nameRef.current.value,
+                username: usernameRef.current.value,
+                mail: mailRef.current.value,
+                phone: phoneRef.current.value,
+                password: passwordRef.current.value,
+            });
             alert('Signup successful! Please log in.');
             navigate('/auth');
-        }).catch(err => {
+        } catch (err) {
+            console.error('Signup error:', err);
             alert(err.response?.data?.message || 'Signup failed');
-        });
+        }
     }
 
     return (

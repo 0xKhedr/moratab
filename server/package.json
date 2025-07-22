@@ -19,9 +19,12 @@
   "scripts": {
     "scratch": "nodemon playground.js",
     "dev": "nodemon index.js",
-    "serve": "NODE_ENV=production node index.js"
+    "serve": "NODE_ENV=production node index.js",
+    "poll-orders": "node scripts/pollOrders.js",
+    "test-poll": "node scripts/testOrderPolling.js"
   },
   "dependencies": {
+    "axios": "^1.6.2",
     "bcrypt": "^6.0.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",

@@ -1,11 +1,12 @@
 import './Home.css';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { Link } from 'react-router';
 
 export default function Home() {
   const [properties, setProperties] = useState([]);
-  const [payments, setPayments] = useState([]); // TODO: fetch real payments
+  const [payments, setPayments] = useState([]); // Payments from orders
+  const [orders, setOrders] = useState([]); // Orders from API
   const [propertyFilter, setPropertyFilter] = useState('all');
   const [tenantFilter, setTenantFilter] = useState('');
   const [newProperty, setNewProperty] = useState({ name: '', occupancy: '', purpose: 'سكني' });
@@ -13,21 +14,97 @@ export default function Home() {
   const [editProperty, setEditProperty] = useState({});
   const [showAddForm, setShowAddForm] = useState(false);
 
-  useEffect(() => {
-    axios.get('/api/properties').then(res => setProperties(res.data));
-    // TODO: fetch payments from /api/payments
+  const refreshProperties = useCallback(async () => {
+    try {
+      const response = await axios.get('/api/properties');
+      setProperties(response.data);
+    } catch (error) {
+      console.error('Error fetching properties:', error);
+      alert('حدث خطأ أثناء تحميل العقارات');
+    }
   }, []);
 
-  const refreshProperties = () => {
-    axios.get('/api/properties').then(res => setProperties(res.data));
-  };
+  // Fetch orders from API
+  const fetchOrders = useCallback(async () => {
+    try {
+      const response = await axios.get('/api/orders');
+      setOrders(response.data);
+      
+      // Transform orders into payment objects for display
+      const paymentData = response.data.map(order => {
+        const payment = order.payment;
+        if (!payment) return null;
+        
+        // Get property name from the populated data
+        let propertyName = 'غير معروف';
+        let unitNumber = '';
+        let clientName = 'غير معروف';
+        
+        if (payment.contract) {
+          if (payment.contract.unit && payment.contract.unit.property) {
+            propertyName = payment.contract.unit.property.name || 'غير معروف';
+          }
+          
+          if (payment.contract.unit && payment.contract.unit.position) {
+            unitNumber = payment.contract.unit.position.number || '';
+          }
+          
+          clientName = payment.contract.client || 'غير معروف';
+        }
+        
+        return {
+          id: payment._id,
+          orderId: order._id,
+          property: propertyName,
+          unit: `وحدة ${unitNumber}`,
+          tenant: clientName,
+          due: payment.due?.date ? new Date(payment.due.date).toISOString().slice(0, 10) : '',
+          amount: payment.due?.amount || 0,
+          paid: payment.paid?.date ? new Date(payment.paid.date).toISOString().slice(0, 10) : null
+        };
+      }).filter(item => item !== null); // Remove any null items
+      
+      setPayments(paymentData);
+    } catch (error) {
+      console.error('Error fetching orders:', error);
+    }
+  }, []);
+  
+  // Poll for new orders
+  const pollOrders = useCallback(async () => {
+    try {
+      await axios.get('/api/orders/poll');
+      // After polling, refresh the orders list
+      fetchOrders();
+    } catch (error) {
+      console.error('Error polling orders:', error);
+    }
+  }, [fetchOrders]);
+  
+  useEffect(() => {
+    refreshProperties();
+    fetchOrders();
+    
+    // Poll for orders when the component mounts
+    pollOrders();
+    
+    // Set up polling interval (every hour)
+    const pollingInterval = setInterval(pollOrders, 60 * 60 * 1000);
+    
+    return () => clearInterval(pollingInterval);
+  }, [refreshProperties, fetchOrders, pollOrders]);
 
-  const handleCreate = (e) => {
+  const handleCreate = async (e) => {
     e.preventDefault();
-    axios.post('/api/properties', newProperty).then(() => {
+    try {
+      await axios.post('/api/properties', newProperty);
       setNewProperty({ name: '', occupancy: '', purpose: 'سكني' });
-      refreshProperties();
-    });
+      setShowAddForm(false);
+      await refreshProperties();
+    } catch (error) {
+      console.error('Error creating property:', error);
+      alert('حدث خطأ أثناء إضافة العقار');
+    }
   };
 
   const handleEdit = (property) => {
@@ -40,12 +117,16 @@ export default function Home() {
     setEditProperty(prev => ({ ...prev, [name]: value }));
   };
 
-  const handleEditSave = (id) => {
-    axios.put(`/api/properties/${id}`, editProperty).then(() => {
+  const handleEditSave = async (id) => {
+    try {
+      await axios.put(`/api/properties/${id}`, editProperty);
       setEditId(null);
       setEditProperty({});
-      refreshProperties();
-    });
+      await refreshProperties();
+    } catch (error) {
+      console.error('Error updating property:', error);
+      alert('حدث خطأ أثناء تحديث العقار');
+    }
   };
 
   const handleEditCancel = () => {
@@ -53,9 +134,15 @@ export default function Home() {
     setEditProperty({});
   };
 
-  const handleDelete = (id) => {
+  const handleDelete = async (id) => {
     if (window.confirm('هل أنت متأكد من حذف العقار؟')) {
-      axios.delete(`/api/properties/${id}`).then(refreshProperties);
+      try {
+        await axios.delete(`/api/properties/${id}`);
+        await refreshProperties();
+      } catch (error) {
+        console.error('Error deleting property:', error);
+        alert('حدث خطأ أثناء حذف العقار');
+      }
     }
   };
 
@@ -71,9 +158,24 @@ export default function Home() {
   const upcomingPayments = filteredPayments.filter(p => getPaymentStatus(p) === 'upcoming');
   const overduePayments = filteredPayments.filter(p => getPaymentStatus(p) === 'overdue');
 
-  // Mark as paid handler (mock)
-  const handleMarkAsPaid = (id) => {
-    setPayments(prev => prev.map(p => p.id === id ? { ...p, paid: today } : p));
+  const handleMarkAsPaid = async (id) => {
+    try {
+      // Call API to mark payment as paid
+      await axios.patch(`/api/payments/${id}/paid`, {
+        date: new Date().toISOString().slice(0, 10),
+        amount: payments.find(p => p.id === id)?.amount || 0,
+        method: 'نقدي' // Default payment method
+      });
+      
+      // After marking as paid, refresh the orders to update the UI
+      await fetchOrders();
+      
+      // Show success message
+      alert('تم تحديث حالة الدفع بنجاح');
+    } catch (error) {
+      console.error('Error marking payment as paid:', error);
+      alert('حدث خطأ أثناء تحديث حالة الدفع');
+    }
   };
 
   return (
@@ -174,7 +276,7 @@ export default function Home() {
             />
           </div>
         </div>
-        <div style={{ display: 'flex', gap: '2rem', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
           <div style={{ flex: 1, minWidth: '300px' }}>
             <h3 style={{ color: '#2854C5', fontWeight: 700, fontSize: '1.2rem' }}>المدفوعات المستحقة اليوم</h3>
             <PaymentsTable payments={duePayments} onMarkAsPaid={handleMarkAsPaid} />
@@ -196,7 +298,18 @@ export default function Home() {
 function getPaymentStatus(payment) {
   const today = new Date().toISOString().slice(0, 10);
   if (payment.paid) return 'paid';
+  
+  // Check if due date exists
+  if (!payment.due) return '';
+  
+  // Calculate days until due
+  const dueDate = new Date(payment.due);
+  const currentDate = new Date(today);
+  const diffTime = dueDate - currentDate;
+  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+  
   if (payment.due === today) return 'due';
+  if (diffDays <= 3 && diffDays > 0) return 'due'; // Due within 3 days
   if (payment.due > today) return 'upcoming';
   if (payment.due < today) return 'overdue';
   return '';
@@ -224,7 +337,7 @@ function PaymentsTable({ payments, onMarkAsPaid }) {
             <td>{p.unit}</td>
             <td>{p.tenant}</td>
             <td>{p.due}</td>
-            <td>{p.amount} ر.س</td>
+            <td>{p.amount} ج.م</td>
             <td>
               {(!p.paid && (p.due <= today)) && (
                 <button

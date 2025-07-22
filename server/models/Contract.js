@@ -3,7 +3,7 @@ const ObjectId = Schema.Types.ObjectId;
 
 const contractSchema = new Schema({
     client: {
-        type: ObjectId, ref: 'Client',
+        type: String,
         required: true,
     },
     unit: {
@@ -24,9 +24,11 @@ const contractSchema = new Schema({
         required: true,
         min: 0,
     },
-    isMonthly: {
-        type: Boolean,
-        required: true, default: true,
+    monthlyOrDaily: {
+        type: String,
+        required: true,
+        enum: ['Monthly', 'Daily'],
+        default: 'Monthly',
     },
     fee: {
         type: Number,
@@ -47,7 +49,7 @@ const contractSchema = new Schema({
                 minLength: 1, maxLength: 30
             }
         },
-        required: true,
+        required: false,
     },
     purpose: {
         type: String,

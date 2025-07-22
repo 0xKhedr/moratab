@@ -40,24 +40,21 @@ const router = createBrowserRouter([
       {
         path: ':propertyId',
         element: <Property />,
-        children: [
-          {
-            path: 'units/:unitId',
-            element: <Unit />,
-            children: [
-              {
-                path: 'contracts/:contractId',
-                element: <Contract />,
-              },
-            ],
-          },
-        ],
+      },
+      {
+        path: ':propertyId/units/:unitId',
+        element: <Unit />,
+      },
+      {
+        path: ':propertyId/units/:unitId/contracts/:contractId',
+        element: <Contract />,
       },
     ],
   },
 ]);
 
-axios.defaults.baseURL = 'https://moratab.up.railway.app';
+// axios.defaults.baseURL = 'https://moratab.up.railway.app';
+axios.defaults.baseURL = 'http://localhost:3030'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

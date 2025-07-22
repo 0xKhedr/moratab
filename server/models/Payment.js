@@ -16,20 +16,20 @@ const paymentSchema = new Schema({
             required: true,
         },
     },
-    actual: {
+    paid: {
         date: {
             type: Date,
-            required: true, default: Date,
+            required: false,
         },
         method: {
             type: String,
-            required: true,
+            required: false,
             trim: true,
             minLength: 1, maxLength: 60,
         },
         amount: {
             type: Number,
-            required: true,
+            required: false,
         },
         proof: {
             type: {
@@ -45,7 +45,7 @@ const paymentSchema = new Schema({
                     minLength: 1, maxLength: 30
                 }
             },
-            required: true,
+            required: false,
         },
     },
     note: {

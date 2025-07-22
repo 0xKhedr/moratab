@@ -45,4 +45,29 @@ router.delete('/:id', async (req, res) => {
     res.json({ message: 'Deleted' });
 });
 
-export default router; 
+// Mark payment as paid
+router.patch('/:id/paid', async (req, res) => {
+    try {
+        const { date, amount, method } = req.body;
+        
+        // Find the payment
+        const payment = await Payment.findById(req.params.id);
+        if (!payment) return res.status(404).json({ message: 'Payment not found' });
+        
+        // Update the paid information
+        payment.paid = {
+            date: date || new Date(),
+            amount: amount || payment.due.amount,
+            method: method || 'نقدي'
+        };
+        
+        // Save the updated payment
+        await payment.save();
+        
+        res.json(payment);
+    } catch (err) {
+        res.status(400).json({ message: err.message });
+    }
+});
+
+export default router;

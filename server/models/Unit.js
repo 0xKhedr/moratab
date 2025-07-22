@@ -24,7 +24,7 @@ const unitSchema = new Schema({
                 min: 0,
             },
         },
-        required: true, default: {},
+        required: false, default: {},
     },
     purpose: {
         type: String,
@@ -44,7 +44,20 @@ const unitSchema = new Schema({
         trim: true,
         minLength: 1, maxLength: 1024,
     },
-}, { versionKey: false });
+    status: {
+        type: String,
+        required: true,
+        enum: ['مشغول', 'شاغر'],
+        default: 'شاغر',
+    },
+}, { versionKey: false, toJSON: { virtuals: true },
+  toObject: { virtuals: true }});
+
+unitSchema.virtual('contracts', {
+    ref: 'Contract',
+    localField: '_id',
+    foreignField: 'unit'
+});
 
 const Unit = model('Unit', unitSchema);
 export default Unit;
