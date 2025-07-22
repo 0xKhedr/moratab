@@ -73,6 +73,7 @@ app.post('/authentication', async (req, res) => {
         sameSite: 'none',
         priority: 'high',
         httpOnly: true,
+        domain: FRONTEND_BASE_URL,
     });
     res.status(200).json({
         status: 'success',
