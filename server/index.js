@@ -31,23 +31,14 @@ mongoose.connect(MONGO_URI, {
 });
 
 //- Express Application
-const FRONTEND_BASE_URL = process.env.FRONTEND_BASE_URL ?? 'http://localhost:8080';
+const ALLOWED_ORIGINS = process.env.ALLOWED_ORIGINS?.split(' ') ?? ['http://localhost:8080', 'https://66.33.22.191:443'];
 
 const app = express();
 app.use(express.json());
-app.use(cors(
-    {
-        origin: 'https://66.33.22.191:443',
-    },
-    {
-        origin: FRONTEND_BASE_URL,
-        credentials: true,
-    },
-    {
-        origin: 'http://localhost:8080',
-        credentials: true,
-    }
-));
+app.use(cors({
+    origin: ALLOWED_ORIGINS,
+    credentials: true,
+}));
 app.use(cookieParser());
 
 //- Express Endpoints
