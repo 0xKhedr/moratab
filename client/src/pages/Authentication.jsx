@@ -22,20 +22,20 @@ export function LogIn() {
             password,
         }).then((res) => {
             // 100% reliable: set JWT from response body if present
-            if (res.data && res.data.token) {
-                Cookies.set('jwt', res.data.token, { sameSite: 'strict' });
-            } else {
-                // Fallback: Try to extract JWT from Set-Cookie header if present
-                const setCookie = res.headers && (res.headers['set-cookie'] || res.headers['Set-Cookie']);
-                if (setCookie) {
-                    const jwtMatch = Array.isArray(setCookie)
-                        ? setCookie.map(str => str.match(/jwt=([^;]+)/)).find(Boolean)
-                        : setCookie.match(/jwt=([^;]+)/);
-                    if (jwtMatch && jwtMatch[1]) {
-                        Cookies.set('jwt', jwtMatch[1], { sameSite: 'strict' });
-                    }
-                }
-            }
+            // if (res.data && res.data.token) {
+            //     Cookies.set('jwt', res.data.token, { sameSite: 'strict' });
+            // } else {
+            //     // Fallback: Try to extract JWT from Set-Cookie header if present
+            //     const setCookie = res.headers && (res.headers['set-cookie'] || res.headers['Set-Cookie']);
+            //     if (setCookie) {
+            //         const jwtMatch = Array.isArray(setCookie)
+            //             ? setCookie.map(str => str.match(/jwt=([^;]+)/)).find(Boolean)
+            //             : setCookie.match(/jwt=([^;]+)/);
+            //         if (jwtMatch && jwtMatch[1]) {
+            //             Cookies.set('jwt', jwtMatch[1], { sameSite: 'strict' });
+            //         }
+            //     }
+            // }
             const from = location.state?.from?.pathname || "/";
             navigate(from, { replace: true });
         });
