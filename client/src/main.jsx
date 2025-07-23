@@ -11,15 +11,10 @@ import Property from '@pages/Property.jsx';
 import Unit from '@pages/Unit.jsx';
 import Contract from '@pages/Contract.jsx';
 
-const Protected = ({ children }) => {
-  console.log(Cookies.get('jwt'))
-  return Cookies.get('jwt') ? children : <Navigate to='/authentication' replace state={{ from: useLocation() }} />;
-};
-
 const router = createBrowserRouter([
   {
     path: '/',
-    element: <Protected><Home /></Protected>,
+    element: <Home />,
   },
   {
     path: '/authentication',
@@ -27,15 +22,15 @@ const router = createBrowserRouter([
   },
   {
     path: '/properties/:propertyId',
-    element: <Protected><Property /></Protected>,
+    element: <Property />,
   },
   {
     path: '/properties/:propertyId/units/:unitId',
-    element: <Protected><Unit /></Protected>
+    element: <Unit />
   },
   {
     path: '/properties/:propertyId/units/:unitId/contracts/:contractId',
-    element: <Protected><Contract /></Protected>
+    element: <Contract />
   },
 ]);
 
