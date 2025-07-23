@@ -1,10 +1,10 @@
 import express from 'express';
 import { Contract, Payment } from '../models/index.js';
 
-const router = express.Router();
+const contractsRouter = express.Router();
 
 // Get all contracts
-router.get('/', async (req, res) => {
+contractsRouter.get('/', async (req, res) => {
     const contracts = await Contract.find().populate('unit');
     
     // Get payments for each contract
@@ -20,7 +20,7 @@ router.get('/', async (req, res) => {
 });
 
 // Get contract by ID
-router.get('/:id', async (req, res) => {
+contractsRouter.get('/:id', async (req, res) => {
     const contract = await Contract.findById(req.params.id).populate('unit');
     if (!contract) return res.status(404).json({ message: 'Not found' });
     
@@ -37,7 +37,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // Create contract and generate payments
-router.post('/', async (req, res) => {
+contractsRouter.post('/', async (req, res) => {
     try {
         // Start a session for transaction
         const session = await Contract.startSession();
@@ -96,7 +96,7 @@ router.post('/', async (req, res) => {
 });
 
 // Update contract
-router.put('/:id', async (req, res) => {
+contractsRouter.put('/:id', async (req, res) => {
     try {
         const contract = await Contract.findByIdAndUpdate(req.params.id, req.body, { new: true });
         if (!contract) return res.status(404).json({ message: 'Not found' });
@@ -107,10 +107,10 @@ router.put('/:id', async (req, res) => {
 });
 
 // Delete contract
-router.delete('/:id', async (req, res) => {
+contractsRouter.delete('/:id', async (req, res) => {
     const contract = await Contract.findByIdAndDelete(req.params.id);
     if (!contract) return res.status(404).json({ message: 'Not found' });
     res.json({ message: 'Deleted' });
 });
 
-export default router;
+export default contractsRouter;

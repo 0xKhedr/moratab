@@ -16,7 +16,7 @@ export default function Home() {
 
   const refreshProperties = useCallback(async () => {
     try {
-      const response = await axios.get('/api/properties');
+      const response = await axios.get('/properties');
       setProperties(response.data);
     } catch (error) {
       console.error('Error fetching properties:', error);
@@ -27,7 +27,7 @@ export default function Home() {
   // Fetch orders from API
   const fetchOrders = useCallback(async () => {
     try {
-      const response = await axios.get('/api/orders');
+      const response = await axios.get('/orders');
       setOrders(response.data);
       
       // Transform orders into payment objects for display
@@ -73,7 +73,7 @@ export default function Home() {
   // Poll for new orders
   const pollOrders = useCallback(async () => {
     try {
-      await axios.get('/api/orders/poll');
+      await axios.get('/orders/poll');
       // After polling, refresh the orders list
       fetchOrders();
     } catch (error) {
@@ -97,7 +97,7 @@ export default function Home() {
   const handleCreate = async (e) => {
     e.preventDefault();
     try {
-      await axios.post('/api/properties', newProperty);
+      await axios.post('/properties', newProperty);
       setNewProperty({ name: '', occupancy: '', purpose: 'سكني' });
       setShowAddForm(false);
       await refreshProperties();
@@ -119,7 +119,7 @@ export default function Home() {
 
   const handleEditSave = async (id) => {
     try {
-      await axios.put(`/api/properties/${id}`, editProperty);
+      await axios.put(`/properties/${id}`, editProperty);
       setEditId(null);
       setEditProperty({});
       await refreshProperties();
@@ -137,7 +137,7 @@ export default function Home() {
   const handleDelete = async (id) => {
     if (window.confirm('هل أنت متأكد من حذف العقار؟')) {
       try {
-        await axios.delete(`/api/properties/${id}`);
+        await axios.delete(`/properties/${id}`);
         await refreshProperties();
       } catch (error) {
         console.error('Error deleting property:', error);
@@ -161,7 +161,7 @@ export default function Home() {
   const handleMarkAsPaid = async (id) => {
     try {
       // Call API to mark payment as paid
-      await axios.patch(`/api/payments/${id}/paid`, {
+      await axios.patch(`/payments/${id}/paid`, {
         date: new Date().toISOString().slice(0, 10),
         amount: payments.find(p => p.id === id)?.amount || 0,
         method: 'نقدي' // Default payment method

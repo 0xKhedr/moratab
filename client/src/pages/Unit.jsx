@@ -36,7 +36,7 @@ export default function Unit() {
     // Helper to refresh unit data
     const refreshUnit = useCallback(async () => {
         try {
-            const response = await axios.get(`/api/units/${unitId}`);
+            const response = await axios.get(`/units/${unitId}`);
             const data = response.data;
             
             setUnit(data);
@@ -66,7 +66,7 @@ export default function Unit() {
     const handleDeleteUnit = async () => {
         if (window.confirm('هل أنت متأكد من حذف الوحدة؟')) {
             try {
-                await axios.delete(`/api/units/${unitId}`);
+                await axios.delete(`/units/${unitId}`);
                 // Redirect to the parent property page after deletion
                 window.location.href = `/properties/${unit.property}`;
             } catch (error) {
@@ -85,7 +85,7 @@ export default function Unit() {
     // Unit edit/save
     const handleSave = async () => {
         try {
-            await axios.put(`/api/units/${unitId}`, editUnit);
+            await axios.put(`/units/${unitId}`, editUnit);
             refreshUnit();
             setEditMode(false);
         } catch (error) {
@@ -121,7 +121,7 @@ export default function Unit() {
     
     const handleContractSave = async () => {
         try {
-            await axios.put(`/api/contracts/${contractEditId}`, {
+            await axios.put(`/contracts/${contractEditId}`, {
                 ...contractForm,
                 interval: Number(contractForm.interval),
                 fee: Number(contractForm.fee)
@@ -143,7 +143,7 @@ export default function Unit() {
     
     const handleContractDelete = async (id) => {
         try {
-            await axios.delete(`/api/contracts/${id}`);
+            await axios.delete(`/contracts/${id}`);
             setDeleteContractId(null);
             refreshUnit();
         } catch (error) {
@@ -158,7 +158,7 @@ export default function Unit() {
     
     const handleAddContractSave = async () => {
         try {
-            await axios.post('/api/contracts', {
+            await axios.post('/contracts', {
                 ...contractForm,
                 interval: Number(contractForm.interval),
                 fee: Number(contractForm.fee),

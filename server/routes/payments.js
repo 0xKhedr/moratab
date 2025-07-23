@@ -1,23 +1,23 @@
 import express from 'express';
 import { Payment } from '../models/index.js';
 
-const router = express.Router();
+const paymentsRouter = express.Router();
 
 // Get all payments
-router.get('/', async (req, res) => {
+paymentsRouter.get('/', async (req, res) => {
     const payments = await Payment.find();
     res.json(payments);
 });
 
 // Get payment by ID
-router.get('/:id', async (req, res) => {
+paymentsRouter.get('/:id', async (req, res) => {
     const payment = await Payment.findById(req.params.id);
     if (!payment) return res.status(404).json({ message: 'Not found' });
     res.json(payment);
 });
 
 // Create payment
-router.post('/', async (req, res) => {
+paymentsRouter.post('/', async (req, res) => {
     try {
         const payment = new Payment(req.body);
         await payment.save();
@@ -28,7 +28,7 @@ router.post('/', async (req, res) => {
 });
 
 // Update payment
-router.put('/:id', async (req, res) => {
+paymentsRouter.put('/:id', async (req, res) => {
     try {
         const payment = await Payment.findByIdAndUpdate(req.params.id, req.body, { new: true });
         if (!payment) return res.status(404).json({ message: 'Not found' });
@@ -39,14 +39,14 @@ router.put('/:id', async (req, res) => {
 });
 
 // Delete payment
-router.delete('/:id', async (req, res) => {
+paymentsRouter.delete('/:id', async (req, res) => {
     const payment = await Payment.findByIdAndDelete(req.params.id);
     if (!payment) return res.status(404).json({ message: 'Not found' });
     res.json({ message: 'Deleted' });
 });
 
 // Mark payment as paid
-router.patch('/:id/paid', async (req, res) => {
+paymentsRouter.patch('/:id/paid', async (req, res) => {
     try {
         const { date, amount, method } = req.body;
         
@@ -70,4 +70,4 @@ router.patch('/:id/paid', async (req, res) => {
     }
 });
 
-export default router;
+export default paymentsRouter;

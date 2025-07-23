@@ -2,10 +2,10 @@ import express from 'express';
 import { User } from '../models/index.js';
 import { hash } from 'bcrypt';
 
-const router = express.Router();
+const usersRouter = express.Router();
 
 // Create user (signup)
-router.post('/', async (req, res) => {
+usersRouter.post('/', async (req, res) => {
     try {
         const { username, password, name, mail, phone } = req.body;
         if (!username || !password || !name || !phone) {
@@ -29,4 +29,4 @@ router.post('/', async (req, res) => {
     }
 });
 
-export default router; 
+export default usersRouter; 

@@ -1,16 +1,16 @@
 import express from 'express';
 import { Property, Unit } from '../models/index.js';
 
-const router = express.Router();
+const propertiesRouter = express.Router();
 
 // Get all properties
-router.get('/', async (req, res) => {
+propertiesRouter.get('/', async (req, res) => {
     const properties = await Property.find().populate('owner', 'name');
     res.json(properties);
 });
 
 // Get property by ID
-router.get('/:id', async (req, res) => {
+propertiesRouter.get('/:id', async (req, res) => {
     const property = await Property.findById(req.params.id).populate('owner', 'name');
     if (!property) return res.status(404).json({ message: 'Not found' });
     // Fetch units for this property
@@ -21,7 +21,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // Create property
-router.post('/', async (req, res) => {
+propertiesRouter.post('/', async (req, res) => {
     try {
         // Remove owner from body and set it from req.user
         const propertyData = { ...req.body };
@@ -38,7 +38,7 @@ router.post('/', async (req, res) => {
 });
 
 // Update property
-router.put('/:id', async (req, res) => {
+propertiesRouter.put('/:id', async (req, res) => {
     try {
         const property = await Property.findByIdAndUpdate(req.params.id, req.body, { new: true });
         if (!property) return res.status(404).json({ message: 'Not found' });
@@ -49,10 +49,10 @@ router.put('/:id', async (req, res) => {
 });
 
 // Delete property
-router.delete('/:id', async (req, res) => {
+propertiesRouter.delete('/:id', async (req, res) => {
     const property = await Property.findByIdAndDelete(req.params.id);
     if (!property) return res.status(404).json({ message: 'Not found' });
     res.json({ message: 'Deleted' });
 });
 
-export default router;
+export default propertiesRouter;

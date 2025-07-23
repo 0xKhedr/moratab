@@ -13,7 +13,7 @@ import Contract from '@pages/Contract.jsx';
 
 const Protected = ({ children }) => {
   console.log(Cookies.get('jwt'))
-  return Cookies.get('jwt') ? children : <Navigate to="/auth" replace state={{ from: useLocation() }} />;
+  return Cookies.get('jwt') ? children : <Navigate to='/authentication' replace state={{ from: useLocation() }} />;
 };
 
 const router = createBrowserRouter([
@@ -22,7 +22,7 @@ const router = createBrowserRouter([
     element: <Protected><Home /></Protected>,
   },
   {
-    path: '/auth',
+    path: '/authentication',
     element: <Authentication />,
   },
   {

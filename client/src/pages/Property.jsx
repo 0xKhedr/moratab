@@ -26,7 +26,7 @@ export default function Property() {
     // Helper to refresh property data
     const refreshProperty = useCallback(async () => {
         try {
-            const response = await axios.get(`/api/properties/${propertyId}`);
+            const response = await axios.get(`/properties/${propertyId}`);
             const data = response.data;
             
             setProperty(data);
@@ -55,7 +55,7 @@ export default function Property() {
     // Property edit/save
     const handleSave = async () => {
         try {
-            await axios.put(`/api/properties/${propertyId}`, {
+            await axios.put(`/properties/${propertyId}`, {
                 ...editProperty,
                 managers: editManagers
             });
@@ -78,7 +78,7 @@ export default function Property() {
     const handleDeleteProperty = async () => {
         if (window.confirm('هل أنت متأكد من حذف العقار؟')) {
             try {
-                await axios.delete(`/api/properties/${propertyId}`);
+                await axios.delete(`/properties/${propertyId}`);
                 window.location.href = '/properties';
             } catch (error) {
                 console.error('Error deleting property:', error);
@@ -98,7 +98,7 @@ export default function Property() {
         
         try {
             const newManagers = [...editManagers, { ...managerForm }];
-            await axios.put(`/api/properties/${propertyId}`, {
+            await axios.put(`/properties/${propertyId}`, {
                 ...editProperty,
                 managers: newManagers
             });
@@ -113,7 +113,7 @@ export default function Property() {
     const handleRemoveManager = async (idx) => {
         try {
             const newManagers = editManagers.filter((_, i) => i !== idx);
-            await axios.put(`/api/properties/${propertyId}`, {
+            await axios.put(`/properties/${propertyId}`, {
                 ...editProperty,
                 managers: newManagers
             });
@@ -140,7 +140,7 @@ export default function Property() {
                 i === idx ? { ...editingManagerForm } : m
             );
             
-            await axios.put(`/api/properties/${propertyId}`, {
+            await axios.put(`/properties/${propertyId}`, {
                 ...editProperty,
                 managers: newManagers
             });
@@ -174,7 +174,7 @@ export default function Property() {
     
     const handleUnitSave = async () => {
         try {
-            await axios.put(`/api/units/${unitEditId}`, {
+            await axios.put(`/units/${unitEditId}`, {
                 position: {
                     number: unitForm.number,
                     floor: unitForm.floor || 0,
@@ -201,7 +201,7 @@ export default function Property() {
     
     const handleUnitDelete = async (id) => {
         try {
-            await axios.delete(`/api/units/${id}`);
+            await axios.delete(`/units/${id}`);
             setDeleteUnitId(null);
             refreshProperty();
         } catch (error) {
@@ -217,7 +217,7 @@ export default function Property() {
     
     const handleAddUnitSave = async () => {
         try {
-            await axios.post('/api/units', {
+            await axios.post('/units', {
                 position: {
                     number: unitForm.number,
                     floor: unitForm.floor || 0,

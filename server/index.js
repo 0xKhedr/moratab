@@ -11,10 +11,19 @@ import {
 } from './middleware/index.js';
 
 import {
+    contractsRouter,
+    ordersRouter,
+    paymentsRouter,
+    propertiesRouter,
+    unitsRouter,
+    usersRouter,
+} from './routes/index.js';
+
+import {
     User,
 } from './models/index.js';
 
-import apiRouter from './routes/index.js';
+
 
 //- MongoDB Connection
 const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27017/';
@@ -31,7 +40,7 @@ mongoose.connect(MONGO_URI, {
 });
 
 //- Express Application
-const ALLOWED_ORIGINS = process.env.ALLOWED_ORIGINS?.split(' ') ?? ['http://localhost:8080', 'https://66.33.22.191:443'];
+const ALLOWED_ORIGINS = process.env.ALLOWED_ORIGINS?.split(/[ \t]+/) ?? ['http://localhost:8080'];
 
 const app = express();
 app.use(express.json());
@@ -67,17 +76,16 @@ app.post('/authentication', async (req, res) => {
     const token = jwt.sign(user, JWT_SECRET, {
         expiresIn: JWT_AGE,
     });
-    res.cookie('jwt', token, {
-        maxAge: JWT_AGE * 1000, // (?) Store or calculate
-        secure: true, // (!) SSL required
-        sameSite: 'none',
-        priority: 'high',
-        httpOnly: true,
-    });
+    // res.cookie('jwt', token, {
+    //     maxAge: JWT_AGE * 1000, // (?) Store or calculate
+    //     priority: 'high',
+    //     secure: true, // (!) SSL required
+    //     httpOnly: true,
+    //     sameSite: 'none',
+    // });
     res.status(200).json({
         status: 'success',
-        token, // Always return the JWT in the response body
-        data: null
+        data: { jwt: token }
     });
 });
 
@@ -92,13 +100,17 @@ app.delete('/authentication', (req, res) => {
 
 
 //- Express Routes
-app.use('/api', authenticate, apiRouter);
-
-// Cron jobs will be handled externally
+app.use(authenticate);
+app.use('/contracts', contractsRouter);
+app.use('/orders', ordersRouter);
+app.use('/payments', paymentsRouter);
+app.use('/properties', propertiesRouter);
+app.use('/units', unitsRouter);
+app.use('/users', usersRouter);
 
 //- Express Listener
-const EXPRESS_PORT = process.env.PORT ?? 3030;
+const PORT = process.env.PORT ?? 3030;
 
-const listen = app.listen(EXPRESS_PORT, () => {
+const listen = app.listen(PORT, () => {
     console.log(`Express Application Listening on Port ${ listen.address().port }`);
 });

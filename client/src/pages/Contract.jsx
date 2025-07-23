@@ -56,7 +56,7 @@ export default function Contract() {
     // Helper to refresh contract data
     const refreshContract = useCallback(async () => {
         try {
-            const res = await axios.get(`/api/contracts/${contractId}`);
+            const res = await axios.get(`/contracts/${contractId}`);
             setContract(res.data);
             setEditContract({
                 client: res.data.client || '',
@@ -98,7 +98,7 @@ export default function Contract() {
     // Contract edit/save
     const handleSave = async () => {
         try {
-            await axios.put(`/api/contracts/${contractId}`, editContract);
+            await axios.put(`/contracts/${contractId}`, editContract);
             refreshContract();
             setEditMode(false);
         } catch (error) {
@@ -110,7 +110,7 @@ export default function Contract() {
     const handleDeleteContract = async () => {
         if (window.confirm('هل أنت متأكد من حذف العقد؟')) {
             try {
-                await axios.delete(`/api/contracts/${contractId}`);
+                await axios.delete(`/contracts/${contractId}`);
                 window.location.href = '/properties';
             } catch (error) {
                 console.error('Error deleting contract:', error);
@@ -198,7 +198,7 @@ export default function Contract() {
                 };
             }
             
-            await axios.put(`/api/payments/${paymentEditId}`, paymentData);
+            await axios.put(`/payments/${paymentEditId}`, paymentData);
             setPaymentEditId(null);
             setPaymentForm(initialPaymentForm);
             refreshContract();
@@ -215,7 +215,7 @@ export default function Contract() {
     
     const handlePaymentDelete = async (id) => {
         try {
-            await axios.delete(`/api/payments/${id}`);
+            await axios.delete(`/payments/${id}`);
             setDeletePaymentId(null);
             refreshContract();
         } catch (error) {
@@ -254,7 +254,7 @@ export default function Contract() {
                 };
             }
             
-            await axios.post('/api/payments', paymentData);
+            await axios.post('/payments', paymentData);
             setAddingPayment(false);
             setPaymentForm(initialPaymentForm);
             refreshContract();

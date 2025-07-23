@@ -1,10 +1,10 @@
 import express from 'express';
 import { Order, Payment } from '../models/index.js';
 
-const router = express.Router();
+const ordersRouter = express.Router();
 
 // Get all orders
-router.get('/', async (req, res) => {
+ordersRouter.get('/', async (req, res) => {
     try {
         const orders = await Order.find().populate({
             path: 'payment',
@@ -25,7 +25,7 @@ router.get('/', async (req, res) => {
 });
 
 // Poll for payments that need orders
-router.get('/poll', async (req, res) => {
+ordersRouter.get('/poll', async (req, res) => {
     try {
         // Calculate the date 3 days from now
         const today = new Date();
@@ -82,7 +82,7 @@ router.get('/poll', async (req, res) => {
 });
 
 // Get order by ID
-router.get('/:id', async (req, res) => {
+ordersRouter.get('/:id', async (req, res) => {
     try {
         const order = await Order.findById(req.params.id).populate({
             path: 'payment',
@@ -104,7 +104,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // Create order
-router.post('/', async (req, res) => {
+ordersRouter.post('/', async (req, res) => {
     try {
         const order = new Order(req.body);
         await order.save();
@@ -114,4 +114,4 @@ router.post('/', async (req, res) => {
     }
 });
 
-export default router;
+export default ordersRouter;

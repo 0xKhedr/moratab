@@ -8,13 +8,18 @@ import Cookies from 'js-cookie';
 
 import "./Authentication.css";
 
+const JWT_AGE = +import.meta.env.VITE_JWT_AGE ?? 30; // (!) Days
+
 export function LogIn() {
     const navigate = useNavigate();
     const location = useLocation();
+
     const usernameRef = useRef();
     const passwordRef = useRef();
+
     const handleSubmit = async (e) => {
         e.preventDefault();
+
         const username = usernameRef.current.value;
         const password = passwordRef.current.value;
         
@@ -24,26 +29,18 @@ export function LogIn() {
                 password,
             });
             
-            // 100% reliable: set JWT from response body if present
-            if (res.data && res.data.token) {
-                Cookies.set('jwt', res.data.token, { sameSite: 'strict' });
-            } else {
-                // Fallback: Try to extract JWT from Set-Cookie header if present
-                const setCookie = res.headers && (res.headers['set-cookie'] || res.headers['Set-Cookie']);
-                if (setCookie) {
-                    const jwtMatch = Array.isArray(setCookie)
-                        ? setCookie.map(str => str.match(/jwt=([^;]+)/)).find(Boolean)
-                        : setCookie.match(/jwt=([^;]+)/);
-                    if (jwtMatch && jwtMatch[1]) {
-                        Cookies.set('jwt', jwtMatch[1], { sameSite: 'strict' });
-                    }
-                }
-            }
-            const from = location.state?.from?.pathname || "/";
-            navigate(from, { replace: true });
+            Cookies.set("jwt", res.data.data.jwt, {
+                expires: JWT_AGE,
+                priority: "High",
+                secure: true,
+                // httpOnly: true,
+                sameSite: "None",
+            });
+            
+            navigate(location.state?.from?.pathname ?? "/", { replace: true });
+
         } catch (error) {
-            console.error('Login error:', error);
-            alert('فشل تسجيل الدخول. يرجى التحقق من اسم المستخدم وكلمة المرور.');
+            console.log(error);
         }
     }
 
@@ -82,7 +79,7 @@ export function SignUp() {
         }
         
         try {
-            await axios.post('/api/users', {
+            await axios.post('/users', {
                 name: nameRef.current.value,
                 username: usernameRef.current.value,
                 mail: mailRef.current.value,

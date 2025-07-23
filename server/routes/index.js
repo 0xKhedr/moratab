@@ -1,18 +1,13 @@
-import express from 'express';
-import usersRouter from './users.js';
-import propertyRouter from './property.js';
-import unitRouter from './unit.js';
-import contractRouter from './contract.js';
-import paymentRouter from './payment.js';
-import ordersRouter from './orders.js';
+export { default as contractsRouter } from './contracts.js';
+export { default as ordersRouter } from './orders.js';
+export { default as paymentsRouter } from './payments.js';
+export { default as propertiesRouter } from './properties.js';
+export { default as unitsRouter } from './units.js';
+export { default as usersRouter } from './users.js';
 
-const router = express.Router();
-
-router.use('/users', usersRouter);
-router.use('/properties', propertyRouter);
-router.use('/units', unitRouter);
-router.use('/contracts', contractRouter);
-router.use('/payments', paymentRouter);
-router.use('/orders', ordersRouter);
-
-export default router;
+export * from './contracts.js';
+export * from './orders.js';
+export * from './payments.js';
+export * from './properties.js';
+export * from './units.js';
+export * from './users.js';
