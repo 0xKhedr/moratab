@@ -246,6 +246,9 @@ export default function Home() {
                   </div>
                   <div className="property-purpose" style={{ color: '#A96424', fontWeight: 600, fontSize: '1.1rem', marginBottom: 4 }}>الغرض: {p.purpose}</div>
                 </Link>
+                <div style={{ background: '#f0f0f0', borderRadius: '0.5rem', padding: '0.5rem 0.7rem', fontSize: '0.9rem', fontWeight: 600, color: '#555', textAlign: 'center' }}>
+                  العقود: {p.totalContracts || 0}
+                </div>
                 <div style={{ marginTop: '0.7rem', display: 'flex', gap: '0.5rem' }}>
                   <button onClick={() => handleEdit(p)} style={{ borderRadius: '0.7rem', border: 'none', background: '#2854C5', color: '#fff', padding: '0.3rem 1.1rem', fontWeight: 600, cursor: 'pointer' }}>تعديل</button>
                   <button onClick={() => handleDelete(p._id)} style={{ borderRadius: '0.7rem', border: 'none', background: '#c00', color: '#fff', padding: '0.3rem 1.1rem', fontWeight: 600, cursor: 'pointer' }}>حذف</button>

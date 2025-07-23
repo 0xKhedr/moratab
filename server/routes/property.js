@@ -1,12 +1,25 @@
 import express from 'express';
-import { Property, Unit } from '../models/index.js';
+import { Property, Unit, Contract } from '../models/index.js';
 
 const router = express.Router();
 
 // Get all properties
 router.get('/', async (req, res) => {
     const properties = await Property.find().populate('owner', 'name');
-    res.json(properties);
+    // For each property, fetch its units
+    const propertiesWithUnits = await Promise.all(properties.map(async (property) => {
+        const units = await Unit.find({ property: property._id });
+        let totalContracts = 0;
+        for (const unit of units) {
+            const contracts = await Contract.find({ unit: unit._id });
+            totalContracts += contracts.length;
+        }
+        const propertyObj = property.toObject();
+        propertyObj.units = units;
+        propertyObj.totalContracts = totalContracts;
+        return propertyObj;
+    }));
+    res.json(propertiesWithUnits);
 });
 
 // Get property by ID

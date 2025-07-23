@@ -269,6 +269,23 @@ export default function Contract() {
         setPaymentForm(initialPaymentForm);
     };
 
+    const handleMarkAsPaid = async (payment) => {
+        try {
+            const paymentData = {
+                due: payment.due,
+                paid: {
+                    date: payment.due.date,
+                    amount: payment.due.amount
+                }
+            };
+            await axios.put(`/api/payments/${payment._id}`, paymentData);
+            refreshContract();
+        } catch (error) {
+            console.error('Error marking payment as paid:', error);
+            alert('حدث خطأ أثناء تحديد الدفعة كمدفوعة');
+        }
+    };
+
     return (
         <div className="contract-page">
             <section className="contract-details">
@@ -403,6 +420,15 @@ export default function Contract() {
                                         <button className="delete-btn" onClick={() => setDeletePaymentId(payment._id)}>
                                             حذف
                                         </button>
+                                        {!payment.paid && (
+                                            <button
+                                                className="mark-paid-btn"
+                                                onClick={() => handleMarkAsPaid(payment)}
+                                                style={{ background: '#4CAF50', color: '#fff', border: 'none', borderRadius: '0.5rem', padding: '0.3rem 0.8rem', cursor: 'pointer', marginLeft: '0.5rem' }}
+                                            >
+                                                تم الدفع
+                                            </button>
+                                        )}
                                         {deletePaymentId === payment._id && (
                                             <div className="delete-confirm">
                                                 <span>هل أنت متأكد من حذف الدفعة؟</span>
