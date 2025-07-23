@@ -4,11 +4,8 @@ import axios from "axios";
 
 import CheckBox from "@components/CheckBox.jsx";
 import PasswordInput from "@components/PasswordInput.jsx";
-import Cookies from 'js-cookie';
 
 import "./Authentication.css";
-
-const JWT_AGE = +import.meta.env.VITE_JWT_AGE ?? 30; // (!) Days
 
 export function LogIn() {
     const navigate = useNavigate();
@@ -24,17 +21,9 @@ export function LogIn() {
         const password = passwordRef.current.value;
         
         try {
-            const res = await axios.post("/authentication", {
+            await axios.post("/authentication", {
                 username,
                 password,
-            });
-            
-            Cookies.set("jwt", res.data.data.jwt, {
-                expires: JWT_AGE,
-                priority: "High",
-                secure: true,
-                // httpOnly: true,
-                sameSite: "None",
             });
             
             navigate(location.state?.from?.pathname ?? "/", { replace: true });

@@ -76,16 +76,16 @@ app.post('/authentication', async (req, res) => {
     const token = jwt.sign(user, JWT_SECRET, {
         expiresIn: JWT_AGE,
     });
-    // res.cookie('jwt', token, {
-    //     maxAge: JWT_AGE * 1000, // (?) Store or calculate
-    //     priority: 'high',
-    //     secure: true, // (!) SSL required
-    //     httpOnly: true,
-    //     sameSite: 'none',
-    // });
+    res.cookie('jwt', token, {
+        maxAge: JWT_AGE * 1000, // (?) Store or calculate
+        priority: 'high',
+        secure: true, // (!) SSL required
+        httpOnly: true,
+        sameSite: 'none',
+    });
     res.status(200).json({
         status: 'success',
-        data: { jwt: token }
+        data: null
     });
 });
 
