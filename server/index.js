@@ -31,7 +31,7 @@ mongoose.connect(MONGO_URI, {
 });
 
 //- Express Application
-const ALLOWED_ORIGINS = process.env.ALLOWED_ORIGINS?.split(' ') ?? ['http://localhost:8080', 'https://66.33.22.191:443'];
+const ALLOWED_ORIGINS = process.env.ALLOWED_ORIGINS?.split(' ') ?? ['https://moratab.pages.dev', 'http://localhost:8080', 'https://66.33.22.191:443'];
 
 const app = express();
 app.use(express.json());
@@ -71,9 +71,8 @@ app.post('/authentication', async (req, res) => {
         maxAge: JWT_AGE * 1000, // (?) Store or calculate
         secure: true, // (!) SSL required
         sameSite: 'none',
+        httpOnly: true,
         priority: 'high',
-        httpOnly: false,
-        domain: 'moratab.pages.dev'
     });
     res.status(200).json({
         status: 'success',

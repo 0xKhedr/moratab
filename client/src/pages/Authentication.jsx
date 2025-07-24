@@ -23,8 +23,8 @@ export function LogIn() {
                 username,
                 password,
             });
-            
-            // Cookies.set("jwt", res.status.token)
+
+            console.log("HI", Cookies.get('jwt'))
             
             const from = location.state?.from?.pathname || "/";
             navigate(from, { replace: true });
