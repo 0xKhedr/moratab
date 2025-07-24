@@ -24,7 +24,7 @@ export function LogIn() {
                 password,
             });
             
-            Cookies.set("jwt", res.status.token)
+            // Cookies.set("jwt", res.status.token)
             
             const from = location.state?.from?.pathname || "/";
             navigate(from, { replace: true });
