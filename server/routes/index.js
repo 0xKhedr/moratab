@@ -5,8 +5,10 @@ import unitRouter from './unit.js';
 import contractRouter from './contract.js';
 import paymentRouter from './payment.js';
 import ordersRouter from './orders.js';
+import authenticate from '../middleware/authentication.js';
 
 const router = express.Router();
+router.use(authenticate);
 
 router.use('/users', usersRouter);
 router.use('/properties', propertyRouter);

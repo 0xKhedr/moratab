@@ -93,7 +93,6 @@ app.delete('/authentication', (req, res) => {
 
 //- Express Routes
 app.use('/api', apiRouter);
-apiRouter.use(authenticate)
 
 // Cron jobs will be handled externally
 
