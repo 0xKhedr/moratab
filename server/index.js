@@ -73,6 +73,7 @@ app.post('/authentication', async (req, res) => {
         sameSite: 'none',
         priority: 'high',
         httpOnly: false,
+        domain: 'moratab.pages.dev'
     });
     res.status(200).json({
         status: 'success',
