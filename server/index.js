@@ -71,7 +71,7 @@ app.post('/authentication', async (req, res) => {
         maxAge: JWT_AGE * 1000, // (?) Store or calculate
         secure: true, // (!) SSL required
         sameSite: 'none',
-        httpOnly: true,
+        // httpOnly: true,
         priority: 'high',
     });
     res.status(200).json({
