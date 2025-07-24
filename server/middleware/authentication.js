@@ -13,7 +13,10 @@ function authenticate(req, res, next) {
                     status: 'fail',
                     data: { jwt: "Revoked token" }
                 });
-            } else next();
+            } else {
+                console.log("NO BACKEND COOKIE");
+                next();
+            }
 
         } catch (error) {
             res.status(401).json({
