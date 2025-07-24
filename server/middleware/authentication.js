@@ -7,6 +7,7 @@ function authenticate(req, res, next) {
     if (token) {
         try {
             req.user = jwt.verify(token, JWT_SECRET);
+            console.log("BACKEND COOKIE");
             if (req.user?.access === 0) {
                 res.status(403).json({
                     status: 'fail',
