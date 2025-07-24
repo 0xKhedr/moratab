@@ -12,8 +12,8 @@ import Unit from '@pages/Unit.jsx';
 import Contract from '@pages/Contract.jsx';
 
 const Protected = ({ children }) => {
-  console.log(Cookies.get('jwt'))
-  return Cookies.get('jwt') ? children : <Navigate to="/auth" replace state={{ from: useLocation() }} />;
+  // return Cookies.get('jwt') ? children : <Navigate to="/auth" replace state={{ from: useLocation() }} />;
+  return children;
 };
 
 const router = createBrowserRouter([
