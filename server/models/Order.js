@@ -10,7 +10,7 @@ const orderSchema = new Schema({
         type: Date,
         required: true, default: Date,
     },
-}, { versionKey: false });
+}, { timestamps: true });
 
 const Order = model('Order', orderSchema);
 export default Order;

@@ -11,10 +11,16 @@ import Property from '@pages/Property.jsx';
 import Unit from '@pages/Unit.jsx';
 import Contract from '@pages/Contract.jsx';
 
+import './main.css';
+
+function Protected({ children }) {
+  return Cookies.get('jwt') ? children : <Navigate to='/authentication' replace state={{ from: useLocation() }} />;
+}
+
 const router = createBrowserRouter([
   {
     path: '/',
-    element: <Home />,
+    element: <Protected><Home /></Protected>,
   },
   {
     path: '/authentication',
@@ -22,20 +28,26 @@ const router = createBrowserRouter([
   },
   {
     path: '/properties/:propertyId',
-    element: <Property />,
+    element: <Protected><Property /></Protected>,
   },
   {
     path: '/properties/:propertyId/units/:unitId',
-    element: <Unit />
+    element: <Protected><Unit /></Protected>,
   },
   {
     path: '/properties/:propertyId/units/:unitId/contracts/:contractId',
-    element: <Contract />
+    element: <Protected><Contract /></Protected>,
   },
 ]);
 
 axios.defaults.baseURL = import.meta.env.VITE_BACKEND_BASE_URL ?? 'http://localhost:3030';
-axios.defaults.withCredentials = true;
+axios.interceptors.request.use((config) => {
+  const token = Cookies.get('jwt');
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  else delete config.headers.Authorization;
+
+  return config;
+});
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

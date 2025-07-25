@@ -44,7 +44,7 @@ const permitSchema = new Schema({
         trim: true,
         minLength: 1, maxLength: 1024,
     },
-}, { versionKey: false });
+}, { timestamps: true });
 
 const Permit = model('Permit', permitSchema);
 export default Permit;

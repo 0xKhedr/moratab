@@ -2,13 +2,15 @@ import { Schema, model } from 'mongoose';
 const ObjectId = Schema.Types.ObjectId;
 
 const unitSchema = new Schema({
-    owner: { // (!) Authorization
-        type: ObjectId, ref: 'User',
-        required: true,
-    },
     property: {
         type: ObjectId, ref: 'Property',
         required: true,
+    },
+    name: {
+        type: String,
+        required: true,
+        trim: true,
+        minLength: 3, maxLength: 60,
     },
     position: {
         type: {
@@ -24,7 +26,7 @@ const unitSchema = new Schema({
                 min: 0,
             },
         },
-        required: false, default: {},
+        required: true, default: {},
     },
     purpose: {
         type: String,
@@ -44,20 +46,13 @@ const unitSchema = new Schema({
         trim: true,
         minLength: 1, maxLength: 1024,
     },
-    status: {
-        type: String,
-        required: true,
-        enum: ['مشغول', 'شاغر'],
-        default: 'شاغر',
-    },
-}, { versionKey: false, toJSON: { virtuals: true },
-  toObject: { virtuals: true }});
-
-unitSchema.virtual('contracts', {
-    ref: 'Contract',
-    localField: '_id',
-    foreignField: 'unit'
-});
+}, { virtuals: {
+    contracts: { options: {
+        ref: 'Contract',
+        localField: '_id',
+        foreignField: 'unit',
+    }},
+}, timestamps: true, toObject: { virtuals: true, }, toJSON: { virtuals: true, }, });
 
 const Unit = model('Unit', unitSchema);
 export default Unit;

@@ -40,7 +40,7 @@ const clientSchema = new Schema({
         },
         required: false,
     },
-}, { versionKey: false });
+}, { timestamps: true });
 
 const Client = model('Client', clientSchema);
 export default Client;

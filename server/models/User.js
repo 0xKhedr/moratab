@@ -27,26 +27,10 @@ const userSchema = new Schema({
         minLength: 3, maxLength: 320,
     },
     phone: {
-        type: String,
+        type: String, match: /(?:\+\d{1,3} ?)?(?:\(\d+\) ?)?(?:(?:\d{2,4}(?:[- ](?=\d{2}))?)+|\d+)/,
         required: true,
         trim: true,
         minLength: 3, maxLength: 23,
-    },
-    picture: {
-        type: {
-            _id: false,
-            data: {
-                type: Buffer,
-                required: true,
-            },
-            contentType: {
-                type: String,
-                required: true,
-                trim: true, uppercase: true,
-                minLength: 1, maxLength: 30,
-            },
-        },
-        required: false,
     },
     authority: {
         type: Number,
@@ -64,7 +48,28 @@ const userSchema = new Schema({
             min: 0,
         },
     },
-}, { versionKey: false });
+}, { virtuals: {
+    properties: { options: {
+        ref: 'Property',
+        localField: '_id',
+        foreignField: 'owner',
+    }},
+    grants: { options: {
+        ref: 'Permit',
+        localField: '_id',
+        foreignField: 'issuer',
+    }},
+    priviledges: { options : {
+        ref: 'Permit',
+        localField: '_id',
+        foreignField: 'holder',
+    }},
+    notifications: { options: {
+        ref: 'Notification',
+        localField: '_id',
+        foreignField: 'recipient',
+    }},
+}, timestamps: true, toObject: { virtuals: true, }, toJSON: { virtuals: true, }, });
 
 const User = model('User', userSchema);
 export default User;

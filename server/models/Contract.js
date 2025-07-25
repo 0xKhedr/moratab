@@ -3,7 +3,7 @@ const ObjectId = Schema.Types.ObjectId;
 
 const contractSchema = new Schema({
     client: {
-        type: String,
+        type: ObjectId, ref: 'Client',
         required: true,
     },
     unit: {
@@ -24,11 +24,9 @@ const contractSchema = new Schema({
         required: true,
         min: 0,
     },
-    monthlyOrDaily: {
-        type: String,
-        required: true,
-        enum: ['Monthly', 'Daily'],
-        default: 'Monthly',
+    isMonthly: {
+        type: Boolean,
+        required: true, default: true,
     },
     fee: {
         type: Number,
@@ -67,7 +65,13 @@ const contractSchema = new Schema({
         trim: true,
         minLength: 1, maxLength: 1024,
     },
-}, { versionKey: false });
+}, { virtuals: {
+    payments: { options: {
+        ref: 'Payment',
+        localField: '_id',
+        foreignField: 'contract',
+    }},
+}, timestamps: true, toObject: { virtuals: true, }, toJSON: { virtuals: true, }, });
 
 const Contract = model('Contract', contractSchema);
 export default Contract;

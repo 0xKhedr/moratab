@@ -22,7 +22,7 @@ const notificationSchema = new Schema({
         type: Boolean,
         required: true, default: false,
     },
-}, { versionKey: false });
+}, { timestamps: true });
 
 const Notification = model('Notification', notificationSchema);
 export default Notification;

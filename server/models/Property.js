@@ -95,7 +95,13 @@ const propertySchema = new Schema({
         trim: true,
         minLength: 1, maxLength: 1024,
     },
-}, { versionKey: false });
+}, { virtuals: {
+    units: { options: {
+        ref: 'Unit',
+        localField: '_id',
+        foreignField: 'property',
+    }},
+}, timestamps: true, toObject: { virtuals: true, }, toJSON: { virtuals: true, }, });
 
 const Property = model('Property', propertySchema);
 export default Property;

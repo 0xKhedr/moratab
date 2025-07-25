@@ -40,20 +40,14 @@ mongoose.connect(MONGO_URI, {
 });
 
 //- Express Application
-const ALLOWED_ORIGINS = process.env.ALLOWED_ORIGINS?.split(/[ \t]+/) ?? ['http://localhost:8080'];
-
 const app = express();
 app.use(express.json());
-app.use(cors({
-    origin: ALLOWED_ORIGINS,
-    credentials: true,
-}));
+app.use(cors());
 app.use(cookieParser());
 
 //- Express Endpoints
 const JWT_SECRET = process.env.SECRET ?? 'moratab';
-const JWT_AGE = +process.env.JWT_AGE ?? 24 * 60 * 60; // (!) Seconds
-console.log(JWT_AGE);
+const JWT_AGE = +process.env.JWT_AGE ?? 30; // (!) Days
 
 app.post('/authentication', async (req, res) => {
     const { username, password } = req.body;
@@ -73,19 +67,22 @@ app.post('/authentication', async (req, res) => {
         }); return;
     } delete user.password;
     
-    const token = jwt.sign(user, JWT_SECRET, {
-        expiresIn: JWT_AGE,
-    });
-    res.cookie('jwt', token, {
-        maxAge: JWT_AGE * 1000, // (?) Store or calculate
-        priority: 'high',
-        secure: true, // (!) SSL required
-        // httpOnly: true,
-        sameSite: 'none',
-    });
     res.status(200).json({
         status: 'success',
-        data: null
+        data: {
+            jwt: {
+                token: jwt.sign(user, JWT_SECRET, {
+                    expiresIn: JWT_AGE * 24 * 60 * 60, // (!) Seconds
+                }),
+                options: {
+                    expires: JWT_AGE,
+                    priority: 'high',
+                    secure: true, // (!) SSL required, localhost exempt
+                    // httpOnly: true,
+                    sameSite: 'strict',
+                }
+            }
+        }
     });
 });
 
