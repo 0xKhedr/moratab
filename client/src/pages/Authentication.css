@@ -6,6 +6,7 @@
 }
 
 #authentication {
+    container: authentication / inline-size;
     width: max(45%, 375px);
     border: 0.05rem solid #00000040;
     margin: 10vh 0 0 0;
@@ -14,7 +15,7 @@
 
 
 
-#authentication div.tab button {
+#authentication #authentication-menu button {
     width: 50%;
     height: 2.5rem;
     color: #000000cf;
@@ -23,23 +24,23 @@
     padding: 0 0 0.2rem 0;
 }
 
-#authentication div.tab button:not(.active):hover {
+#authentication #authentication-menu button:not(.active):hover {
     background-color: #00000020;
     transition: 0.2s ease-in;
 }
 
-#authentication div.tab button.active {
+#authentication div#authentication-menu button.active {
     color: #ffffff;
     transition: 0.2s ease-out;
     cursor: default;
 }
 
-#authentication div.tab button.active#login-button {
+#authentication div#authentication-menu button.active#login-button {
     background-color: #2854C580;
     box-shadow: inset 0 -0.15rem 0 0 #2854C5cc;
 }
 
-#authentication div.tab button.active#signup-button {
+#authentication div#authentication-menu button.active#signup-button {
     background-color: #A9642480;
     box-shadow: inset 0 -0.15rem 0 0 #A96424cc;
 }
@@ -47,7 +48,7 @@
 
 
 #authentication form {
-    max-height: 60vh;
+    max-height: 80vh;
     overflow-y: auto;
     background-size: contain;
     background-position: right;
@@ -65,15 +66,15 @@
     background-color: #A96424cc;
 }
 
-#authentication form h3.title {
-    font-size: 2.5rem;
+#authentication form h3.form-title {
+    font-size: 2rem;
     font-weight: 600;
     margin: 0 0 1.5rem 0;
 }
 
 
 
-#authentication form div.input {
+#authentication #login-form div.input-group {
     display: grid;
     grid-template-columns: max-content 1fr;
     align-items: center;
@@ -81,38 +82,52 @@
     margin: 0 0 2rem 0;
 }
 
-#authentication form div.input label {
-    text-align: left;
+#authentication #signup-form div.input-group {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 2rem 2.5rem;
+    margin: 0 0 2rem 0;
+} @container authentication (max-width: 475px) {
+    #authentication #signup-form div.input-group {
+        grid-template-columns: 1fr;
+    }
+    #authentication #signup-form div.input-group div.input-container {
+        grid-column: auto;
+    }
+}
+
+#authentication form div.input-group label {
     font-size: 1.2rem;
     font-weight: 300;
 }
 
-#authentication form div.input span.superscript {
-    color: #ff0000;
+#authentication #login-form div.input-group label {
+    text-align: left;
 }
 
-#authentication form div.input input {
+#authentication form div.input-group input {
+    font-family: monospace;
     font-size: 1rem;
     font-weight: 400;
-    direction: ltr;
-    text-align: right;
-    unicode-bidi: isolate;
     background-color: #00000000;
+    padding: 0 0.2rem 0.2rem 0.2rem;
+    box-shadow: inset 0 -0.05rem 0 0 #00000040;
+    border: none;
 }
 
-#authentication form div.input input:focus {
+#authentication form div.input-group input:focus {
     transition: 0.2s ease-out;
 }
 
-#authentication #login-form div.input inpu:focus {
+#authentication #login-form div.input-group input:focus {
     box-shadow: inset 0 -0.1rem 0 0 #2854C5cc;
 }
 
-#authentication #signup-form div.input input:focus {
+#authentication #signup-form div.input-group input:focus {
     box-shadow: inset 0 -0.1rem 0 0 #A96424cc;
 }
 
-#authentication form div.input p.error {
+#authentication form div.input-group p.error {
     grid-column: span 2;
     color: #ff0000;
     font-size: 0.8rem;
@@ -123,44 +138,50 @@
     user-select: text;
 }
 
-#authentication form div.input p.error::before {
-    width: 2rem;
+#authentication form div.input-group p.error::before {
+    width: 2.3rem;
     height: 1.3rem;
     content: "";
     display: inline-block;
     vertical-align: middle;
     background-color: #ff0000;
-    background-image: url('@assets/images/error.svg');
+    background-image: url('@assets/icons/close.svg');
     background-size: contain;
     background-repeat: no-repeat;
     background-position: center;
     margin-inline-end: 0.5rem;
-  }
+}
+
+#authentication form div.input-group div.input-container {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem 0;
+}
 
 
 
-#authentication form div.option {
+#authentication form div.option-group {
     display: flex;
     align-items: center;
     font-size: 0.8em;
     font-weight: 300;
 }
 
-#authentication form#login-form div.option label.CheckBox-container.active {
+#authentication #login-form div.option-group label.Check-outline.active {
     background-color: #2854C5cc;
 }
 
-#authentication form#signup-form div.option label.CheckBox-container.active {
+#authentication #signup-form div.option-group label.Check-outline.active {
     background-color: #A96424cc;
 }
 
-#authentication form div.option #login-forgot {
+#authentication form div.option-group a {
     color: #2854C5cc;
     text-decoration: none;
     margin-inline-start: auto;
 }
 
-#authentication form div.option #login-forgot:hover {
+#authentication form div.option-group a:hover {
     color: #2854C5;
     transition: 0.2s ease-in;
 }
@@ -186,4 +207,22 @@
 #authentication form button[type="submit"]:active {
     background-color: #48752Ccc;
     transition: 0.1s ease-in;
+}
+
+.col-span-2 { grid-column: span 2; }
+.col-span-3 { grid-column: span 3; }
+.col-span-4 { grid-column: span 4; }
+.col-span-5 { grid-column: span 5; }
+.col-span-6 { grid-column: span 6; }
+.col-span-7 { grid-column: span 7; }
+.col-span-8 { grid-column: span 8; }
+.col-span-9 { grid-column: span 9; }
+.col-span-10 { grid-column: span 10; }
+.col-span-12 { grid-column: span 12; }
+
+input.latin-input,
+.latin-input input {
+    direction: ltr;
+    text-align: right;
+    unicode-bidi: isolate;
 }

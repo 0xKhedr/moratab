@@ -1,14 +1,37 @@
 import { useState, useRef } from "react";
 import { Link, useNavigate, useLocation } from "react-router";
 import axios from "axios";
-
-import CheckBox from "@components/CheckBox.jsx";
-import PasswordInput from "@components/PasswordInput.jsx";
 import Cookies from 'js-cookie';
+
+import Check from "@components/Check.jsx";
+import Secret from "@components/Secret.jsx";
 
 import "./Authentication.css";
 
-async function handleLogIn(username, password, remember) {
+export default function Authentication() {
+    const [form, setForm] = useState("login");
+
+    const handleLoginButtonClick = () => {
+        setForm("login");
+    };
+
+    const handleSignupButtonClick = () => {
+        setForm("signup");
+    }
+
+    return (<div id="authentication-page">
+        <section id="authentication">
+            <div id="authentication-menu">
+                <button className={form === "login" ? "active" : ""} id="login-button" onClick={handleLoginButtonClick}>تسجيل دخول</button>
+                <button className={form === "signup" ? "active" : ""} id="signup-button" onClick={handleSignupButtonClick}>إنشاء حساب</button>
+            </div>
+
+            {form === "login" ? <LogIn /> : <SignUp />}
+        </section>
+    </div>);
+}
+
+async function handleLogin(username, password, remember) {
     const res = await axios.post("/authentication", {
         username,
         password,
@@ -20,49 +43,49 @@ async function handleLogIn(username, password, remember) {
 }
 
 export function LogIn() {
+    const [error, setError] = useState();
+
     const usernameRef = useRef();
     const passwordRef = useRef();
     const rememberRef = useRef();
 
-    const [error, setError] = useState();
+    const navigate = useNavigate();
+    const location = useLocation();
 
     const handleSubmit = async (e) => {
         e.preventDefault();
 
         try {
-            handleLogIn(usernameRef.current.value, passwordRef.current.value, rememberRef.current.value === "on");
-            useNavigate()(useLocation().state?.from?.pathname || "/", { replace: true });
+            await handleLogin(usernameRef.current.value, passwordRef.current.value, rememberRef.current.value === "on");
+            navigate(location.state?.from?.pathname ?? "/", { replace: true });
 
         } catch (error) {
-            if (error.status !== 401) console.error(error);
-
-            setError(error.response.data.data);
+            if (error.status === 401) setError(error.response.data.data);
+            else console.error(error);
         }
     }
 
-    return (<form id="login-form" onSubmit={handleSubmit}>
-        
-        <h3 className="title">مرحبًا بعودتك.</h3>
+    return (<form className="latin-input" id="login-form" onSubmit={handleSubmit}>
+        <h3 className="form-title">مرحبًا بعودتك.</h3>
 
-        <div className="input">
-            <label htmlFor="login-username">المستخدم<span className="superscript">*</span></label>
-            <input required ref={usernameRef} className={error?.username ? "error" : ""} id="login-username" type="text" autoComplete="off" />
+        <div className="input-group">
+            <label htmlFor="login-username" className="required-asterisk">المستخدم</label>
+            <input required ref={usernameRef} id="login-username" type="text" autoComplete="off" />
             { error?.username && <p className="error">يرجي إدخال إسم المستخدم الصحيح</p> }
 
-            <label htmlFor="login-password">كلمة السر<span className="superscript">*</span></label>
-            <PasswordInput ref={passwordRef} className={error?.password ? "error" : ""} id="login-password" />
+            <label htmlFor="login-password" className="required-asterisk">كلمة السر</label>
+            <Secret required ref={passwordRef} id="login-password" />
             { error?.password && <p className="error">يرجي إدخال كلمة السر الصحيحة</p> }
         </div>
 
-        <div className="option">
-            <CheckBox ref={rememberRef} id="login-remember" />
+        <div className="option-group">
+            <Check ref={rememberRef} id="login-remember" />
             <label htmlFor="login-remember">تذكرني</label>
 
             <Link id="login-forgot">هل نسيت كلمة المرور؟</Link>
         </div>
 
         <button type="submit">تسجيل</button>
-        
     </form>);
 }
 
@@ -77,6 +100,15 @@ export function SignUp() {
 
     const [error, setError] = useState();
     
+    const handleUsernameBlur = () => {
+        if (usernameRef.current.value) nameRef.current.placeholder = usernameRef.current.value;
+    }
+
+    const handleRepasswordBlur = () => {
+        if (repasswordRef.current.value !== passwordRef.current.value) setError({ repassword: "Passwords do not match" });
+        else setError({ ...error, repassword: undefined });
+    }
+    
     const handleSubmit = async (e) => {
         e.preventDefault();
 
@@ -87,78 +119,66 @@ export function SignUp() {
             await axios.post('/users', {
                 username,
                 password,
-                name: nameRef.current.value,
+                name: nameRef.current.value ?? nameRef.current.placeholder,
                 email: emailRef.current.value,
                 phone: phoneRef.current.value,
             });
             
-            handleLogIn(username, password, rememberRef.current.value === "on");
-            useNavigate()(useLocation().state?.from?.pathname || "/", { replace: true });
+            await handleLogin(username, password, rememberRef.current.value === "on");
+            navigate(location.state?.from?.pathname ?? "/", { replace: true });
 
         } catch (error) {
-            if (err.status !== 401) console.error(error);
-
-            setError(error.data.data);
+            if (err.status === 401) setError(error.response.data.data);
+            else console.error(error);
         }
     }
 
-    return (<form id="signup-form" onSubmit={handleSubmit}>
+    return (<form className="latin-input" id="signup-form" onSubmit={handleSubmit}>
+        <h3 className="form-title">مرحبًا بقدومك.</h3>
 
-        <h3 className="title">مرحبًا بقدومك.</h3>
-
-        <div className="input">
-            <div className="input-group">
-                <label htmlFor="signup-username">اسم المستخدم<span className="superscript">*</span></label>
-                <input ref={usernameRef} required id="signup-username" type="text" autoComplete="off" />
+        <div className="input-group">
+            <div className="input-container col-span-6">
+                <label htmlFor="signup-username" className="required-asterisk">إسم المستخدم</label>
+                <input required ref={usernameRef} id="signup-username" type="text" autoComplete="off" onBlur={handleUsernameBlur} />
+                { error?.username && <p className="error">إسم مستخدم خاطئ</p> }
             </div>
 
-            <div className="input-group">
-                <label htmlFor="signup-name">الاسم</label>
+            <div className="input-container col-span-6">
+                <label htmlFor="signup-name">إسم الظهور</label>
                 <input ref={nameRef} id="signup-name" type="text" autoComplete="off" />
+                { error?.name && <p className="error">إسم ظهور خاطئ</p> }
             </div>
 
-            <div className="input-group">
-                <label htmlFor="signup-mail">البريد الإلكتروني</label>
-                <input ref={emailRef} id="signup-mail" type="text" autoComplete="off" />
+            <div className="input-container col-span-7">
+                <label htmlFor="signup-email" className="required-asterisk">البريد الإلكتروني</label>
+                <input required ref={emailRef} id="signup-email" type="text" autoComplete="off" />
+                { error?.email && <p className="error">بريد إلكتروني خاطئ</p> }
             </div>
 
-            <div className="input-group">
+            <div className="input-container col-span-5">
                 <label htmlFor="signup-phone">رقم الهاتف</label>
                 <input ref={phoneRef} id="signup-phone" type="text" autoComplete="off" />
+                { error?.phone && <p className="error">رقم هاتف خاطئ</p> }
             </div>
 
-            <div className="input-group">
-                <label htmlFor="signup-password">كلمة المرور<span className="superscript">*</span></label>
-                <PasswordInput inputRef={passwordRef} id="signup-password" />
+            <div className="input-container col-span-6">
+                <label htmlFor="signup-password" className="required-asterisk">كلمة السر</label>
+                <Secret required ref={passwordRef} id="signup-password" />
+                { error?.password && <p className="error">كلمة سر خاطئة</p> }
             </div>
 
-            <div className="input-group">
-                <label htmlFor="signup-repassword">تأكيد كلمة المرور<span className="superscript">*</span></label>
-                <PasswordInput inputRef={repasswordRef} id="signup-repassword" />
+            <div className="input-container col-span-6">
+                <label htmlFor="signup-repassword" className="required-asterisk">تأكيد كلمة السر</label>
+                <Secret required ref={repasswordRef} id="signup-repassword" onBlur={handleRepasswordBlur} />
+                { error?.repassword && <p className="error">كلمة سر غير مطابقة</p> }
             </div>
         </div>
 
-        <CheckBox id="signup-remember" />
-        <label htmlFor="signup-remember">تذكرني</label>
-
+        <div className="option-group">
+            <Check id="signup-remember" />
+            <label htmlFor="signup-remember">تذكرني</label>
+        </div>
+        
         <button type="submit">تسجيل</button>
-
     </form>);
-}
-
-export default function Authentication() {
-    const [form, setForm] = useState("login");
-
-    return (<div id="authentication-page">
-
-        <section id="authentication">
-            <div className="tab">
-                <button className={form === "login" ? "active" : ""} id="login-button" onClick={() => { setForm("login"); }}>تسجيل دخول</button>
-                <button className={form === "signup" ? "active" : ""} id="signup-button" onClick={() => { setForm("signup"); }}>إنشاء حساب</button>
-            </div>
-
-            {form === "login" ? <LogIn /> : <SignUp />}
-        </section>
-
-    </div>);
 }

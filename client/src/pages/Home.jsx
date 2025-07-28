@@ -179,7 +179,7 @@ export default function Home() {
   };
 
   return (
-    <div style={{ direction: 'rtl', textAlign: 'right', fontFamily: 'Cairo, Tajawal, Arial, sans-serif', padding: '2rem' }}>
+    <div id="homepage" style={{ direction: 'rtl', textAlign: 'right', fontFamily: 'Cairo, Tajawal, Arial, sans-serif', padding: '2rem' }}>
       <section style={{ marginBottom: '2.5rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', marginBottom: '1rem', gap: '1rem' }}>
           <h2 style={{ color: '#2854C5', fontWeight: 800, fontSize: '2rem', margin: 0 }}>العقارات</h2>

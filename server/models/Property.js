@@ -12,6 +12,12 @@ const propertySchema = new Schema({
         trim: true,
         minLength: 3, maxLength: 60,
     },
+    description: {
+        type: String,
+        required: false,
+        trim: true,
+        minLength: 1, maxLength: 1024,
+    },
     picture: {
         type: {
             _id: false,
@@ -88,12 +94,6 @@ const propertySchema = new Schema({
             type: Boolean,
             required: true, default: false,
         },
-    },
-    note: {
-        type: String,
-        required: false,
-        trim: true,
-        minLength: 1, maxLength: 1024,
     },
 }, { virtuals: {
     units: { options: {

@@ -105,6 +105,32 @@ app.use('/properties', propertiesRouter);
 app.use('/units', unitsRouter);
 app.use('/users', usersRouter);
 
+//- Global Error Handler
+app.use((error, req, res, next) => {
+    switch (error.name) {
+    case 'CastError':
+        res.status(400).json({
+            status: 'fail',
+            data: { [error.path]: error.message }
+        });
+        break;
+    case 'ValidationError':
+        res.status(400).json({
+            status: 'fail',
+            data: Object.fromEntries(Object.entries(error.errors).map(([path, error]) => [path, error.message]))
+        });
+        break;
+    default:
+        res.status(500).json({
+            status: 'error',
+            message: error.message
+        });
+    }
+
+    console.error(error.message);
+});
+
+
 //- Express Listener
 const PORT = process.env.PORT ?? 3030;
 

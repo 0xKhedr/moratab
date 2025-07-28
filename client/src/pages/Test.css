@@ -1,0 +1,90 @@
+#properties .property-statistics {
+    margin: 0.5rem 1rem 0 0;
+}
+
+#properties .property-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.7rem;
+    font-size: 1rem;
+}
+
+#properties .property-stat {
+    background: #f8f8f8;
+    border-radius: 0.7rem;
+    padding: 0.6rem 0.3rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-shadow: 0 0.05rem 0.2rem #0001;
+}
+
+#properties .property-stat.units .stat-value {
+    color: #2854C5;
+}
+#properties .property-stat.contracts .stat-value {
+    color: #A96424;
+}
+#properties .property-stat.income .stat-value {
+    color: #48752C;
+}
+#properties .property-stat.occupancy .stat-value {
+    color: #009688;
+}
+
+#properties .stat-value {
+    font-weight: 700;
+    font-size: 1.2rem;
+    display: flex;
+    align-items: center;
+    gap: 0.2rem;
+}
+
+#properties .stat-label {
+    color: #888;
+    font-size: 0.85rem;
+    margin-top: 0.2rem;
+}
+#properties div.properties-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, max-content);
+}
+
+#properties div.properties-grid div.property-card {
+    width: 15rem;
+    height: 15rem;
+    border: 0.05rem solid #000000;
+}
+
+#properties div.properties-grid div.property-card:hover {
+    box-shadow: -0.5rem 0.5rem 0 0 #00000040;
+    transition: 0.3s ease-out;
+}
+
+#properties div.properties-grid div.property-card h6.property-class {
+    height: 1.5rem;
+    grid-column: span 2;
+    color: #ffffff;
+    text-align: center;
+    font-size: 0.8rem;
+    line-height: 1.1rem;
+    background-color: #00000090;
+    border: none;
+    margin: 0 0 0.5rem 0;
+}
+
+#properties div.properties-grid div.property-card a.property-name {
+    color: #000000;
+    font-size: 1.4rem;
+    font-weight: 800;
+    text-decoration: none;
+    margin: 0 1rem;
+}
+
+#properties div.properties-grid div.property-card a.property-name:hover {
+    text-decoration: underline;
+}
+
+#properties div.properties-grid div.property-card div.property-statistics {
+    margin: 0.5rem 1rem 0 0;
+}

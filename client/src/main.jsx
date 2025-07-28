@@ -6,6 +6,7 @@ import axios from 'axios';
 import Cookies from 'js-cookie';
 
 import Home from '@pages/Home.jsx';
+import Test from '@pages/Test.jsx';
 import Authentication from '@pages/Authentication.jsx';
 import Property from '@pages/Property.jsx';
 import Unit from '@pages/Unit.jsx';
@@ -21,6 +22,10 @@ const router = createBrowserRouter([
   {
     path: '/',
     element: <Protected><Home /></Protected>,
+  },
+  {
+    path: '/test',
+    element: <Test />,
   },
   {
     path: '/authentication',

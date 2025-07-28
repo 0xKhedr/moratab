@@ -1,32 +1,35 @@
-import express from 'express';
-import { User } from '../models/index.js';
+import { Router } from 'express';
 import { hash } from 'bcrypt';
 
-const usersRouter = express.Router();
+import { 
+    User,
+} from '../models/index.js';
 
-// Create user (signup)
+const usersRouter = Router();
+
 usersRouter.post('/', async (req, res) => {
-    try {
-        const { username, password, name, mail, phone } = req.body;
-        if (!username || !password || !name || !phone) {
-            return res.status(400).json({ status: 'fail', message: 'Missing required fields' });
+    const {
+        username,
+        password,
+        name,
+        email,
+        phone,
+    } = req.body;
+
+    const user = await User.insertOne({
+        username,
+        password: await hash(password, 10),
+        name,
+        email,
+        phone,
+    });
+
+    res.status(200).json({
+        status: 'success',
+        data: {
+            userId: user._id,    
         }
-        const hashedPassword = await hash(password, 10);
-        const user = new User({
-            username,
-            password: hashedPassword,
-            name,
-            email: mail,
-            phone,
-        });
-        await user.save();
-        res.status(201).json({ status: 'success', data: { id: user._id } });
-    } catch (err) {
-        if (err.code === 11000) {
-            return res.status(409).json({ status: 'fail', message: 'Username already exists' });
-        }
-        res.status(500).json({ status: 'error', message: err.message });
-    }
+    });
 });
 
-export default usersRouter; 
+export default usersRouter;

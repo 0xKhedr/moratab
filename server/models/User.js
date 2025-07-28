@@ -22,13 +22,13 @@ const userSchema = new Schema({
     },
     email: {
         type: String, match: /[\w.+%-]{1,64}@[a-z0-9.-]+\.[a-z]{2,63}/, // (C) https://www.regular-expressions.info/email.html
-        required: false,
+        required: true,
         trim: true, lowercase: true,
         minLength: 3, maxLength: 320,
     },
     phone: {
         type: String, match: /(?:\+\d{1,3} ?)?(?:\(\d+\) ?)?(?:(?:\d{2,4}(?:[- ](?=\d{2}))?)+|\d+)/,
-        required: true,
+        required: false,
         trim: true,
         minLength: 3, maxLength: 23,
     },
