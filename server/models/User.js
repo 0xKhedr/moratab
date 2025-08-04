@@ -70,12 +70,7 @@ const userSchema = new Schema({
         localField: '_id',
         foreignField: 'parent',
     }},
-    grants: { options: {
-        ref: 'Permit',
-        localField: '_id',
-        foreignField: 'issuer',
-    }},
-    priviledges: { options : {
+    permits: { options : {
         ref: 'Permit',
         localField: '_id',
         foreignField: 'holder',

@@ -2,7 +2,7 @@ import { Schema, model } from 'mongoose';
 const ObjectId = Schema.Types.ObjectId;
 
 const orderSchema = new Schema({
-    parent: {
+    payment: {
         type: ObjectId, ref: 'Payment',
         required: true,
     },

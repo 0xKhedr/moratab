@@ -3,8 +3,8 @@ import { Link, useNavigate, useLocation } from "react-router";
 import axios from "axios";
 import Cookies from 'js-cookie';
 
-import Check from "@components/Check.jsx";
-import Secret from "@components/Secret.jsx";
+import Check from "@/components/Check.jsx";
+import Secret from "@/components/Secret.jsx";
 
 import "./Authentication.css";
 

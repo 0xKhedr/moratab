@@ -2,7 +2,7 @@ import { Schema, model } from 'mongoose';
 const ObjectId = Schema.Types.ObjectId;
 
 const unitSchema = new Schema({
-    parent: {
+    property: {
         type: ObjectId, ref: 'Property',
         required: true,
     },

@@ -36,7 +36,7 @@
 #properties div.properties-grid div.property-card div.property-header {
     display: flex;
     align-items: flex-start;
-    gap: 0.5rem;
+    gap: 0 0.5rem;
 }
 
 #properties div.properties-grid div.property-card div.property-header > * {
@@ -90,19 +90,19 @@
 
 #properties div.properties-grid div.property-card div.property-header div.property-stats p.property-units::after {
     background-color: #2854C5;
-    background-image: url('@assets/icons/unit.svg');
+    background-image: url('@/assets/icons/unit.svg');
     border: 0.1rem solid #2854C5;
 }
 
 #properties div.properties-grid div.property-card div.property-header div.property-stats p.property-contracts::after {
     background-color: #A96424;
-    background-image: url('@assets/icons/contract.svg');
+    background-image: url('@/assets/icons/contract.svg');
     border: 0.1rem solid #A96424;
 }
 
 #properties div.properties-grid div.property-card div.property-header div.property-stats p.property-income::after {
     background-color: #314D1C;
-    background-image: url('@assets/icons/money.svg');
+    background-image: url('@/assets/icons/money.svg');
     border: 0.1rem solid #314D1C;
 }
 

@@ -2,7 +2,7 @@ import { Schema, model } from 'mongoose';
 const ObjectId = Schema.Types.ObjectId;
 
 const contractSchema = new Schema({
-    parent: {
+    unit: {
         type: ObjectId, ref: 'Unit',
         required: true,
     },
@@ -77,13 +77,13 @@ const contractSchema = new Schema({
     client: { options: {
         ref: 'Client',
         localField: '_id',
-        foreignField: 'parent',
+        foreignField: 'contract',
         justOne: true,
     }},
     payments: { options: {
         ref: 'Payment',
         localField: '_id',
-        foreignField: 'parent',
+        foreignField: 'contract',
     }},
 }, timestamps: true, toObject: { virtuals: true, }, toJSON: { virtuals: true, }, });
 

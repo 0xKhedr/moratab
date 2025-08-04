@@ -17,7 +17,6 @@
   "type": "module",
   "main": "index.js",
   "scripts": {
-    "scratch": "nodemon playground.js",
     "dev": "nodemon index.js",
     "serve": "NODE_ENV=production node index.js"
   },

@@ -142,35 +142,11 @@ contractsRouter.post('/poll', async (req, res) => {
             
         }},
     ]);
-
-    const contracts = []; 
-    const notificationsAttributes = [];
-
-    for (const { _id } of contracts) {
-        contracts.push(_id);
-        notificationsAttributes.push({
-            subject: {
-                _id,
-                entity: 'Contract',
-            },
-            title: "Contract Expiry",
-        });
-    }
-    const contractsUpdates = await Contract.updateMany();
-
-    
-
-    const notificationsInsertions = await Notification.insertMany(contractsAttributes, {
-        rawResult: true,
-    });
-
     // (!) Can not use $merge and $out even across different facets, hence two aggregations, would've also sacrificed feedback for single RTT
     
     res.status(200).json({
         status: 'success',
-        data: {
-            contracts
-        }
+        data: null
     })
 });
 

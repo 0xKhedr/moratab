@@ -5,12 +5,12 @@ import { RouterProvider, createBrowserRouter, Navigate, useLocation } from 'reac
 import axios from 'axios';
 import Cookies from 'js-cookie';
 
-import Home from '@pages/Home.jsx';
-import Test from '@pages/Test.jsx';
-import Authentication from '@pages/Authentication.jsx';
-import Property from '@pages/Property.jsx';
-import Unit from '@pages/Unit.jsx';
-import Contract from '@pages/Contract.jsx';
+import Home from '@/pages/Home.jsx';
+import Test from '@/pages/Test.jsx';
+import Authentication from '@/pages/Authentication.jsx';
+import Property from '@/pages/Property.jsx';
+import Unit from '@/pages/Unit.jsx';
+import Contract from '@/pages/Contract.jsx';
 
 import './main.css';
 

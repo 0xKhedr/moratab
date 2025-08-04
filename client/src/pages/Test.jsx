@@ -1,7 +1,7 @@
 import { useRef, useEffect, useState } from 'react';
 
-import Property from '@assets/icons/property.svg';
-import Payment from '@assets/icons/payment.svg';
+import Property from '@/assets/icons/property.svg';
+import Payment from '@/assets/icons/payment.svg';
 
 import './Test.css';
 
@@ -16,7 +16,7 @@ export default function Home() {
     const orders = useRef();
 
     useState(async () => {
-        const res = await axios.get("/orders").data.;
+        const res = await axios.get("/orders").data;
     }, []);
 
     return (<div id="home-page">
