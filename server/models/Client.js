@@ -2,7 +2,7 @@ import { Schema, model } from 'mongoose';
 const ObjectId = Schema.Types.ObjectId;
 
 const clientSchema = new Schema({
-    owner: {
+    parent: {
         type: ObjectId, ref: 'User',
         required: true,
     },

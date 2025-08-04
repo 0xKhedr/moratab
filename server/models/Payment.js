@@ -2,14 +2,18 @@ import { Schema, model } from 'mongoose';
 const ObjectId = Schema.Types.ObjectId;
 
 const paymentSchema = new Schema({
-    contract: {
+    parent: {
         type: ObjectId, ref: 'Contract',
         required: true,
     },
     due: {
         date: {
             type: Date,
-            required: true,
+            required: true, default: Date,
+            set: (date) => {
+                date.setHours(0, 0, 0, 0);
+                return date;
+            },
         },
         amount: {
             type: Number,
@@ -17,36 +21,44 @@ const paymentSchema = new Schema({
         },
     },
     actual: {
-        date: {
-            type: Date,
-            required: true, default: Date,
-        },
-        method: {
-            type: String,
-            required: true,
-            trim: true,
-            minLength: 1, maxLength: 60,
-        },
-        amount: {
-            type: Number,
-            required: true,
-        },
-        proof: {
-            type: {
-                _id: false,
-                data: {
-                    type: Buffer,
-                    required: true,
+        type: {
+            _id: false,
+            date: {
+                type: Date,
+                required: true, default: Date,
+                set: (date) => {
+                    date.setHours(0, 0, 0, 0);
+                    return date;
                 },
-                contentType: {
-                    type: String,
-                    required: true,
-                    trim: true,
-                    minLength: 1, maxLength: 30
-                }
             },
-            required: true,
+            amount: {
+                type: Number,
+                required: true,
+            },
+            method: {
+                type: String,
+                required: false,
+                trim: true, lowercase: true,
+                minLength: 1, maxLength: 60,
+            },
+            proof: {
+                type: {
+                    _id: false,
+                    data: {
+                        type: Buffer,
+                        required: true,
+                    },
+                    contentType: {
+                        type: String,
+                        required: true,
+                        trim: true, lowercase: true,
+                        minLength: 1, maxLength: 30
+                    },
+                },
+                required: false,
+            },
         },
+        required: false,
     },
     note: {
         type: String,

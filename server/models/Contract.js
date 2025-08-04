@@ -2,26 +2,34 @@ import { Schema, model } from 'mongoose';
 const ObjectId = Schema.Types.ObjectId;
 
 const contractSchema = new Schema({
-    client: {
-        type: ObjectId, ref: 'Client',
-        required: true,
-    },
-    unit: {
+    parent: {
         type: ObjectId, ref: 'Unit',
         required: true,
     },
     start: {
         type: Date,
         required: true, default: Date,
+        set: (date) => {
+            date.setHours(0, 0, 0, 0);
+            return date;
+        },
     },
-    length: {
-        type: Number,
-        required: true,
-        min: 0,
+    end: {
+        type: Date,
+        required: true, default: () => {
+            const date = new Date(this.date);
+            if (this.isMonthly) date.setFullYear(date.getFullYear + 1);
+            else date.setMonth(date.getMonth + 1);
+            return date;
+        },
+        set: (date) => {
+            date.setHours(0, 0, 0, 0);
+            return date;
+        },
     },
     interval: {
         type: Number,
-        required: true,
+        required: true, default: () => this.isMonthly ? 1 : 7,
         min: 0,
     },
     isMonthly: {
@@ -52,7 +60,7 @@ const contractSchema = new Schema({
     purpose: {
         type: String,
         required: true,
-        trim: true,
+        trim: true, lowercase: true,
         minLength: 1, maxLength: 60,
     },
     isActive: {
@@ -66,10 +74,16 @@ const contractSchema = new Schema({
         minLength: 1, maxLength: 1024,
     },
 }, { virtuals: {
+    client: { options: {
+        ref: 'Client',
+        localField: '_id',
+        foreignField: 'parent',
+        justOne: true,
+    }},
     payments: { options: {
         ref: 'Payment',
         localField: '_id',
-        foreignField: 'contract',
+        foreignField: 'parent',
     }},
 }, timestamps: true, toObject: { virtuals: true, }, toJSON: { virtuals: true, }, });
 

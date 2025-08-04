@@ -1,50 +1,126 @@
+import { useRef, useEffect, useState } from 'react';
+
+import Property from '@assets/icons/property.svg';
+import Payment from '@assets/icons/payment.svg';
+
 import './Test.css';
 
+const dictPurpose = {
+    residential: "سكني",
+    medical: "طبي",
+    adminstrative: "إداري",
+    commercial: "تجاري",
+}
+
 export default function Home() {
+    const orders = useRef();
+
+    useState(async () => {
+        const res = await axios.get("/orders").data.;
+    }, []);
+
     return (<div id="home-page">
         <section id="properties">
-            <h2 className="section-title">العقارات</h2>
+            <h2 className="section-title"><img src={Property} />العقارات</h2>
             <div className="properties-grid">
                 <div className="property-card">
                     <h6 className="property-class">طبي</h6>
-                    <a href="https://google.com" className="property-name">مركز IMC</a>
-                    <div className="property-statistics">
-                        <div className="property-stats-grid">
-                            <div className="property-stat units">
-                                <span className="stat-value">
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="#2854C5" style={{marginLeft: 2}}><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-                                    12
-                                </span>
-                                <span className="stat-label">الوحدات</span>
-                            </div>
-                            <div className="property-stat contracts">
-                                <span className="stat-value">
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="#A96424" style={{marginLeft: 2}}><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 8h8v2H8z" fill="#fff"/><path d="M8 12h8v2H8z" fill="#fff"/></svg>
-                                    7
-                                </span>
-                                <span className="stat-label">العقود</span>
-                            </div>
-                            <div className="property-stat income">
-                                <span className="stat-value">
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="#48752C" style={{marginLeft: 2}}><circle cx="12" cy="12" r="10"/><text x="12" y="16" textAnchor="middle" fontSize="10" fill="#fff">﷼</text></svg>
-                                    32K
-                                </span>
-                                <span className="stat-label">الدخل الشهري</span>
-                            </div>
-                            <div className="property-stat occupancy">
-                                <span className="stat-value">
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="#009688" style={{marginLeft: 2}}><circle cx="12" cy="12" r="10" opacity="0.2"/><path d="M12 2a10 10 0 1 1-7.07 2.93l7.07 7.07V2z" fill="#009688"/></svg>
-                                    75%
-                                </span>
-                                <span className="stat-label">نسبة الإشغال</span>
-                            </div>
+
+                    <div className="property-header">
+                        <a href="https://google.com" className="property-name">مركز IMC</a>
+                        
+                        <div className="property-stats">
+                            <p className="property-contracts">12</p>
+                            <p className="property-units">10</p>
+                            <p className="property-income col-span-2">35,000<span>شهريًا</span></p>
                         </div>
                     </div>
                 </div>
             </div>
         </section>
+
         <section id="orders">
-            <h2 className="section-title">المدفوعات</h2>
+            <h2 className="section-title"><img src={Payment} />المدفوعات</h2>
+
+            <table id="orders-table">
+                <thead>
+                    <tr>
+                        <th>العقار</th>
+                        <th>الوحدة</th>
+                        <th>المستأجر</th>
+                        <th colSpan="2">تاريخ الاستحقاق</th>
+                        <th>المبلغ</th>
+                        <th>الاجراء</th>
+                    </tr>
+                </thead>
+
+                <tbody id="due-orders">
+                    <tr>
+                        <th className="order-section-header" colSpan="7" scope="rowgroup">المدفوعات المستحقة اليوم</th>
+                    </tr>
+                    <tr>
+                        <td>مركز IMC</td>
+                        <td>مركز الاشعة</td>
+                        <td>معهد السرطان</td>
+                        <td>8 - 8 - 2088</td>
+                        <td>30,000</td>
+                        <td></td>
+                    </tr>
+                    <tr>
+                        <td>مركز IMC</td>
+                        <td>مركز الاشعة</td>
+                        <td>معهد السرطان</td>
+                        <td>8 - 8 - 2088</td>
+                        <td>بعد 10 ايام</td>
+                        <td>30,000</td>
+                        <td></td>
+                    </tr>
+                </tbody>
+
+                <tbody id="upcoming-orders">
+                    <tr>
+                        <th className="order-section-header" colSpan="7" scope="rowgroup">المدفوعات القادمة</th>
+                    </tr>
+                    <tr>
+                        <td>مركز IMC</td>
+                        <td>مركز الاشعة</td>
+                        <td>معهد السرطان</td>
+                        <td>8 - 8 - 2088</td>
+                        <td>30,000</td>
+                        <td></td>
+                    </tr>
+                    <tr>
+                        <td>مركز IMC</td>
+                        <td>مركز الاشعة</td>
+                        <td>معهد السرطان</td>
+                        <td>8 - 8 - 2088</td>
+                        <td>30,000</td>
+                        <td></td>
+                    </tr>
+                </tbody>
+
+                <tbody id="overdue-orders">
+                    <tr>
+                        <th className="order-section-header" colSpan="7" scope="rowgroup">المدفوعات المتأخرة</th>
+                    </tr>
+                    <tr>
+                        <td>مركز IMC</td>
+                        <td>مركز الاشعة</td>
+                        <td>معهد السرطان</td>
+                        <td>8 - 8 - 2088</td>
+                        <td>30,000</td>
+                        <td></td>
+                    </tr>
+                    <tr>
+                        <td>مركز IMC</td>
+                        <td>مركز الاشعة</td>
+                        <td>معهد السرطان</td>
+                        <td>8 - 8 - 2088</td>
+                        <td>30,000</td>
+                        <td></td>
+                    </tr>
+                </tbody>
+            </table>
         </section>
     </div>);
 }

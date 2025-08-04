@@ -27,14 +27,37 @@ input {
 }
 
 h2.section-title {
+  display: flex;
   font-size: 2rem;
   font-weight: 800;
   padding-inline-start: 1rem;
   box-shadow: inset 0 -0.1rem 0 0 #000000;
-  margin: 2rem 0;
+}
+
+h2.section-title img {
+  width: 2rem;
+  margin-inline-end: 0.5rem;
 }
 
 .required-asterisk::after {
   content: "*";
   color: #ff0000;
+}
+
+.col-span-2 { grid-column: span 2; }
+.col-span-3 { grid-column: span 3; }
+.col-span-4 { grid-column: span 4; }
+.col-span-5 { grid-column: span 5; }
+.col-span-6 { grid-column: span 6; }
+.col-span-7 { grid-column: span 7; }
+.col-span-8 { grid-column: span 8; }
+.col-span-9 { grid-column: span 9; }
+.col-span-10 { grid-column: span 10; }
+.col-span-12 { grid-column: span 12; }
+
+input.latin-input,
+.latin-input input {
+    direction: ltr;
+    text-align: right;
+    unicode-bidi: isolate;
 }

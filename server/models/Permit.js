@@ -2,14 +2,6 @@ import { Schema, model } from 'mongoose';
 const ObjectId = Schema.Types.ObjectId;
 
 const permitSchema = new Schema({
-    issuer: {
-        type: ObjectId, ref: 'User',
-        required: true,
-    },
-    holder: {
-        type: ObjectId, ref: 'User',
-        required: true,
-    },
     subject: {
         type: {
             _id: {
@@ -24,6 +16,10 @@ const permitSchema = new Schema({
             },
         },
         required: false,
+    },
+    holder: {
+        type: ObjectId, ref: 'User',
+        required: true,
     },
     authority: {
         type: Number,

@@ -2,13 +2,22 @@ import { Schema, model } from 'mongoose';
 const ObjectId = Schema.Types.ObjectId;
 
 const orderSchema = new Schema({
-    payment: {
+    parent: {
         type: ObjectId, ref: 'Payment',
         required: true,
     },
     date: {
         type: Date,
         required: true, default: Date,
+        set: (date) => {
+            date.setHours(0, 0, 0, 0);
+            return date;
+        },
+    },
+    postponements: {
+        type: Number,
+        required: true, default: 0,
+        min: 0,
     },
 }, { timestamps: true });
 

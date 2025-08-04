@@ -2,7 +2,7 @@ import { Schema, model } from 'mongoose';
 const ObjectId = Schema.Types.ObjectId;
 
 const propertySchema = new Schema({
-    owner: {
+    parent: {
         type: ObjectId, ref: 'User',
         required: true,
     },
@@ -86,7 +86,7 @@ const propertySchema = new Schema({
     purpose: {
         type: String,
         required: true,
-        trim: true,
+        trim: true, lowercase: true,
         minLength: 1, maxLength: 60,
     },
     config: {

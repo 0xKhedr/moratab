@@ -1,12 +1,56 @@
-import express from 'express';
-import { Payment } from '../models/index.js';
+import { Router } from 'express';
 
-const paymentsRouter = express.Router();
+import {
+    Payment
+} from '../models/index.js';
 
-// Get all payments
-paymentsRouter.get('/', async (req, res) => {
-    const payments = await Payment.find();
-    res.json(payments);
+const paymentsRouter = Router();
+
+paymentsRouter.get('/orders', async (req, res) => {
+    const present = new Date();
+    present.setHours(0, 0, 0, 0);
+    const future = new Date();
+    future.setDate(future.getDate() + req.user.config.forecast);
+    future.setHours(0, 0, 0, 0);
+
+    const payments = await Payment.find({
+        'actual.date': { $lte: future },
+        'actual.amount': { $exists: false },
+    }, {
+        due: false,
+        'actual.amount': false,
+        'actual.method': false,
+        'actual.proof': false,
+    }, {
+        lean: true,
+        populate: {
+            path: 'contract',
+            select: { _id: true },
+            populate: [
+                {
+                    path: 'client',
+                    select: { name: true, }
+                },
+                {
+                    path: 'unit',
+                    select: { name: true, },
+                    populate: {
+                        path: 'property',
+                        select: { name: true, },
+                    },
+                },
+            ],
+        },
+    });
+
+    const orders = { due: [], upcoming: [], overdue: [] };
+    for (const payment of payments) (payment.paid.date === present ? orders.due : payment.paid.date > present ? orders.upcoming : orders.overdue).push(payment);
+    res.status(200).json({
+        status: 'success',
+        data: {
+            orders
+        }
+    });
 });
 
 // Get payment by ID

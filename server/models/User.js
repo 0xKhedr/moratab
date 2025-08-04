@@ -16,7 +16,7 @@ const userSchema = new Schema({
     },
     name: {
         type: String,
-        required: true,
+        required: true, default: () => this.username,
         trim: true,
         minLength: 3, maxLength: 60,
     },
@@ -32,6 +32,22 @@ const userSchema = new Schema({
         trim: true,
         minLength: 3, maxLength: 23,
     },
+    picture: {
+        type: {
+            _id: false,
+            data: {
+                type: Buffer,
+                required: true,
+            },
+            contentType: {
+                type: String,
+                required: true,
+                trim: true, uppercase: true,
+                minLength: 1, maxLength: 30,
+            },
+        },
+        required: false,
+    },
     authority: {
         type: Number,
         required: true, default: 1,
@@ -45,14 +61,14 @@ const userSchema = new Schema({
         forecast: {
             type: Number,
             required: true, default: 3,
-            min: 0,
+            min: 1,
         },
     },
 }, { virtuals: {
     properties: { options: {
         ref: 'Property',
         localField: '_id',
-        foreignField: 'owner',
+        foreignField: 'parent',
     }},
     grants: { options: {
         ref: 'Permit',

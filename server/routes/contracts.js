@@ -1,7 +1,178 @@
 import express from 'express';
-import { Contract, Payment } from '../models/index.js';
+import { startSession } from 'mongoose';
+
+import {
+    Contract,
+    Payment,
+    Notification,
+} from '../models/index.js';
 
 const contractsRouter = express.Router();
+
+contractsRouter.post('/', async (req, res) => {
+    const contractsAttributes = req.body instanceof Array ? req.body : [req.body];
+    
+    const session = await startSession();
+    session.startTransaction();
+
+    const contractsInsertions = await Contract.insertMany(contractsAttributes, {
+        session,
+    });
+
+    const contracts = [];
+    const paymentsAttributes = [];
+    const payments = {};
+
+    for (const contractInsertion of contractsInsertions) {
+        contracts.push({ _id: contractInsertion._id });
+        payments[contractInsertion._id] = [];
+
+        for (const duration = 0; true; duration += contractInsertion.interval) {
+            const date = new Date(contractInsertion.start);
+            if (contractInsertion.isMonthly) date.setMonth(date.getMonth() + duration);
+            else date.setDate(date.getDate() + duration);
+            if (date > contractInsertion.end) break;
+
+            paymentsAttributes.push({
+                contract: contractInsertion._id,
+                due: {
+                    date,
+                    amount: contractInsertion.fee,
+                },
+                actual: {
+                    date,
+                },
+            });
+        }
+    }
+
+    const paymentsInsertions = await Payment.insertMany(paymentsAttributes, {
+        session,
+    });
+    for (const { _id, contract } of paymentsInsertions) payments[contract].push({ _id });
+
+    session.commitTransaction();
+    res.status(200).json({
+        status: 'success',
+        message: `Created ${contractsInsertions.length} contract(s) & ${paymentsInsertions.length} payment(s)`,
+        data: {
+            contracts,
+            payments
+        }
+    });
+});
+
+contractsRouter.post('/poll', async (req, res) => {
+    const past = new Date();
+    past.setHours(0, 0, 0, 0);
+
+    await Contract.aggregate([
+        // { $project: {
+        //     _isActive: true,
+        //     end: true,
+        // }},
+        { $match: {
+            isActive: { $eq: true },
+            end: { $lt: present },
+        }},
+        // { $project: {
+        //     _id: true,
+        // }},
+        { $lookup: {
+            from: 'Payment',
+            localField: '_id',
+            foreignField: 'contract',
+            pipeline: [
+                { $match: {
+                    actual: { $exists: false },
+                }},
+                // { $project: {
+                //     _id: true,  
+                // }},
+                { $limit:
+                    1
+                },
+                // (Q) Use count as not to create an array or is the array already created by this stage
+                // (A) lookup stage always returns an array, it is repetitive to create a count field when they can just be counted in the match stage 
+            ],
+            as: 'payments',
+        }},
+        { $match: {
+            'payments.0': { $exists: true },
+            // (?) Is querying array size faster or truth check on a boolean
+            // (?) Is accessing first element faster or size query expression
+        }},
+        // { $project: {
+        //     _id: true,
+        // }},
+        { $merge: {
+            into: 'Contract',
+            on: '_id',
+            whenMatched: [
+                { $project: {
+                    _id: true,
+                }},
+                { $set: {
+                    isActive: false,
+                }},
+            ],
+            whenNotMatched: 'discard',
+        }},
+    ]);
+
+    const future = new Date();
+    future.setMonth(future.getMonth() + 1);
+    future.setHours(0, 0, 0, 0);
+
+    await Contract.aggregate([
+        // { $project: {
+        //     isActive: true,
+        //     end: true,
+        // }},
+        { $match: {
+            isActive: { $eq: true },
+            end: { $eq: future },
+        }},
+        { $project: {
+            _id: false,
+            
+        }},
+        { $merge: {
+            into: 'Notification',
+            
+        }},
+    ]);
+
+    const contracts = []; 
+    const notificationsAttributes = [];
+
+    for (const { _id } of contracts) {
+        contracts.push(_id);
+        notificationsAttributes.push({
+            subject: {
+                _id,
+                entity: 'Contract',
+            },
+            title: "Contract Expiry",
+        });
+    }
+    const contractsUpdates = await Contract.updateMany();
+
+    
+
+    const notificationsInsertions = await Notification.insertMany(contractsAttributes, {
+        rawResult: true,
+    });
+
+    // (!) Can not use $merge and $out even across different facets, hence two aggregations, would've also sacrificed feedback for single RTT
+    
+    res.status(200).json({
+        status: 'success',
+        data: {
+            contracts
+        }
+    })
+});
 
 // Get all contracts
 contractsRouter.get('/', async (req, res) => {
@@ -34,65 +205,6 @@ contractsRouter.get('/:id', async (req, res) => {
     };
     
     res.json(contractWithPayments);
-});
-
-// Create contract and generate payments
-contractsRouter.post('/', async (req, res) => {
-    try {
-        // Start a session for transaction
-        const session = await Contract.startSession();
-        let createdContract;
-        
-        try {
-            await session.withTransaction(async () => {
-                // Create the contract
-                const contract = new Contract(req.body);
-                await contract.save({ session });
-                createdContract = contract;
-                
-                // Generate payments based on contract details
-                const { start, length, interval, fee } = contract;
-                const startDate = new Date(start);
-                const paymentAmount = fee;
-                
-                // Create payment records
-                const payments = [];
-                for (let i = 0; i < length / interval; i++) {
-                    const dueDate = new Date(startDate);
-                    
-                    // Add months or days based on contract type
-                    if (contract.monthlyOrDaily === 'Monthly') {
-                        dueDate.setMonth(dueDate.getMonth() + (i * interval));
-                    } else { // Daily
-                        dueDate.setDate(dueDate.getDate() + (i * interval));
-                    }
-                    
-                    const payment = new Payment({
-                        contract: contract._id,
-                        due: {
-                            date: dueDate,
-                            amount: paymentAmount
-                        }
-                        // paid field will be added when payment is made
-                    });
-                    
-                    await payment.save({ session });
-                    payments.push(payment);
-                }
-            });
-            
-            // Return the created contract
-            res.status(201).json(createdContract);
-        } catch (error) {
-            console.error('Transaction error:', error);
-            throw error;
-        } finally {
-            session.endSession();
-        }
-    } catch (err) {
-        console.error('Contract creation error:', err);
-        res.status(400).json({ message: err.message });
-    }
 });
 
 // Update contract

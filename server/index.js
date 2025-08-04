@@ -52,7 +52,7 @@ const JWT_AGE = +process.env.JWT_AGE ?? 30; // (!) Days
 app.post('/authentication', async (req, res) => {
     const { username, password } = req.body;
 
-    const user = await User.findOne({ username }, { password: true }, { lean: true });
+    const user = await User.findOne({ username }, { _id: true, password: true, config: true }, { lean: true });
     if (!user) {
         res.status(401).json({
             status: 'fail',
