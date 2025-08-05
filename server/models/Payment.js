@@ -10,7 +10,7 @@ const paymentSchema = new Schema({
         date: {
             type: Date,
             required: true, default: Date,
-            set: (date) => {
+            set: function (date) {
                 date.setHours(0, 0, 0, 0);
                 return date;
             },
@@ -26,7 +26,7 @@ const paymentSchema = new Schema({
             date: {
                 type: Date,
                 required: true, default: Date,
-                set: (date) => {
+                set: function (date) {
                     date.setHours(0, 0, 0, 0);
                     return date;
                 },

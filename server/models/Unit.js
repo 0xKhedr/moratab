@@ -19,20 +19,14 @@ const unitSchema = new Schema({
         minLength: 1, maxLength: 1024,
     },
     position: {
-        type: {
-            _id: false,
-            number: {
-                type: Number,
-                required: true, default: 0,
-                min: 0,
-            },
-            floor: {
-                type: Number,
-                required: true, default: 0,
-                min: 0,
-            },
+        number: {
+            type: Number,
+            required: false,
         },
-        required: true, default: {},
+        floor: {
+            type: Number,
+            required: false,
+        },
     },
     purpose: {
         type: String,
@@ -53,6 +47,8 @@ const unitSchema = new Schema({
         foreignField: 'unit',
     }},
 }, timestamps: true, toObject: { virtuals: true, }, toJSON: { virtuals: true, }, });
+
+const 
 
 const Unit = model('Unit', unitSchema);
 export default Unit;

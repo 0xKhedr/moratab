@@ -4,8 +4,7 @@ const ObjectId = Schema.Types.ObjectId;
 const userSchema = new Schema({
     username: {
         type: String, match: /(?:[a-zA-Z0-9]|[_.](?=[a-zA-Z0-9]|$)){3,30}/,
-        required: true,
-        unique: true,
+        required: true, unique: true,
         trim: true,
         minLength: 3, maxLength: 30,
     },
@@ -16,7 +15,9 @@ const userSchema = new Schema({
     },
     name: {
         type: String,
-        required: true, default: () => this.username,
+        required: true, default: function () {
+            return this.username;
+        },
         trim: true,
         minLength: 3, maxLength: 60,
     },

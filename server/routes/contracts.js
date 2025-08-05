@@ -167,20 +167,20 @@ contractsRouter.get('/', async (req, res) => {
 });
 
 // Get contract by ID
-contractsRouter.get('/:id', async (req, res) => {
-    const contract = await Contract.findById(req.params.id).populate('unit');
-    if (!contract) return res.status(404).json({ message: 'Not found' });
-    
-    // Get payments for this contract
-    const payments = await Payment.find({ contract: contract._id });
-    
-    // Add payments to contract object
-    const contractWithPayments = {
-        ...contract.toObject(),
-        payments
-    };
-    
-    res.json(contractWithPayments);
+contractsRouter.get('/:contractId', async (req, res) => {
+    const contract = await Contract.findOne({
+        _id: { $eq: req.params.contractId },
+    }, {}, {
+        lean: { virtuals: true, },
+        populate: [ 'client', 'payments' ],
+    });
+
+    res.status(200).json({
+        status: 'success',
+        data: {
+            contract
+        }
+    });
 });
 
 // Update contract

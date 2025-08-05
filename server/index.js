@@ -1,5 +1,6 @@
 if (process.env.NODE_ENV !== 'production') await import('dotenv/config');
 import mongoose from 'mongoose';
+import mongooseLeanVirtuals from 'mongoose-lean-virtuals';
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
@@ -24,8 +25,10 @@ import {
 } from './models/index.js';
 
 
+//- Mongoose Plugins
+mongoose.plugin(mongooseLeanVirtuals);
 
-//- MongoDB Connection
+//- Mongoose Connection
 const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27017/';
 const MONGO_USERNAME = process.env.MONGO_USERNAME ?? 'admin';
 const MONGO_PASSWORD = process.env.MONGO_PASSWORD ?? 'admin';
@@ -52,7 +55,7 @@ const JWT_AGE = +process.env.JWT_AGE ?? 30; // (!) Days
 app.post('/authentication', async (req, res) => {
     const { username, password } = req.body;
 
-    const user = await User.findOne({ username }, { _id: true, password: true, config: true }, { lean: true });
+    const user = await User.findOne({ username }, { password: true }, { lean: true });
     if (!user) {
         res.status(401).json({
             status: 'fail',

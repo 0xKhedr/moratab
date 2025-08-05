@@ -6,30 +6,36 @@ const contractSchema = new Schema({
         type: ObjectId, ref: 'Unit',
         required: true,
     },
+    client: {
+        type: ObjectId, ref: 'Client',
+        required: true,
+    },
     start: {
         type: Date,
         required: true, default: Date,
-        set: (date) => {
+        set: function (date) {
             date.setHours(0, 0, 0, 0);
             return date;
         },
     },
     end: {
         type: Date,
-        required: true, default: () => {
+        required: true, default: function () {
             const date = new Date(this.date);
             if (this.isMonthly) date.setFullYear(date.getFullYear + 1);
             else date.setMonth(date.getMonth + 1);
             return date;
         },
-        set: (date) => {
+        set: function (date) {
             date.setHours(0, 0, 0, 0);
             return date;
         },
     },
     interval: {
         type: Number,
-        required: true, default: () => this.isMonthly ? 1 : 7,
+        required: true, default: function () {
+            return this.isMonthly ? 1 : 7;
+        },
         min: 0,
     },
     isMonthly: {
@@ -74,12 +80,6 @@ const contractSchema = new Schema({
         minLength: 1, maxLength: 1024,
     },
 }, { virtuals: {
-    client: { options: {
-        ref: 'Client',
-        localField: '_id',
-        foreignField: 'contract',
-        justOne: true,
-    }},
     payments: { options: {
         ref: 'Payment',
         localField: '_id',

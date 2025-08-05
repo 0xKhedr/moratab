@@ -2,10 +2,6 @@ import { Schema, model } from 'mongoose';
 const ObjectId = Schema.Types.ObjectId;
 
 const clientSchema = new Schema({
-    contract: {
-        type: ObjectId, ref: 'Contract',
-        required: true,
-    },
     name: {
         type: String,
         required: true,
@@ -40,7 +36,13 @@ const clientSchema = new Schema({
         },
         required: false,
     },
-}, { timestamps: true });
+}, { virtuals: {
+    contracts: { options: {
+        ref: 'Contract',
+        localField: '_id',
+        foreignField: 'client',
+    }},
+}, timestamps: true, toObject: { virtuals: true, }, toJSON: { virtuals: true, }, });
 
 const Client = model('Client', clientSchema);
 export default Client;
