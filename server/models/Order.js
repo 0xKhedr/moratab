@@ -9,8 +9,17 @@ const orderSchema = new Schema({
     date: {
         type: Date,
         required: true, default: Date,
+        set: function (date) {
+            date.setHours(0, 0, 0, 0);
+            return date;
+        },
     },
-}, { versionKey: false });
+    postponements: {
+        type: Number,
+        required: true, default: 0,
+        min: 0,
+    },
+}, { timestamps: true, });
 
 const Order = model('Order', orderSchema);
 export default Order;

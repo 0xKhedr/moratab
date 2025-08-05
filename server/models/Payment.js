@@ -9,44 +9,56 @@ const paymentSchema = new Schema({
     due: {
         date: {
             type: Date,
-            required: true,
+            required: true, default: Date,
+            set: function (date) {
+                date.setHours(0, 0, 0, 0);
+                return date;
+            },
         },
         amount: {
             type: Number,
             required: true,
         },
     },
-    paid: {
-        date: {
-            type: Date,
-            required: false,
-        },
-        method: {
-            type: String,
-            required: false,
-            trim: true,
-            minLength: 1, maxLength: 60,
-        },
-        amount: {
-            type: Number,
-            required: false,
-        },
-        proof: {
-            type: {
-                _id: false,
-                data: {
-                    type: Buffer,
-                    required: true,
+    actual: {
+        type: {
+            _id: false,
+            date: {
+                type: Date,
+                required: true, default: Date,
+                set: function (date) {
+                    date.setHours(0, 0, 0, 0);
+                    return date;
                 },
-                contentType: {
-                    type: String,
-                    required: true,
-                    trim: true,
-                    minLength: 1, maxLength: 30
-                }
             },
-            required: false,
+            amount: {
+                type: Number,
+                required: true,
+            },
+            method: {
+                type: String,
+                required: false,
+                trim: true, lowercase: true,
+                minLength: 1, maxLength: 60,
+            },
+            proof: {
+                type: {
+                    _id: false,
+                    data: {
+                        type: Buffer,
+                        required: true,
+                    },
+                    contentType: {
+                        type: String,
+                        required: true,
+                        trim: true, lowercase: true,
+                        minLength: 1, maxLength: 30
+                    },
+                },
+                required: false,
+            },
         },
+        required: false,
     },
     note: {
         type: String,
@@ -54,9 +66,7 @@ const paymentSchema = new Schema({
         trim: true,
         minLength: 1, maxLength: 1024,
     },
-}, { versionKey: false });
+}, { timestamps: true });
 
 const Payment = model('Payment', paymentSchema);
 export default Payment;
-
-// (!) Limit actual.proof.contentType to supported formats through ENUM
