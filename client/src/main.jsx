@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRoot } from 'react-dom/client';
-import { RouterProvider, createBrowserRouter, Navigate, useLocation } from 'react-router';
+import { RouterProvider, createBrowserRouter } from 'react-router';
 
 import axios from 'axios';
 import Cookies from 'js-cookie';
@@ -11,10 +12,9 @@ import Property from '@pages/Property.jsx';
 import Unit from '@pages/Unit.jsx';
 import Contract from '@pages/Contract.jsx';
 
-const Protected = ({ children }) => {
-  // return Cookies.get('jwt') ? children : <Navigate to="/auth" replace state={{ from: useLocation() }} />;
-  return children;
-};
+import './main.css';
+
+const queryClient = new QueryClient();
 
 const router = createBrowserRouter([
   {
@@ -22,7 +22,7 @@ const router = createBrowserRouter([
     element: <Protected><Home /></Protected>,
   },
   {
-    path: '/auth',
+    path: '/authentication',
     element: <Authentication />,
   },
   {
@@ -40,10 +40,17 @@ const router = createBrowserRouter([
 ]);
 
 axios.defaults.baseURL = import.meta.env.VITE_BACKEND_BASE_URL ?? 'http://localhost:3030';
-axios.defaults.withCredentials = true;
+axios.interceptors.request.use((config) => {
+  const token = Cookies.get('jwt');
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  else delete config.headers.Authorization;
+  return config;
+});
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>
   </StrictMode>,
 );

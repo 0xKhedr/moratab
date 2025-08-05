@@ -1,7 +1,32 @@
-import './Home.css';
-import { useState, useEffect, useCallback } from 'react';
-import axios from 'axios';
+import { useState, useEffect, useCallback, use } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
+
+import axios from 'axios';
+
+import './Home.css';
+import i_property from '@assets/icons/property.svg';
+
+export function Properties() {
+  const propsQuery = useQuery({
+    queryKey: ['properties'],
+    queryFn: async () => {
+      return await axios.get('/api/properties');
+    },
+  })
+
+  return(<>
+
+    <h2 className="section-title">
+      <img src={i_property} />العقارات
+
+      <div className="section-title-ctrl">
+        <button onClick={() => setShowAddForm(f => !f)}><span>+</span>إضافة عقار</button>
+      </div>
+    </h2>
+
+  </>)
+}
 
 export default function Home() {
   const [properties, setProperties] = useState([]);
@@ -179,45 +204,30 @@ export default function Home() {
   };
 
   return (
-    <div style={{ direction: 'rtl', textAlign: 'right', fontFamily: 'Cairo, Tajawal, Arial, sans-serif', padding: '2rem' }}>
-      <section style={{ marginBottom: '2.5rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', marginBottom: '1rem', gap: '1rem' }}>
-          <h2 style={{ color: '#2854C5', fontWeight: 800, fontSize: '2rem', margin: 0 }}>العقارات</h2>
-          <button
-            style={{ fontSize: '2rem', fontWeight: 700, border: 'none', background: 'none', cursor: 'pointer', color: '#2854C5', lineHeight: 1 }}
-            title="إضافة عقار"
-            onClick={() => setShowAddForm(f => !f)}
-          >
-            {showAddForm ? '×' : '+'}
-          </button>
+    <div id="home-page" className="home-page">
+      
+      <section id="properties">
+  
+        <Properties />
+
+        <div className="properties-grid">
+            <div className="property-card">
+                <h6 className="property-class">طبي</h6>
+
+                <div className="property-header">
+                    <a href="https://google.com" className="property-name">مركز IMC</a>
+                    
+                    <div className="property-stats">
+                        <p className="property-contracts">12</p>
+                        <p className="property-units">10</p>
+                        <p className="property-income col-span-2">35,000<span>شهريًا</span></p>
+                    </div>
+                </div>
+            </div>
         </div>
-        {showAddForm && (
-          <form onSubmit={handleCreate} style={{ marginBottom: '1.5rem', display: 'flex', gap: '1rem', flexWrap: 'wrap', background: '#f8f8f8', padding: '1rem', borderRadius: '0.7rem' }}>
-            <input required placeholder="اسم العقار" value={newProperty.name} onChange={e => setNewProperty({ ...newProperty, name: e.target.value })} />
-            <select value={newProperty.purpose} onChange={e => setNewProperty({ ...newProperty, purpose: e.target.value })}>
-              <option value="سكني">سكني</option>
-              <option value="تجاري">تجاري</option>
-              <option value="طبي">طبي</option>
-              <option value="أخرى">أخرى</option>
-            </select>
-            <button type="submit">إضافة عقار</button>
-          </form>
-        )}
+
         <div className="properties-grid">
           {properties.map(p => (
-            editId === p._id ? (
-              <div className="property-card" key={p._id}>
-                <input name="name" value={editProperty.name} onChange={handleEditChange} placeholder="اسم العقار" />
-                <select name="purpose" value={editProperty.purpose} onChange={handleEditChange}>
-                  <option value="سكني">سكني</option>
-                  <option value="تجاري">تجاري</option>
-                  <option value="مكتبي">مكتبي</option>
-                  <option value="أخرى">أخرى</option>
-                </select>
-                <button onClick={() => handleEditSave(p._id)}>حفظ</button>
-                <button onClick={handleEditCancel}>إلغاء</button>
-              </div>
-            ) : (
               <div
                 className="property-card"
                 key={p._id}
@@ -255,7 +265,7 @@ export default function Home() {
                 </div>
               </div>
             )
-          ))}
+          )}
         </div>
       </section>
       <section className="payments-section">

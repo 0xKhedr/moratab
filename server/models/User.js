@@ -4,8 +4,7 @@ const ObjectId = Schema.Types.ObjectId;
 const userSchema = new Schema({
     username: {
         type: String, match: /(?:[a-zA-Z0-9]|[_.](?=[a-zA-Z0-9]|$)){3,30}/,
-        required: true,
-        unique: true,
+        required: true, unique: true,
         trim: true,
         minLength: 3, maxLength: 30,
     },
@@ -16,19 +15,21 @@ const userSchema = new Schema({
     },
     name: {
         type: String,
-        required: true,
+        required: true, default: function () {
+            return this.username;
+        },
         trim: true,
         minLength: 3, maxLength: 60,
     },
     email: {
         type: String, match: /[\w.+%-]{1,64}@[a-z0-9.-]+\.[a-z]{2,63}/, // (C) https://www.regular-expressions.info/email.html
-        required: false,
+        required: true,
         trim: true, lowercase: true,
         minLength: 3, maxLength: 320,
     },
     phone: {
-        type: String,
-        required: true,
+        type: String, match: /(?:\+\d{1,3} ?)?(?:\(\d+\) ?)?(?:(?:\d{2,4}(?:[- ](?=\d{2}))?)+|\d+)/,
+        required: false,
         trim: true,
         minLength: 3, maxLength: 23,
     },
@@ -61,13 +62,26 @@ const userSchema = new Schema({
         forecast: {
             type: Number,
             required: true, default: 3,
-            min: 0,
+            min: 1,
         },
     },
-}, { versionKey: false });
+}, { virtuals: {
+    properties: { options: {
+        ref: 'Property',
+        localField: '_id',
+        foreignField: 'parent',
+    }},
+    permits: { options : {
+        ref: 'Permit',
+        localField: '_id',
+        foreignField: 'holder',
+    }},
+    notifications: { options: {
+        ref: 'Notification',
+        localField: '_id',
+        foreignField: 'recipient',
+    }},
+}, timestamps: true, toObject: { virtuals: true, }, toJSON: { virtuals: true, }, });
 
 const User = model('User', userSchema);
 export default User;
-
-// (!) Limit image.contentType to supported formats through ENUM
-// (!) Create an ENUM for clearance

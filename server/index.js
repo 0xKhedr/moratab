@@ -1,5 +1,6 @@
 if (process.env.NODE_ENV !== 'production') await import('dotenv/config');
 import mongoose from 'mongoose';
+import mongooseLeanVirtuals from 'mongoose-lean-virtuals';
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
@@ -16,7 +17,10 @@ import {
 
 import apiRouter from './routes/index.js';
 
-//- MongoDB Connection
+//- Mongoose Plugins
+mongoose.plugin(mongooseLeanVirtuals);
+
+//- Mongoose Connection
 const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27017/';
 const MONGO_USERNAME = process.env.MONGO_USERNAME ?? 'admin';
 const MONGO_PASSWORD = process.env.MONGO_PASSWORD ?? 'admin';
@@ -33,12 +37,10 @@ mongoose.connect(MONGO_URI, {
 //- Express Application
 const ALLOWED_ORIGINS = process.env.ALLOWED_ORIGINS?.split(' ') ?? ['https://moratab.pages.dev', 'http://localhost:8080', 'https://66.33.22.191:443'];
 
+//- Express Application
 const app = express();
+app.use(cors());
 app.use(express.json());
-app.use(cors({
-    origin: ALLOWED_ORIGINS,
-    credentials: true,
-}));
 app.use(cookieParser());
 
 //- Express Endpoints
@@ -64,20 +66,22 @@ app.post('/authentication', async (req, res) => {
         }); return;
     } delete user.password;
     
-    const token = jwt.sign(user, JWT_SECRET, {
-        expiresIn: JWT_AGE,
-    });
-    res.cookie('jwt', token, {
-        maxAge: JWT_AGE * 1000, // (?) Store or calculate
-        secure: true, // (!) SSL required
-        sameSite: 'none',
-        // httpOnly: true,
-        priority: 'high',
-    });
     res.status(200).json({
         status: 'success',
-        token, // Always return the JWT in the response body
-        data: null
+        data: {
+            jwt: {
+                token: jwt.sign(user, JWT_SECRET, {
+                    expiresIn: JWT_AGE * 24 * 60 * 60, // (!) Seconds
+                }),
+                options: {
+                    expires: JWT_AGE,
+                    priority: 'high',
+                    secure: true, // (!) SSL required, localhost exempt
+                    // httpOnly: true,
+                    sameSite: 'strict',
+                }
+            }
+        }
     });
 });
 
@@ -94,11 +98,9 @@ app.delete('/authentication', (req, res) => {
 //- Express Routes
 app.use('/api', apiRouter);
 
-// Cron jobs will be handled externally
-
 //- Express Listener
-const EXPRESS_PORT = process.env.PORT ?? 3030;
+const PORT = process.env.PORT ?? 3030;
 
-const listen = app.listen(EXPRESS_PORT, () => {
+const listen = app.listen(PORT, () => {
     console.log(`Express Application Listening on Port ${ listen.address().port }`);
 });

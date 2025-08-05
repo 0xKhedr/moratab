@@ -12,6 +12,12 @@ const propertySchema = new Schema({
         trim: true,
         minLength: 3, maxLength: 60,
     },
+    description: {
+        type: String,
+        required: false,
+        trim: true,
+        minLength: 1, maxLength: 1024,
+    },
     picture: {
         type: {
             _id: false,
@@ -80,7 +86,7 @@ const propertySchema = new Schema({
     purpose: {
         type: String,
         required: true,
-        trim: true,
+        trim: true, lowercase: true,
         minLength: 1, maxLength: 60,
     },
     config: {
@@ -88,17 +94,18 @@ const propertySchema = new Schema({
             type: Boolean,
             required: true, default: false,
         },
+        isArchived: {
+            type: Boolean,
+            required: true, default: false,
+        },
     },
-    note: {
-        type: String,
-        required: false,
-        trim: true,
-        minLength: 1, maxLength: 1024,
-    },
-}, { versionKey: false });
+}, { virtuals: {
+    units: { options: {
+        ref: 'Unit',
+        localField: '_id',
+        foreignField: 'property',
+    }},
+}, timestamps: true, toObject: { virtuals: true, }, toJSON: { virtuals: true, }, });
 
 const Property = model('Property', propertySchema);
 export default Property;
-
-// (!) Limit image.contentType to supported formats through ENUM
-// (?) Should purpose's letter case be controlled

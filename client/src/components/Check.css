@@ -1,13 +1,15 @@
-label.CheckBox-container {
+label.Check-outline {
     width: 0.8rem;
     height: 0.8rem;
-    border: 0.05rem solid #00000040;
-    margin: 0 0.2rem 0 0;
+    display: inline-block;
     box-shadow: inset 0 0 0 0.1rem #ffffff;
+    border: 0.05rem solid #00000040;
+    margin-inline-end: 0.4rem;
     cursor: pointer;
+    nav-index: 0;
 }
 
-label.CheckBox-container.active {
+label.Check-outline.active {
     background-color: #000000cc;
     transition: 0.1s ease-in;
 }

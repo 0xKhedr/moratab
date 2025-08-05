@@ -1,32 +1,31 @@
-import express from 'express';
-import { User } from '../models/index.js';
+import { Router } from 'express';
 import { hash } from 'bcrypt';
 
-const router = express.Router();
+import { 
+    User,
+} from '../models/index.js';
 
-// Create user (signup)
-router.post('/', async (req, res) => {
-    try {
-        const { username, password, name, mail, phone } = req.body;
-        if (!username || !password || !name || !phone) {
-            return res.status(400).json({ status: 'fail', message: 'Missing required fields' });
-        }
-        const hashedPassword = await hash(password, 10);
-        const user = new User({
-            username,
-            password: hashedPassword,
-            name,
-            email: mail,
-            phone,
-        });
-        await user.save();
-        res.status(201).json({ status: 'success', data: { id: user._id } });
-    } catch (err) {
-        if (err.code === 11000) {
-            return res.status(409).json({ status: 'fail', message: 'Username already exists' });
-        }
-        res.status(500).json({ status: 'error', message: err.message });
+const usersRouter = Router();
+
+usersRouter.post('/', async (req, res) => {
+    const usersAttributes = req.body instanceof Array ? req.body : [req.body];
+    for (const userAttributes of usersAttributes) {
+        userAttributes.password = await hash(userAttributes.password, 10);
     }
+
+    const usersInsertions = await User.insertMany(usersAttributes, {
+        rawResult: true,
+    });
+    const users = [];
+    for (const _id of Object.values(usersInsertions.insertedIds)) users.push({ _id });
+
+    res.status(200).json({
+        status: 'success',
+        message: `Created ${usersInsertions.insertedCount} user(s)`,
+        data: {
+            users
+        }
+    });
 });
 
-export default router; 
+export default usersRouter;
