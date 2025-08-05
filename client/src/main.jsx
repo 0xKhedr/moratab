@@ -19,7 +19,7 @@ const queryClient = new QueryClient();
 const router = createBrowserRouter([
   {
     path: '/',
-    element: <Protected><Home /></Protected>,
+    element: <Home />,
   },
   {
     path: '/authentication',
@@ -27,15 +27,15 @@ const router = createBrowserRouter([
   },
   {
     path: '/properties/:propertyId',
-    element: <Protected><Property /></Protected>,
+    element: <Property />,
   },
   {
     path: '/properties/:propertyId/units/:unitId',
-    element: <Protected><Unit /></Protected>
+    element: <Unit />
   },
   {
     path: '/properties/:propertyId/units/:unitId/contracts/:contractId',
-    element: <Protected><Contract /></Protected>
+    element: <Contract />
   },
 ]);
 
