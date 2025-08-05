@@ -94,6 +94,10 @@ const propertySchema = new Schema({
             type: Boolean,
             required: true, default: false,
         },
+        isArchived: {
+            type: Boolean,
+            required: true, default: false,
+        },
     },
 }, { virtuals: {
     units: { options: {

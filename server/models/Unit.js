@@ -48,8 +48,6 @@ const unitSchema = new Schema({
     }},
 }, timestamps: true, toObject: { virtuals: true, }, toJSON: { virtuals: true, }, });
 
-const 
-
 const Unit = model('Unit', unitSchema);
 export default Unit;
 

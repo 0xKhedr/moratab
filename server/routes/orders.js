@@ -25,7 +25,7 @@ ordersRouter.post('/poll', async (req, res) => {
         rawResult: true,
     });
     const orders = [];
-    for (const _id of ordersInsertions.insertedIds) orders.push({ _id });
+    for (const _id of Object.values(ordersInsertions.insertedIds)) orders.push({ _id });
     
     res.status(200).json({
         status: 'success',
