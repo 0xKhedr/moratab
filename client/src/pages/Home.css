@@ -1,56 +1,72 @@
-#properties h2.section-title div.section-title-ctrl {
+#properties .sec-title {
+    margin-top: 2rem;
+}
+
+#properties .sec-title .sec-title-ctrl {
     align-content: center;
 }
 
-#properties h2.section-title div.section-title-ctrl button {
+#properties .sec-title .sec-title-ctrl button {
     display: flex;
     align-items: center;
+    background-color: #000000;
+    padding: 0 0 0 1.5px;
+}
+
+#properties .sec-title .sec-title-ctrl button span {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    font-size: 1rem;
     font-weight: 600;
-    padding: 0 0 0 0.4rem;
-    background-color: #f0f0f0;
-    border-left: 2px solid #000;
-}
-
-#properties h2.section-title div.section-title-ctrl button:hover {
-    color: #fff;
-    background-color: #000;
-    transition: 0.3s ease-in-out;
-}
-
-#properties h2.section-title div.section-title-ctrl button span {
-    width: 1.2rem;
-    display: inline-block;
-    color: #fff;
-    font-family: Arial;
-    font-size: 1.8rem;
-    font-weight: 400;
     line-height: 1.6rem;
-    background-color: #000;
-    padding: 0 0 0 0.02rem;
-    margin-inline: 0 0.4rem;
+    background-color: #f0f0f0;
+    padding: 0 0.3rem;
 }
 
-#properties div.properties-grid {
+#properties .sec-title .sec-title-ctrl button:hover span {
+    color: #fff;
+    background-color: #00000000;
+    transition: 0.2s ease-in-out;
+}
+
+#properties .sec-title .sec-title-ctrl button img {
+    width: 1.2rem;
+    background-color: #00000000;
+    /* padding: 0 3px; */
+    margin: 0;
+}
+
+
+
+#properties .props-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, max-content);
+    
     padding: 0 15px 0 0;
 }
 
-#properties div.properties-grid div.property-card {
+#properties .props-grid .prop-card {
     position: relative;
     width: 20rem;
     min-height: 45px;
+    display: flex;
+    gap: 0 0.5rem;
     padding: 1rem;
     border: 0.05rem solid #000000;
     user-select: none;
 }
 
-#properties div.properties-grid div.property-card:hover {
-    box-shadow: -0.5rem 0.5rem 0 #00000040;
-    transition: 0.3s ease-out;
+#properties .props-grid .prop-card:hover {
+    box-shadow: -0.3rem 0.3rem 0 #00000040;
+    transition: 0.3s ease-in-out;
 }
 
-#properties div.properties-grid div.property-card h6.property-class {
+#properties .props-grid .prop-card > * {
+    width: 50%;
+}
+
+#properties .props-grid .prop-card .prop-badge {
     position: absolute;
     top: -12.5px;
     right: -15px;
@@ -62,20 +78,11 @@
     line-height: 1.1rem;
     background-color: #555555;
     margin: 0;
-    z-index: 1;
 }
 
-#properties div.properties-grid div.property-card div.property-header {
-    display: flex;
-    align-items: flex-start;
-    gap: 0 0.5rem;
-}
 
-#properties div.properties-grid div.property-card div.property-header > * {
-    width: 50%;
-}
 
-#properties div.properties-grid div.property-card div.property-header a.property-name {
+#properties .props-grid .prop-card .prop-info .prop-name {
     color: #000000;
     font-size: 1.4rem;
     font-weight: 800;
@@ -87,61 +94,56 @@
     overflow: hidden;
 }
 
-#properties div.properties-grid div.property-card div.property-header a.property-name:hover {
+#properties .props-grid .prop-card .prop-info .prop-name:hover {
     text-decoration: underline;
 }
 
-#properties div.properties-grid div.property-card div.property-header div.property-stats {
+
+
+#properties .props-grid .prop-card .prop-stats {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
-    justify-content: center;
     gap: 0.5rem;
 }
 
-#properties div.properties-grid div.property-card div.property-header div.property-stats p {
+#properties .props-grid .prop-card .prop-stats .prop-stat {
     display: flex;
     justify-content: space-between;
-    color: #555555;
+    align-items: center;
+    background-color: #000000;
+    padding: 0 1.5px 0 0;
+}
+
+#properties .props-grid .prop-card .prop-stats .prop-stat span {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    color: #3b3b3b;
     font-size: 1rem;
     font-weight: 600;
     line-height: 1.2rem;
-    background-color: #00000010;
+    background-color: #f0f0f0;
+}
+
+#properties .props-grid .prop-card .prop-stats .prop-stat .stat-value {
+    flex: 1;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.3rem;
     padding: 0 0.3rem 0 0;
-    box-shadow: inset 0 0 0.05rem #000000;
-    margin: 0;
 }
 
-#properties div.properties-grid div.property-card div.property-header div.property-stats p::after {
+#properties .props-grid .prop-card .prop-stats .prop-stat img {
     width: 1.1rem;
-    height: 1.1rem;
-    content: "";
-    background-size: contain;
-    background-color: #00000040;
-    margin-inline-start: 0.3rem;
+    background-color: #00000000;
+    padding: 1.5px;
 }
 
-#properties div.properties-grid div.property-card div.property-header div.property-stats p.property-units::after {
-    background-color: #2854C5;
-    background-image: url('@assets/icons/unit.svg');
-    border: 0.1rem solid #2854C5;
-}
-
-#properties div.properties-grid div.property-card div.property-header div.property-stats p.property-contracts::after {
-    background-color: #A96424;
-    background-image: url('@assets/icons/contract.svg');
-    border: 0.1rem solid #A96424;
-}
-
-#properties div.properties-grid div.property-card div.property-header div.property-stats p.property-income::after {
-    background-color: #314D1C;
-    background-image: url('@assets/icons/money.svg');
-    border: 0.1rem solid #314D1C;
-}
-
-#properties div.properties-grid div.property-card div.property-header div.property-stats p span {
+#properties .props-grid .prop-card .prop-stats .prop-stat .stat-desc {
     font-size: 0.7rem;
     font-weight: 700;
-    margin-inline-start: auto;
+    padding: 0 0.3rem;
+    margin-inline: auto 0;
 }
 
 

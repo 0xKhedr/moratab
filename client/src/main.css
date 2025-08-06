@@ -22,20 +22,25 @@ input {
   min-width: 0;
 }
 
-h2.section-title {
+.sec-title {
   display: flex;
-  font-size: 2rem;
-  font-weight: 800;
+  gap: 0.5rem;
   padding-inline: 1rem 0;
   box-shadow: inset 0 -0.1rem 0 0 #000000;
+  margin: 0 0 2rem 0;
 }
 
-h2.section-title img {
+.sec-title h2 { 
+  font-size: 2rem;
+  font-weight: 800;
+  margin: 0;
+}
+
+.sec-title img {
   width: 2rem;
-  margin-inline-end: 0.5rem;
 }
 
-h2.section-title div.section-title-ctrl {
+.sec-title .sec-title-ctrl {
   margin-inline: auto 0;
 }
 
@@ -46,9 +51,28 @@ h2.section-title div.section-title-ctrl {
 
 input.latin-input,
 .latin-input input {
-    direction: ltr;
-    text-align: right;
-    unicode-bidi: isolate;
+  direction: ltr;
+  text-align: right;
+  unicode-bidi: isolate;
+}
+
+.skeleton {
+  color: transparent;
+  user-select: none;
+  animation: skeleton-loading 1s linear infinite alternate;
+}
+
+.skeleton::before {
+  content: "<Loading>";
+}
+
+@keyframes skeleton-loading {
+  0% {
+    background-color: #F5F5F5;
+  }
+  100% {
+    background-color: #E2E2E2;
+  }
 }
 
 .col-span-2 { grid-column: span 2; }

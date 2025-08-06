@@ -34,6 +34,20 @@ const propertySchema = new Schema({
         },
         required: false,
     },
+    location: {
+        type: {
+            _id: false,
+            latitude: {
+                type: Number,
+                required: true,
+            },
+            longitude: {
+                type: Number,
+                required: true,
+            },
+        },
+        required: false,
+    },
     address: {
         type: {
             _id: false,
@@ -65,20 +79,6 @@ const propertySchema = new Schema({
                 required: false,
                 trim: true,
                 minLength: 1, maxLength: 128,
-            },
-        },
-        required: false,
-    },
-    location: {
-        type: {
-            _id: false,
-            latitude: {
-                type: Number,
-                required: true,
-            },
-            longitude: {
-                type: Number,
-                required: true,
             },
         },
         required: false,

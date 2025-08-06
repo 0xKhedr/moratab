@@ -6,6 +6,10 @@ import axios from 'axios';
 
 import './Home.css';
 import i_property from '@assets/icons/property.svg';
+import i_plus from '@assets/icons/plus.svg';
+import i_contract from '@assets/icons/contract.svg';
+import i_unit from '@assets/icons/unit.svg';
+import i_income from '@assets/icons/income.svg';
 
 export function Properties() {
   const propsQuery = useQuery({
@@ -17,14 +21,45 @@ export function Properties() {
 
   return(<>
 
-    <h2 className="section-title">
-      <img src={i_property} />العقارات
+    <div className="sec-title">
+      <img src={i_property} />
+      <h2>العقارات</h2>
 
-      <div className="section-title-ctrl">
-        <button onClick={() => setShowAddForm(f => !f)}><span>+</span>إضافة عقار</button>
+      <div className="sec-title-ctrl">
+        <button>
+          <img src={i_plus} />
+          <span>إضافة عقار</span>
+        </button>
       </div>
-    </h2>
+    </div>
+    
+    {/* <div className="props-grid">
+      <div className="prop-card">
+        <h6 className="prop-badge">طبي</h6>
 
+        <div className="prop-info">
+          <a href="https://google.com" className="prop-name">مركز IMC</a>
+        </div>
+      
+        <div className="prop-stats">
+          <div className="prop-stat prop-ctrcs" style={{ backgroundColor: "#A96424", }}>
+            <span className="stat-value">12</span>
+            <img src={i_contract} />
+          </div>
+
+          <div className="prop-stat prop-units" style={{ backgroundColor: "#2854C5", }}>
+            <span className="stat-value">10</span>
+            <img src={i_unit} />
+          </div>
+
+          <div className="prop-stat prop-income col-span-2" style={{ backgroundColor: "#314D1C", }}>
+            <span className="stat-value">500</span>
+            <span className="stat-desc">شهريًا</span>
+            <img src={i_income} />
+          </div>
+        </div>
+      </div>
+    </div> */}
   </>)
 }
 
@@ -210,21 +245,7 @@ export default function Home() {
   
         <Properties />
 
-        <div className="properties-grid">
-            <div className="property-card">
-                <h6 className="property-class">طبي</h6>
-
-                <div className="property-header">
-                    <a href="https://google.com" className="property-name">مركز IMC</a>
-                    
-                    <div className="property-stats">
-                        <p className="property-contracts">12</p>
-                        <p className="property-units">10</p>
-                        <p className="property-income col-span-2">35,000<span>شهريًا</span></p>
-                    </div>
-                </div>
-            </div>
-        </div>
+        
 
         <div className="properties-grid">
           {properties.map(p => (
