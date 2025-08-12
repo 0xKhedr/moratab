@@ -176,7 +176,7 @@ export function Orders() {
           if (filterValue === 'upcoming') return date > present;
           if (filterValue === 'overdue') return date < present;
         },
-        sortDescFirst: true,
+        // sortDescFirst: true,
       },
       {
         id: 'amount',
@@ -203,7 +203,7 @@ export function Orders() {
       sorting: [
         {
           id: 'date',
-          desc: true,
+          desc: false,
         },
         {
           id: 'property',
@@ -259,7 +259,7 @@ export function Orders() {
           {ordersTable.getHeaderGroups().map((hGroup) => (
             <tr key={hGroup.id}>
               {hGroup.headers.map((header) => (
-                <th key={header.id} style={ordersQuery.isLoading ? { pointerEvents: "none" } : {}} onClick={header.column.getToggleSortingHandler()}>
+                <th key={header.id} style={header.column.getCanSort() || ordersQuery.isLoading ? { pointerEvents: "none" } : {}} onClick={header.column.getToggleSortingHandler()}>
                   {flexRender(header.column.columnDef.header, header.getContext())}
                   {header.column.getCanSort() && <img src={i_arrows} className={header.column.getIsSorted()}></img>}
                 </th>
