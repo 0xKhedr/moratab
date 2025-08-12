@@ -16,9 +16,13 @@ body {
   margin: 0;
 }
 
+#root {
+  display: contents;
+}
+
 button {
   font-family: inherit;
-  background-color: #ffffff;
+  background-color: #00000000;
   text-wrap-mode: nowrap;
   border: none;
   overflow: hidden;
@@ -109,3 +113,19 @@ img {
 .col-span-9 { grid-column: span 9; }
 .col-span-10 { grid-column: span 10; }
 .col-span-12 { grid-column: span 12; }
+
+#root-error {
+  direction: ltr;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+#root-error h1 {
+  color: #aa0000;
+  font-size: 4rem;
+  /* text-decoration: underline 0.2rem; */
+  margin: 0;
+}

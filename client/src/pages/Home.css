@@ -2,10 +2,6 @@
     margin: 0 0 2rem 0;
 }
 
-#properties .sec-title {
-    margin-top: 2rem;
-}
-
 #properties .sec-title .sec-title-ctrl {
     align-content: center;
 }
@@ -48,8 +44,8 @@
 }
 
 #properties .props-grid .prop-card:hover {
-    box-shadow: 0 0.1rem 0.15rem 0.05rem #00000040;
-    transition: 0.3s ease-out;
+    box-shadow: 0 0.1rem 0.15rem 0.1rem #00000040;
+    transition: 0.1s ease-out;
 }
 
 #properties .props-grid .prop-card > * {
@@ -83,10 +79,6 @@
     text-overflow: ellipsis;
 }
 
-#properties .props-grid .prop-card .prop-name:hover {
-    text-decoration: underline;
-}
-
 
 
 #properties .props-grid .prop-card .prop-stats {
@@ -105,8 +97,7 @@
 }
 
 #properties .props-grid .prop-card .prop-stats .prop-stat span {
-    color: #3b3b3b;
-    background-color: #f0f0f0;
+    background-color: #ffffffe8;
 }
 
 #properties .props-grid .prop-card .prop-stats .prop-stat .stat-value {

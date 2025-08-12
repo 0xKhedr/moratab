@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRoot } from 'react-dom/client';
-import { RouterProvider, createBrowserRouter } from 'react-router';
+import { RouterProvider, createBrowserRouter, useRouteError } from 'react-router';
 import { LocaleProvider } from '@ark-ui/react/locale';
 
 import axios from 'axios';
@@ -24,12 +24,37 @@ export const queryClient = new QueryClient({
   }
 });
 
+function NotFound () {
+  const error = useRouteError();
+
+  return (
+    <div id='root-error'>
+      <h1>404 NOT FOUND</h1>
+    </div>
+  )
+}
+
 const router = createBrowserRouter([
-  { path: '/', element: <Home />, },
-  { path: '/authentication', element: <Authentication />, },
-  { path: '/properties/:propertyId', element: <Property />, },
-  { path: '/properties/:propertyId/units/:unitId', element: <Unit /> },
-  { path: '/properties/:propertyId/units/:unitId/contracts/:contractId', element: <Contract /> },
+  {
+    children: [
+      { index: true, element: <Home /> },
+      { path: 'authentication', element: <Authentication /> },
+      {
+        path: 'properties/:propertyId',
+        element: <Property />,
+        children: [
+          {
+            path: 'units/:unitId',
+            element: <Unit />,
+            children: [
+              { path: 'contracts/:contractId', element: <Contract /> },
+            ],
+          },
+        ],
+      },
+    ],
+  },
+  { path: '*', element: <NotFound />, },
 ]);
 
 function StrictRouter({ children }) {
