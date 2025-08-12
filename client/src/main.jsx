@@ -41,12 +41,12 @@ const router = createBrowserRouter([
       { path: 'authentication', element: <Authentication /> },
       {
         path: 'properties/:propertyId',
-        element: <Property />,
         children: [
+          { index: true, element: <Property />, },
           {
             path: 'units/:unitId',
-            element: <Unit />,
             children: [
+              { index: true, element: <Unit />, },
               { path: 'contracts/:contractId', element: <Contract /> },
             ],
           },
