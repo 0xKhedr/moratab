@@ -1,7 +1,14 @@
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@200..1000&display=swap');
 
+@media (max-width: 600px) {
+  html {
+    font-size: 2.65vw;
+  }
+}
+
 body {
   min-width: 80%;
+  max-width: 95%;
   height: 100vh;
   justify-self: center;
   direction: rtl;
@@ -11,7 +18,10 @@ body {
 
 button {
   font-family: inherit;
+  background-color: #ffffff;
+  text-wrap-mode: nowrap;
   border: none;
+  overflow: hidden;
 }
 
 button:enabled:hover {
@@ -22,6 +32,10 @@ input {
   min-width: 0;
 }
 
+img {
+  font-family: 'Times New Roman';
+}
+
 .sec-title {
   display: flex;
   gap: 0.5rem;
@@ -30,18 +44,15 @@ input {
   margin: 0 0 2rem 0;
 }
 
-.sec-title h2 { 
+.sec-title > h2 {
+  flex: 1;
   font-size: 2rem;
   font-weight: 800;
   margin: 0;
 }
 
-.sec-title img {
+.sec-title > img {
   width: 2rem;
-}
-
-.sec-title .sec-title-ctrl {
-  margin-inline: auto 0;
 }
 
 .required-asterisk::after {
@@ -49,30 +60,43 @@ input {
   color: #ff0000;
 }
 
-input.latin-input,
-.latin-input input {
+.latin,
+.latin input {
   direction: ltr;
   text-align: right;
   unicode-bidi: isolate;
 }
 
 .skeleton {
-  color: transparent;
+  color: transparent !important;
   user-select: none;
   animation: skeleton-loading 1s linear infinite alternate;
 }
 
-.skeleton::before {
-  content: "<Loading>";
+.skeleton * {
+  display: none;
+  color: inherit !important;
+  background-color: transparent !important;
 }
 
 @keyframes skeleton-loading {
-  0% {
-    background-color: #F5F5F5;
-  }
-  100% {
-    background-color: #E2E2E2;
-  }
+  0% { background-color: #F5F5F5; }
+  100% { background-color: #E2E2E2; }
+}
+
+.loading::after {
+  display: inline-block;
+  content: "";
+  animation: dotty steps(1, end) 1s infinite;
+  
+}
+
+@keyframes dotty {
+    0%   { content: ""; }
+    25%  { content: "."; }
+    50%  { content: ".."; }
+    75%  { content: "..."; }
+    100% { content: ""; }
 }
 
 .col-span-2 { grid-column: span 2; }

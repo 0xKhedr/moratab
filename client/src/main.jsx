@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider, createBrowserRouter } from 'react-router';
+import { LocaleProvider } from '@ark-ui/react/locale';
 
 import axios from 'axios';
 import Cookies from 'js-cookie';
@@ -14,43 +15,42 @@ import Contract from '@pages/Contract.jsx';
 
 import './main.css';
 
-const queryClient = new QueryClient();
+export const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      refetchOnWindowFocus: false,
+      throwOnError: true,
+    },
+  }
+});
 
 const router = createBrowserRouter([
-  {
-    path: '/',
-    element: <Home />,
-  },
-  {
-    path: '/authentication',
-    element: <Authentication />,
-  },
-  {
-    path: '/properties/:propertyId',
-    element: <Property />,
-  },
-  {
-    path: '/properties/:propertyId/units/:unitId',
-    element: <Unit />
-  },
-  {
-    path: '/properties/:propertyId/units/:unitId/contracts/:contractId',
-    element: <Contract />
-  },
+  { path: '/', element: <Home />, },
+  { path: '/authentication', element: <Authentication />, },
+  { path: '/properties/:propertyId', element: <Property />, },
+  { path: '/properties/:propertyId/units/:unitId', element: <Unit /> },
+  { path: '/properties/:propertyId/units/:unitId/contracts/:contractId', element: <Contract /> },
 ]);
+
+function StrictRouter({ children }) {
+  return import.meta.env.NODE_ENV === 'production' ? StrictMode : children;
+}
+
+createRoot(document.getElementById('root')).render(
+  <StrictRouter>
+    <QueryClientProvider client={queryClient}>
+      <LocaleProvider locale='ar-EG'>
+        <RouterProvider router={router} />
+      </LocaleProvider>
+    </QueryClientProvider>
+  </StrictRouter>
+);
 
 axios.defaults.baseURL = import.meta.env.VITE_BACKEND_BASE_URL ?? 'http://localhost:3030';
 axios.interceptors.request.use((config) => {
   const token = Cookies.get('jwt');
   if (token) config.headers.Authorization = `Bearer ${token}`;
   else delete config.headers.Authorization;
+
   return config;
 });
-
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
-  </StrictMode>,
-);

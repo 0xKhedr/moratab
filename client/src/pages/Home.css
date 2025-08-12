@@ -1,3 +1,7 @@
+#properties {
+    margin: 0 0 2rem 0;
+}
+
 #properties .sec-title {
     margin-top: 2rem;
 }
@@ -7,59 +11,45 @@
 }
 
 #properties .sec-title .sec-title-ctrl button {
-    display: flex;
-    align-items: center;
-    background-color: #000000;
-    padding: 0 0 0 1.5px;
-}
-
-#properties .sec-title .sec-title-ctrl button span {
-    height: 100%;
-    display: flex;
-    align-items: center;
     font-size: 1rem;
-    font-weight: 600;
-    line-height: 1.6rem;
-    background-color: #f0f0f0;
-    padding: 0 0.3rem;
+    line-height: 1.6;
+    border: 0.05rem solid #000000;
 }
 
-#properties .sec-title .sec-title-ctrl button:hover span {
-    color: #fff;
-    background-color: #00000000;
-    transition: 0.2s ease-in-out;
-}
-
-#properties .sec-title .sec-title-ctrl button img {
-    width: 1.2rem;
-    background-color: #00000000;
-    /* padding: 0 3px; */
-    margin: 0;
+#properties .sec-title .sec-title-ctrl button:hover {
+    color: #ffffff;
+    background-color: #000000;
+    transition: 0.2s ease-in;
 }
 
 
 
 #properties .props-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, max-content);
-    
+    grid-template-columns: repeat(auto-fit, minmax(calc(20rem + 30px), 1fr));
+    justify-items: center;
+    gap: 30px;
     padding: 0 15px 0 0;
+}
+
+#properties .props-grid .loading {
+    font-size: x-large;
+    font-weight: 600;
+    margin: 0;
 }
 
 #properties .props-grid .prop-card {
     position: relative;
     width: 20rem;
-    min-height: 45px;
     display: flex;
     gap: 0 0.5rem;
     padding: 1rem;
-    border: 0.05rem solid #000000;
-    user-select: none;
+    box-shadow: 0 0 0.15rem #00000040;
 }
 
 #properties .props-grid .prop-card:hover {
-    box-shadow: -0.3rem 0.3rem 0 #00000040;
-    transition: 0.3s ease-in-out;
+    box-shadow: 0 0.1rem 0.15rem 0.05rem #00000040;
+    transition: 0.3s ease-out;
 }
 
 #properties .props-grid .prop-card > * {
@@ -68,33 +58,32 @@
 
 #properties .props-grid .prop-card .prop-badge {
     position: absolute;
-    top: -12.5px;
+    top: -10.5px;
     right: -15px;
-    width: 5rem;
-    height: 1.5rem;
+    width: 3.5rem;
+    height: 1.2rem;
     color: #ffffff;
     text-align: center;
-    font-size: 0.8rem;
-    line-height: 1.1rem;
-    background-color: #555555;
+    font-size: 0.6rem;
+    font-weight: 700;
+    line-height: 1.6;
+    background-color: #666666;
     margin: 0;
 }
 
 
 
-#properties .props-grid .prop-card .prop-info .prop-name {
+#properties .props-grid .prop-card .prop-name {
+    height: fit-content;
     color: #000000;
-    font-size: 1.4rem;
-    font-weight: 800;
-    line-height: 1.55rem;
+    font-size: 1.2rem;
+    font-weight: 700;
+    line-height: 1.6;
     text-decoration: none;
     text-overflow: ellipsis;
-    white-space: nowrap;
-    margin-inline: 0 auto;
-    overflow: hidden;
 }
 
-#properties .props-grid .prop-card .prop-info .prop-name:hover {
+#properties .props-grid .prop-card .prop-name:hover {
     text-decoration: underline;
 }
 
@@ -107,177 +96,151 @@
 }
 
 #properties .props-grid .prop-card .prop-stats .prop-stat {
+    height: 1.3rem;
     display: flex;
     justify-content: space-between;
-    align-items: center;
     background-color: #000000;
-    padding: 0 1.5px 0 0;
+    padding: 0 0.1rem 0 0;
+    overflow: hidden;
 }
 
 #properties .props-grid .prop-card .prop-stats .prop-stat span {
-    height: 100%;
-    display: flex;
-    align-items: center;
     color: #3b3b3b;
-    font-size: 1rem;
-    font-weight: 600;
-    line-height: 1.2rem;
     background-color: #f0f0f0;
 }
 
 #properties .props-grid .prop-card .prop-stats .prop-stat .stat-value {
     flex: 1;
-    font-size: 1rem;
-    font-weight: 600;
-    line-height: 1.3rem;
-    padding: 0 0.3rem 0 0;
+    font-weight: 400;
+    line-height: 1.6;
+    padding: 0 0.3rem;
+    align-self: center;
 }
 
 #properties .props-grid .prop-card .prop-stats .prop-stat img {
-    width: 1.1rem;
     background-color: #00000000;
-    padding: 1.5px;
+    padding: 0.1rem;
 }
 
 #properties .props-grid .prop-card .prop-stats .prop-stat .stat-desc {
     font-size: 0.7rem;
-    font-weight: 700;
-    padding: 0 0.3rem;
-    margin-inline: auto 0;
-}
-
-
-
-
-
-
-
-
-
-
-
-
-.home-page .property-card .property-title {
-    font-size: 1.3rem;
-    font-weight: 800;
-    color: #2854C5;
-    margin-bottom: 0.3rem;
-}
-.home-page .property-card .property-owner {
-    color: #A96424;
     font-weight: 600;
-}
-.home-page .property-card .property-location {
-    color: #555;
-}
-.home-page .property-card .property-units {
-    color: #2854C5;
-    font-weight: 600;
-}
-.home-page .property-card .property-occupancy {
-    color: #48752C;
-    font-weight: 600;
+    padding-inline: 0 0.3rem;
 }
 
-.home-page .payments-section {
-    margin-bottom: 2rem;
+
+
+#orders {
+    padding: 0 0 2rem 0;
 }
-.home-page .payments-header {
-    color: #A96424;
-    font-weight: 800;
-    font-size: 2rem;
-    margin-bottom: 1rem;
+
+#orders .sec-title {
+    margin-bottom: 0;
 }
-.home-page .payments-controls {
-    display: flex;
-    gap: 1.5rem;
-    align-items: center;
-    margin-bottom: 1.5rem;
-    flex-wrap: wrap;
+
+#orders .sec-title .sec-title-ctrl {
+    align-content: flex-end;
 }
-.home-page .payments-table {
-    width: 100%;
-    background: #fff;
-    border-radius: 0.7rem;
-    overflow: hidden;
+
+#orders .sec-title .sec-title-ctrl button {
+    background-color: #ffffffdd;
+    padding-top: 0;
+    padding-inline: 0;
+}
+
+#orders .sec-title .sec-title-ctrl .active {
+    background-color: #00000000;
+}
+
+#orders .sec-title .sec-title-ctrl button span {
     font-size: 1rem;
-    margin-top: 0.5rem;
-    box-shadow: 0 0.05rem 0.2rem #00000010;
-    border-collapse: separate;
-    border-spacing: 0;
+    line-height: 1.6;
+    padding-inline: 0.5rem;
 }
-.home-page .payments-table th, .home-page .payments-table td {
-    padding: 0.7rem 1rem;
-    text-align: right;
-}
-.home-page .payments-table thead {
-    background: #2854C5;
-    color: #fff;
-}
-.home-page .payments-table tbody tr {
-    background: #f8f8f8;
-    transition: background 0.2s;
-}
-.home-page .payments-table tbody tr.paid {
-    background: #eaf1fb;
-    color: #2854C5;
-}
-.home-page .payments-table tbody tr.unpaid {
-    background: #fff0ed;
-    color: #A96424;
-}
-.home-page .payments-table tbody tr:hover {
-    background: #e0e0e0;
-}
-.home-page .mark-paid-btn {
-    background: #2854C5;
-    color: #fff;
-    border: none;
-    border-radius: 1rem;
-    padding: 0.2rem 1.1rem;
-    cursor: pointer;
-    font-weight: 600;
-    transition: background 0.2s;
-}
-.home-page .mark-paid-btn:hover {
-    background: #183a7a;
-}
-@media (max-width: 900px) {
-    .home-page .properties-grid {
-        flex-direction: column;
-        gap: 1rem;
-    }
-    .home-page .property-card {
-        max-width: 100%;
-        min-width: 0;
-    }
-    .home-page .payments-section {
-        padding: 0;
-    }
-}
-@media (max-width: 600px) {
-  .home-page .properties-grid {
-    flex-direction: column;
-    gap: 1rem;
-    align-items: stretch;
-  }
-  .home-page .property-card {
-    min-width: 0;
-    max-width: 100%;
+
+
+
+#orders .ord-table {
+    position: relative;
     width: 100%;
-    padding: 1.1rem 0.7rem;
-    border-radius: 1.2rem;
-    font-size: 1.05rem;
-  }
-  .home-page .property-title {
-    font-size: 1.1rem !important;
-  }
-  .home-page .property-units, .home-page .property-purpose {
-    font-size: 1rem !important;
-  }
-  .home-page .property-card button {
-    font-size: 1.1rem;
-    padding: 0.5rem 1.2rem;
-    border-radius: 1.2rem;
-  }
+    border-collapse: collapse;
+    border-bottom: 0.1rem solid #000000;
+}
+
+#orders .ord-table thead {
+    position: sticky;
+    top: 0px;
+    background-color: #ffffff;
+    box-shadow: inset 0 -0.1rem 0 #000000;
+}
+
+#orders .ord-table th {
+    text-align: start;
+    padding: 0.2rem 10px 0.3rem 10px;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+}
+
+#orders .ord-table th img {
+    width: 0.8rem;
+    margin-inline: 0.2rem 0;
+}
+
+#orders .ord-table th .asc {
+    clip-path: inset(0 0 50% 0);
+}
+
+#orders .ord-table th .desc {
+    clip-path: inset(50% 0 0 0);
+}
+
+#orders .ord-table tbody tr:hover {
+    background-color: #f0f0f0;
+    /* box-shadow: 0 0.05rem 0.15rem 0.05rem #00000040; */
+    /* transition: 0.05s ease-out; */
+}
+
+#orders .ord-table tbody td {
+    text-align: start;
+    padding: 0.2rem 10px;
+}
+
+#orders .ord-table tbody td {
+    border-bottom: 0.05rem solid #00000020;
+}
+
+#orders .ord-table tbody tr .ord-row-ctrl {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+}
+
+#orders .ord-table tbody tr .ord-row-ctrl .mark-as-paid {
+    font-size: 0.85rem;
+    line-height: 1.6;
+    border: 0.05rem solid #000000;
+}
+
+#orders .ord-table tbody tr .ord-row-ctrl .mark-as-paid:hover {
+    color: #ffffff;
+    background-color: #314D1C;
+    transition: 0.2s ease-in;
+}
+
+#orders .ord-table tbody tr .ord-row-ctrl .more {
+    background-color: #00000000;
+}
+
+#orders .ord-table tbody tr .ord-row-ctrl .more img {
+    vertical-align: middle;
+}
+
+#orders .ord-table tfoot {
+    background-color: #f0f0f0;
+}
+
+#orders .ord-table tfoot th {
+    font-weight: 600;
 }

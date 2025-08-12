@@ -9,7 +9,9 @@ export default function Check(props) {
         setActive(!active);
     };
 
-    return (<label htmlFor={props.id ?? "Check"} className={`Check-outline ${active ? "active" : ""}`} tabIndex="0" onChange={handleChange}>
-        <input hidden id="Check" type="checkbox"  value={active ? "on" : "off"} {...props}></input>
-    </label>);
+    return (
+        <label htmlFor={props.id ?? "Check"} className={`Check-outline ${active ? "active" : ""}`} tabIndex="0" onChange={handleChange}>
+            <input hidden id="Check" type="checkbox"  value={active ? "on" : "off"} {...props}></input>
+        </label>
+    );
 }

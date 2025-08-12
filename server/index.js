@@ -29,7 +29,7 @@ mongoose.connect(MONGO_URI, {
         dbName: 'moratab',
         auth: { username: MONGO_USERNAME, password: MONGO_PASSWORD }
 }).then(() => {
-    console.log(`MongoDB Connected on Port ${ mongoose.connection.port }`);
+    console.info(`MongoDB Connected on Port ${ mongoose.connection.port }`);
 }).catch((error) => {
     console.error(error.message);
 });
@@ -45,8 +45,7 @@ app.use(cookieParser());
 
 //- Express Endpoints
 const JWT_SECRET = process.env.SECRET ?? 'moratab';
-const JWT_AGE = +process.env.JWT_AGE ?? 24 * 60 * 60; // (!) Seconds
-console.log(JWT_AGE);
+const JWT_AGE = +process.env.JWT_AGE ?? 30; // (!) Days
 
 app.post('/authentication', async (req, res) => {
     const { username, password } = req.body;
@@ -102,5 +101,5 @@ app.use('/api', apiRouter);
 const PORT = process.env.PORT ?? 3030;
 
 const listen = app.listen(PORT, () => {
-    console.log(`Express Application Listening on Port ${ listen.address().port }`);
+    console.info(`Express Application Listening on Port ${ listen.address().port }`);
 });

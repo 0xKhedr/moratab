@@ -1,7 +1,10 @@
-import express from 'express';
-import { Payment } from '../models/index.js';
+import { Router } from 'express';
 
-const router = express.Router();
+import {
+    Payment,
+} from '../models/index.js';
+
+const router = Router();
 
 // Get all payments
 router.get('/', async (req, res) => {

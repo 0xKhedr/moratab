@@ -8,10 +8,11 @@ const orderSchema = new Schema({
     },
     date: {
         type: Date,
-        required: true, default: Date,
-        set: function (date) {
+        required: true, default: function () {
+            return new Date();
+        },
+        set: (date) => {
             date.setHours(0, 0, 0, 0);
-            return date;
         },
     },
     postponements: {

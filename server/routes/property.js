@@ -5,21 +5,49 @@ const router = express.Router();
 
 // Get all properties
 router.get('/', async (req, res) => {
-    const properties = await Property.find().populate('owner', 'name');
-    // For each property, fetch its units
-    const propertiesWithUnits = await Promise.all(properties.map(async (property) => {
-        const units = await Unit.find({ property: property._id });
-        let totalContracts = 0;
-        for (const unit of units) {
-            const contracts = await Contract.find({ unit: unit._id });
-            totalContracts += contracts.length;
+    // const properties = await Property.find({}, {}, {
+    //     lean: { virtuals: true },
+    //     populate: [
+    //         {
+    //             path: 'units',
+    //             populate: {
+    //                 path: 'contracts',
+    //                 match: {
+    //                     isActive: { $eq: true },
+    //                 },
+    //             },
+    //         }
+    //     ],
+    // });
+
+    const properties = await Property.aggregate([
+        { $lookup: {
+            from: 'units',
+            localField: '_id',
+            foreignField: 'property',
+            pipeline: [
+                { $lookup: {
+                    from: 'contracts',
+                    localField: '_id',
+                    foreignField: 'unit',
+                    pipeline: [
+                        { $match: {
+                            isActive: { $eq: true, },
+                        }},
+                    ],
+                    as: 'contracts',
+                }},
+            ],
+            as: 'units',
+        }},
+    ]);
+
+    res.status(200).json({
+        status: 'success',
+        data: {
+            properties
         }
-        const propertyObj = property.toObject();
-        propertyObj.units = units;
-        propertyObj.totalContracts = totalContracts;
-        return propertyObj;
-    }));
-    res.json(propertiesWithUnits);
+    });
 });
 
 // Get property by ID

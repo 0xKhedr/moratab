@@ -9,8 +9,10 @@ export default function Secret(props) {
         setVisible(!visible);
     }
 
-    return (<div className="Secret-container">
-        <input id="Secret" type={visible ? "text" : "password"} autoComplete="off" {...props} />
-        <button className={visible ? "active" : ""} type="button" onClick={handleVisibilityClick}></button>
-    </div>);
+    return (
+        <div className="Secret-container">
+            <input id="Secret" type={visible ? "text" : "password"} autoComplete="off" {...props} />
+            <button className={visible ? "active" : ""} type="button" onClick={handleVisibilityClick}></button>
+        </div>
+    );
 }

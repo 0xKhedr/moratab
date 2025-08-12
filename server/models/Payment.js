@@ -9,7 +9,9 @@ const paymentSchema = new Schema({
     due: {
         date: {
             type: Date,
-            required: true, default: Date,
+            required: true, default: function () {
+                return new Date();
+            },
             set: function (date) {
                 date.setHours(0, 0, 0, 0);
                 return date;
@@ -20,12 +22,14 @@ const paymentSchema = new Schema({
             required: true,
         },
     },
-    actual: {
+    paid: {
         type: {
             _id: false,
             date: {
                 type: Date,
-                required: true, default: Date,
+                required: true, default: function () {
+                    return new Date();
+                },
                 set: function (date) {
                     date.setHours(0, 0, 0, 0);
                     return date;
