@@ -230,7 +230,7 @@ export default function Unit() {
                     {contracts.map((contract) => {
                         const isActive = contract.isActive;
                         const isExpanded = expandedContractId === contract._id;
-                        if (isActive || isExpanded) {
+                        if (isExpanded) {
                             if (contractEditId === contract._id) {
                                 return (
                                     <div className="contract-card contract-edit-card" key={contract._id}>

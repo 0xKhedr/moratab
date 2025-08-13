@@ -15,10 +15,13 @@ import i_unit from '@assets/icons/unit.svg';
 import i_income from '@assets/icons/income.svg';
 // import i_more from '@assets/icons/more.svg';
 import i_arrows from '@assets/icons/arrows.svg';
+import i_search from '@assets/icons/search.svg';
 
 
 
 export function Properties() {
+  const propDialogRef = useRef();
+
   const propsQuery = useQuery({
     queryKey: ['properties'],
     queryFn: async () => {
@@ -51,8 +54,11 @@ export function Properties() {
         <img src={i_property} />
         <h2>العقارات</h2>
 
-        <div className="sec-title-ctrl" onClick={() => { modalRef.current.hidden = false; }}>
-          <button>إضافة عقار</button>
+        <div className="sec-title-ctrl">
+          <button onClick={() => { propDialogRef.current?.showModal() }}>إضافة عقار</button>
+          {/* <dialog ref={propDialogRef} id="prop-dialog">
+            
+          </dialog> */}
         </div>
       </div>
 
@@ -119,6 +125,14 @@ export function Orders() {
     { id: 'date', value: 'due' },
   ]);
 
+  const [sorting, setSorting] = useState([
+    { id: 'date', desc: false, },
+    // { id: 'property', desc: false, },
+    // { id: 'unit', desc: false, },
+    // { id: 'client', desc: false, },
+    // { id: 'amount', desc: true, },
+  ]);
+
   const ordersQuery = useQuery({
     queryKey: ['orders'],
     queryFn: async () => {
@@ -147,6 +161,12 @@ export function Orders() {
   const ordersTable = useReactTable({
     data: ordersQuery.isLoading ? [] : ordersQuery.data,
     columns: [
+      { 
+        id: 'select',
+        header: (context) => <input type='checkbox' checked={context.table.getIsAllRowsSelected()} onChange={context.table.getToggleAllRowsSelectedHandler()} />,
+        cell: (context) => <input type='checkbox' checked={context.row.getIsSelected()} onChange={context.row.getToggleSelectedHandler()} />,
+        enableSorting: false,
+      },
       {
         id: 'property',
         header: 'العقار',
@@ -160,7 +180,7 @@ export function Orders() {
       },
       {
         id: 'client',
-        header:'العميل',
+        header: 'العميل',
         accessorKey: 'payment.contract.client',
       },
       {
@@ -199,41 +219,25 @@ export function Orders() {
         enableSorting: false,
       },
     ],
-    initialState: {
-      sorting: [
-        {
-          id: 'date',
-          desc: false,
-        },
-        {
-          id: 'property',
-          desc: false,
-        },
-        {
-          id: 'unit',
-          desc: false,
-        },
-        {
-          id: 'client',
-          desc: false,
-        },
-        {
-          id: 'amount',
-          desc: true,
-        },
-      ],
-    },
     state: {
       columnFilters,
+      sorting,
     },
+    enableRowSelection: true,
+    sortDescFirst: false,
     enableMultiSort: true,
     onColumnFiltersChange: setColumnFilters,
+    onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getSortedRowModel: getSortedRowModel(),
   });
 
-  const period = ordersTable.getColumn('date');
+  const section = ordersTable.getColumn('date');
+  const changeSection = (sectionNew) => {
+    section.setFilterValue(sectionNew);
+    ordersTable.resetRowSelection();
+  }
 
   return (
     <section id="orders">
@@ -242,26 +246,40 @@ export function Orders() {
         <h2>المدفوعات</h2>
 
         <div className="sec-title-ctrl btn-grp">
-          <button disabled={ordersQuery.isLoading} className={period.getFilterValue() === "due" ? "active" : ""} onClick={() => { period.setFilterValue("due"); }}>
+          <button disabled={ordersQuery.isLoading} className={section.getFilterValue() === "due" ? "active" : ""} onClick={() => { changeSection("due") }}>
             <span>المستحقة</span>
           </button>
-          <button disabled={ordersQuery.isLoading} className={period.getFilterValue() === "upcoming" ? "active" : ""} onClick={() => { period.setFilterValue("upcoming"); }}>
+          <button disabled={ordersQuery.isLoading} className={section.getFilterValue() === "upcoming" ? "active" : ""} onClick={() => { changeSection("upcoming"); }}>
             <span>القادمة</span>
           </button>
-          <button disabled={ordersQuery.isLoading} className={period.getFilterValue() === "overdue" ? "active" : ""} onClick={() => { period.setFilterValue("overdue"); }}>
+          <button disabled={ordersQuery.isLoading} className={section.getFilterValue() === "overdue" ? "active" : ""} onClick={() => { changeSection("overdue"); }}>
             <span>المتأخرة</span>
           </button>
         </div>
       </div>
 
+      {/* <div className="ord-table-ctrl">
+        <div className="search-bar">
+          <input type="text" />
+          <img src={i_search} />
+        </div>
+      </div> */}
+
       <table className="ord-table">
         <thead>
           {ordersTable.getHeaderGroups().map((hGroup) => (
-            <tr key={hGroup.id}>
+            <tr key={hGroup.id} className="headers">
               {hGroup.headers.map((header) => (
-                <th key={header.id} style={!header.column.getCanSort() || ordersQuery.isLoading ? { pointerEvents: "none" } : {}} onClick={header.column.getToggleSortingHandler()}>
-                  {flexRender(header.column.columnDef.header, header.getContext())}
-                  {header.column.getCanSort() && <img src={i_arrows} className={header.column.getIsSorted()}></img>}
+                <th key={header.id} id={header.id} style={ordersQuery.isLoading ? { pointerEvents: "none" } : {}}>
+                  {header.column.getCanSort() ? (
+                    <button onClick={header.column.getToggleSortingHandler()}>
+                      {flexRender(header.column.columnDef.header, header.getContext())}
+                      <div className={`sort-icon ${header.column.getIsSorted() || ""}`}>
+                        <img src={i_arrows}></img>
+                        {sorting.length > 1 && <span>{sorting.findIndex((column) => column.id === header.id) + 1 || null}</span>}
+                      </div>
+                    </button>
+                  ) : flexRender(header.column.columnDef.header, header.getContext())}
                 </th>
               ))}
             </tr>
@@ -270,7 +288,7 @@ export function Orders() {
 
         <tbody>
           {ordersTable.getRowModel().rows.map((row) => (
-            <tr key={row.id}>
+            <tr key={row.id} className={row.getIsSelected() ? "selected" : ""} onClick={(e) => { (e.ctrlKey || e.metaKey) && row.toggleSelected() }}>
               {row.getVisibleCells().map((cell) => (
                 <td key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>
               ))}

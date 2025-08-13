@@ -1,14 +1,13 @@
 import { StrictMode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRoot } from 'react-dom/client';
-import { RouterProvider, createBrowserRouter, useRouteError } from 'react-router';
-import { LocaleProvider } from '@ark-ui/react/locale';
+import { Outlet, RouterProvider, createBrowserRouter, useRouteError } from 'react-router';
 
 import axios from 'axios';
 import Cookies from 'js-cookie';
 
 import Home from '@pages/Home.jsx';
-import Authentication from '@pages/Authentication.jsx';
+// import Authentication from '@pages/Authentication.jsx';
 import Property from '@pages/Property.jsx';
 import Unit from '@pages/Unit.jsx';
 import Contract from '@pages/Contract.jsx';
@@ -24,11 +23,19 @@ export const queryClient = new QueryClient({
   }
 });
 
-function NotFound () {
+function Error() {
   const error = useRouteError();
 
   return (
-    <div id='root-error'>
+    <div id='global-error' className='error'>
+      <h1>{(error.name ?? 'Error').toUpperCase()}</h1>
+    </div>
+  )
+}
+
+function NotFound () {
+  return (
+    <div className='error'>
       <h1>404 NOT FOUND</h1>
     </div>
   )
@@ -36,15 +43,18 @@ function NotFound () {
 
 const router = createBrowserRouter([
   {
+    element: <Outlet />,
     children: [
       { index: true, element: <Home /> },
-      { path: 'authentication', element: <Authentication /> },
+      // { path: 'authentication', element: <Authentication /> },
       {
         path: 'properties/:propertyId',
+        element: <Outlet />,
         children: [
           { index: true, element: <Property />, },
           {
             path: 'units/:unitId',
+            element: <Outlet />,
             children: [
               { index: true, element: <Unit />, },
               { path: 'contracts/:contractId', element: <Contract /> },
@@ -53,22 +63,17 @@ const router = createBrowserRouter([
         ],
       },
     ],
+    errorElement: <Error />
   },
   { path: '*', element: <NotFound />, },
 ]);
 
-function StrictRouter({ children }) {
-  return import.meta.env.NODE_ENV === 'production' ? StrictMode : children;
-}
-
 createRoot(document.getElementById('root')).render(
-  <StrictRouter>
+  <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <LocaleProvider locale='ar-EG'>
         <RouterProvider router={router} />
-      </LocaleProvider>
     </QueryClientProvider>
-  </StrictRouter>
+  </StrictMode>
 );
 
 axios.defaults.baseURL = import.meta.env.VITE_BACKEND_BASE_URL ?? 'http://localhost:3030';
