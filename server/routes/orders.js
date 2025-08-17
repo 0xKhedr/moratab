@@ -1,5 +1,4 @@
 import { Router } from 'express';
-import { startSession } from 'mongoose';
 
 import {
     Order,
@@ -9,9 +8,6 @@ import {
 const router = Router();
 
 router.get('/', async (req, res) => {
-    // const present = new Date();
-    // present.setHours(0, 0, 0, 0);
-
     const orders = await Order.aggregate([
         { $lookup: {
             from: 'payments',
@@ -32,77 +28,55 @@ router.get('/', async (req, res) => {
                                     from: 'properties',
                                     localField: 'property',
                                     foreignField: '_id',
-                                    // pipeline: [
-                                    //     { $lookup: {
-                                    //         from: 'users',
-                                    //         localField: 'user',
-                                    //         foreignField: '_id',
-                                    //         as: 'user',
-                                    //     }},
-                                    //     { $set: {
-                                    //         user: 'user.0',
-                                    //     },
-                                    //     }
-                                    // ],
+                                    pipeline: [
+                                        { $project: {
+                                            name: 1,
+                                        }},
+                                    ],
                                     as: 'property',
                                 }},
-                                { $set: {
-                                    property: { $arrayElemAt: ['$property', 0] },
+                                { $limit: 1, },
+                                { $project: {
+                                    'position.number': 1,
+                                    property: { $arrayElemAt: ['$property', 0], },
                                 }},
                             ],
                             as: 'unit',
                         }},
-                        // { $lookup: {
-                        //     from: 'clients',
-                        //     localField: 'client',
-                        //     foreignField: '_id',
-                        //     as: 'client',
-                        // }},
-                        { $set: {
-                            unit: { $arrayElemAt: ['$unit', 0] },
-                            // client: { $arrayElemAt: ['$client', 0] },
+                        { $limit: 1, },
+                        { $project: {
+                            unit: { $arrayElemAt: ['$unit', 0], },
+                            client: 1,
                         }},
                     ],
                     as: 'contract',
                 }},
+                { $limit: 1, },
                 { $set: {
-                    contract: { $arrayElemAt: ['$contract', 0] },
+                    contract: { $arrayElemAt: ['$contract', 0], },
                 }},
             ],
             as: 'payment',
         }},
         { $set: {
-            payment: { $arrayElemAt: ['$payment', 0] },
+            payment: { $arrayElemAt: ['$payment', 0], },
         }},
-        // { $group: {
-        //     _id: {
-        //         $switch: {
-        //             branches: [
-        //                 { case: { $lt: ['$date', present] }, then: 'overdue' },
-        //                 { case: { $eq: ['$date', present] }, then: 'due' },
-        //             ],
-        //             default: 'upcoming'
-        //         },
-        //     },
-        //     orders: { $push: '$$ROOT' },
-        // }},
     ]);
 
     res.status(200).json({
         status: 'success',
-        data: {
-            orders
-        }
+        message: `Fetched ${orders.length} orders`,
+        data: { orders, },
     });
 });
 
 router.post('/poll', async (req, res) => {
     const future = new Date();
-    future.setHours(24 * (future.getDate() + 3), 0, 0, 0);
+    future.setHours(24 * 7, 0, 0, 0);
 
     const ordersInsertions = await Order.insertMany(await Payment.find({
-        'due.date': { $eq: future },
-        'actual': { $exists: false },
+        'due.date': { $eq: future, },
+        paid: { $exists: false, },
     }, {}, {
         lean: true,
     }), {
@@ -114,48 +88,37 @@ router.post('/poll', async (req, res) => {
     res.status(200).json({
         status: 'success',
         message: `Created ${ordersInsertions.insertedCount} orders`,
-        data: {
-            orders
-        }
+        data: { orders, },
     });
 });
 
 router.post('/:orderId/pay', async (req, res) => {
-    // const session = await startSession();
-    // session.startTransaction();
-    // (!) $merge, unfortunately, doesn't work inside transactions
+    const order = await Order.findOneAndDelete({
+        _id: req.params.orderId,
+    }, {
+        lean: true,
+        projection: { _id: 0, payment: 1, },
+    });
     
-    // const order = await Order.findOne({
-    //     _id: req.params.orderId,
-    // }, {
-    //     // session,
-    // });
-    
-    // const paymentUpdate = await Payment.updateOne({
-    //     _id: order.payment,
-    // }, {
-    //     $set: {
-    //         paid: req.body,
-    //     },
-    // },
-    // {
-    //     // session,
-    // });
+    const paymentUpdate = await Payment.updateOne({
+        _id: order.payment,
+    }, {
+        $set: {
+            paid: req.body,
+        },
+    });
+    // (!) $merge doesn't work inside transactions
 
-    // session.commitTransaction();
-    res.status(500).json({
+    res.status(200).json({
         status: 'success',
-        data: null
+        message: `Deleted ${+Boolean(order)} orders, Updated ${paymentUpdate.modifiedCount} payments`,
+        data: null,
     });
 });
 
-// router.post('/pay', async (req, res) => {
-//     const { fulfillmentAttributes = 
-// });
-
 router.post('/refresh', async (req, res) => {
     const future = new Date();
-    future.setHours(4 * 24, 0, 0, 0);
+    future.setHours(24 * 7, 0, 0, 0);
     
     await Payment.aggregate([
         { $match: {
@@ -208,10 +171,8 @@ router.post('/clean', async (req, res) => {
     res.status(200).json({
         status: 'success',
         message: `Deleted ${ordersDeletions.deletedCount} orders`,
-        data: {
-            orders,
-        }
-    })
+        data: null,
+    });
 });
 
 // Get order by ID

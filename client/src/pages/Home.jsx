@@ -1,143 +1,118 @@
+//- React Ecosystem
 import { useState, useRef } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { useReactTable, flexRender, getCoreRowModel, getFilteredRowModel, getSortedRowModel } from '@tanstack/react-table';
 import { Link } from 'react-router';
 
+//- TanStack
+import { useQuery } from '@tanstack/react-query';
+import { 
+  useReactTable,
+  flexRender,
+  getCoreRowModel,
+  getFilteredRowModel,
+  getSortedRowModel
+} from '@tanstack/react-table';
+
+//- Libraries
 import axios from 'axios';
+
+//- Assets & Styles
+import './Home.css';
+import {
+  i_arrows,
+  i_contract,
+  i_income,
+  i_payment,
+  i_property,
+  i_unit,
+} from '@assets/icons/index.js';
+
 import { queryClient } from '../main';
 
-import './Home.css';
-import i_property from '@assets/icons/property.svg';
-import i_payment from '@assets/icons/payment.svg';
-import i_plus from '@assets/icons/plus.svg';
-import i_contract from '@assets/icons/contract.svg';
-import i_unit from '@assets/icons/unit.svg';
-import i_income from '@assets/icons/income.svg';
-// import i_more from '@assets/icons/more.svg';
-import i_arrows from '@assets/icons/arrows.svg';
-import i_search from '@assets/icons/search.svg';
+
+
+//- Globals
+const format = {
+  number: new Intl.NumberFormat('en-US'),
+  date: new Intl.DateTimeFormat('ar-EG'),
+}
 
 
 
 export function Properties() {
-  const propDialogRef = useRef();
-
   const propsQuery = useQuery({
     queryKey: ['properties'],
     queryFn: async () => {
-      const res = await axios.get('/api/properties');
-      const { properties } = res.data.data;
-
-      for (const property of properties) {
-        property.income = 0;
-        property.nContracts = 0;
-
-        for (const unit of property.units) {
-          unit.income = 0;
-
-          for (const contract of unit.contracts) {
-            unit.income += contract.fee / contract.interval;
-          }
-
-          property.income += unit.income;
-          property.nContracts += unit.contracts.length;
-        }
-      }
-
+      const { properties } = (await axios.get('api/properties')).data.data;
+      
       return properties;
     },
   });
 
   return (
     <section id="properties">
+      {/* Title */}
       <div className="sec-title">
         <img src={i_property} />
         <h2>العقارات</h2>
 
+        {/* Control */}
         <div className="sec-title-ctrl">
-          <button onClick={() => { propDialogRef.current?.showModal() }}>إضافة عقار</button>
-          {/* <dialog ref={propDialogRef} id="prop-dialog">
-            
-          </dialog> */}
+          <button>إضافة عقار</button>
         </div>
       </div>
 
       <div className="props-grid">
-        {propsQuery.isLoading ? new Array(3).fill().map((_, index) =>
-          <div className="prop-card" key={index}>
-              <h6 className="prop-badge skeleton">غرض</h6>
+        {!propsQuery.isLoading && propsQuery.data.map((property, index) => (
+          <div key={index} className="prop-card">
+            {/* Badge */}
+            <h6 title="الغرض" className="prop-badge">{property.purpose}</h6>
 
-              <Link to="/" className="prop-name skeleton">اسم</Link>
-            
-              <div className="prop-stats">
-                <div className="prop-stat prop-ctrcs skeleton" style={{ backgroundColor: "#A96424", }}>
-                  <span className="stat-value numeric">عقود</span>
-                  <img src={i_contract} />
-                </div>
+            {/* Name */}
+            <Link to={`properties/${property._id}`} className="prop-name">{property.name}</Link>
+          
+            {/* Statistics */}
+            <div className="prop-stats">
+              {/* Contracts */}
+              <div className="prop-stat" style={{ backgroundColor: "#A96424", }}>
+                <span className="stat-value">{format.number.format(property.units.contracts.count)}</span>
+                <img title="العقود" src={i_contract} />
+              </div>
 
-                <div className="prop-stat prop-units skeleton" style={{ backgroundColor: "#2854C5", }}>
-                  <span className="stat-value numeric">وحدات</span>
-                  <img src={i_unit} />
-                </div>
+              {/* Units */}
+              <div className="prop-stat" style={{ backgroundColor: "#2854C5", }}>
+                <span className="stat-value">{format.number.format(property.units.count)}</span>
+                <img title="الوحدات" src={i_unit} />
+              </div>
 
-                <div className="prop-stat prop-income col-span-2 skeleton" style={{ backgroundColor: "#314D1C", }}>
-                  <span className="stat-value numeric">دخل</span>
-                  <span className="stat-desc">شهريًا</span>
-                  <img src={i_income} />
-                </div>
+              {/* Income */}
+              <div className="prop-stat col-span-2" style={{ backgroundColor: "#314D1C", }}>
+                <span className="stat-value">{format.number.format(property.units.contracts.income)}</span>
+                <span className="stat-desc">شهريًا</span>
+                <img title="الدخل" src={i_income} />
               </div>
             </div>
-        ) : propsQuery.data.map((property, index) => (
-            <div className="prop-card" key={index}>
-              <h6 className="prop-badge" title="الغرض">{property.purpose}</h6>
-
-              <Link to={`/properties/${property._id}`} className="prop-name">{property.name}</Link>
-            
-              <div className="prop-stats">
-                <div className="prop-stat prop-ctrcs" style={{ backgroundColor: "#A96424", }}>
-                  <span className="stat-value numeric">{property.nContracts.toLocaleString()}</span>
-                  <img src={i_contract} title="العقود" />
-                </div>
-
-                <div className="prop-stat prop-units" style={{ backgroundColor: "#2854C5", }}>
-                  <span className="stat-value numeric">{property.units.length.toLocaleString()}</span>
-                  <img src={i_unit} title="الوحدات" />
-                </div>
-
-                <div className="prop-stat prop-income col-span-2" style={{ backgroundColor: "#314D1C", }}>
-                  <span className="stat-value numeric">{property.income.toLocaleString()}</span>
-                  <span className="stat-desc">شهريًا</span>
-                  <img src={i_income} title="الدخل" />
-                </div>
-              </div>
-            </div>
-          ))
-        }
+          </div>
+        ))}
       </div>
     </section>
   )
 }
 
-const dateFormatter = new Intl.DateTimeFormat('ar-EG');
+
 
 export function Orders() {
   const [columnFilters, setColumnFilters] = useState([
-    { id: 'date', value: 'due' },
+    { id: 'date', value: 'due', },
   ]);
 
   const [sorting, setSorting] = useState([
     { id: 'date', desc: false, },
-    // { id: 'property', desc: false, },
-    // { id: 'unit', desc: false, },
-    // { id: 'client', desc: false, },
-    // { id: 'amount', desc: true, },
   ]);
 
   const ordersQuery = useQuery({
     queryKey: ['orders'],
     queryFn: async () => {
-      const res = await axios.get('/api/orders');
-      const { orders } = res.data.data;
+      const { orders } = (await axios.get('api/orders')).data.data;
 
       return orders;
     }
@@ -145,16 +120,14 @@ export function Orders() {
 
   const handleMarkAsPaid = async (order) => {
     queryClient.setQueryData(['orders'], (old) => old.filter((item) => item != order));
-    
+
     try {
-      await axios.post(`/api/orders/${order._id}/pay`, {
+      await axios.post(`api/orders/${order._id}/pay`, {
         amount: order.payment.due.amount,
       });
 
     } catch (error) {
-      queryClient.setQueryData(['orders'], (old) => [ ...old, order ]);
-      // Does this pass a copy of old? Can I just reference ordersQuery.data in this case?
-      // Is spreading faster or adding lists?
+      queryClient.setQueryData(['orders'], (old) => [...old, order]);
     }
   }
 
@@ -187,7 +160,7 @@ export function Orders() {
         id: 'date',
         header: 'التاريخ',
         accessorKey: 'payment.due.date',
-        cell: (context) => dateFormatter.format(new Date(context.getValue())),
+        cell: (context) => format.date.format(new Date(context.getValue())),
         filterFn: (row, columnId, filterValue) => {
           const date = Date.parse(row.getValue(columnId));
           const present = new Date().setHours(0, 0, 0, 0);

@@ -1,25 +1,13 @@
-import express from 'express';
-import { Property, Unit, Contract } from '../models/index.js';
+import { Router } from 'express';
 
-const router = express.Router();
+import {
+    Property,
+    Unit,
+} from '../models/index.js';
 
-// Get all properties
+const router = Router();
+
 router.get('/', async (req, res) => {
-    // const properties = await Property.find({}, {}, {
-    //     lean: { virtuals: true },
-    //     populate: [
-    //         {
-    //             path: 'units',
-    //             populate: {
-    //                 path: 'contracts',
-    //                 match: {
-    //                     isActive: { $eq: true },
-    //                 },
-    //             },
-    //         }
-    //     ],
-    // });
-
     const properties = await Property.aggregate([
         { $lookup: {
             from: 'units',
@@ -34,19 +22,39 @@ router.get('/', async (req, res) => {
                         { $match: {
                             isActive: { $eq: true, },
                         }},
+                        { $project: {
+                            _id: 0,
+                            income: { $divide: ['$fee', '$interval'], },
+                        }},
                     ],
                     as: 'contracts',
+                }},
+                { $project: {
+                    _id: false,
+                    'contract.count': { $size: '$contracts', },
+                    'contract.income': { $sum: '$contracts.income', }, 
+                }},
+                { $set: { // (!) Obsessive Compulsive Disorder
+                    contracts: '$contract',
                 }},
             ],
             as: 'units',
         }},
+        { $set: {
+            'unit.count': { $size: '$units', },
+            'unit.contracts.count': { $sum: '$units.contracts.count', },
+            'unit.contracts.income': { $sum: '$units.contracts.income', },
+        }},
+        { $set: { // (!) Obsessive Compulsive Disorder
+            units: '$unit',
+        }},
+        { $unset: 'unit', },
     ]);
 
     res.status(200).json({
         status: 'success',
-        data: {
-            properties
-        }
+        message: `Fetched ${properties.length} properties`,
+        data: { properties, },
     });
 });
 
