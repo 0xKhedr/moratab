@@ -114,7 +114,7 @@ export function Orders() {
   });
 
   const handleMarkAsPaid = async (order) => {
-    queryClient.setQueryData(['orders'], (old) => old.filter((item) => item != order));
+    queryClient.setQueryData(['orders'], ordersQuery.data.filter((item) => item != order));
 
     try {
       await server.post(`api/orders/${order._id}/pay`, {
@@ -122,7 +122,7 @@ export function Orders() {
       });
 
     } catch (error) {
-      queryClient.setQueryData(['orders'], (old) => [...old, order]);
+      queryClient.setQueryData(['orders'], [...ordersQuery.data, order]);
     }
   }
 
