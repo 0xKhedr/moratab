@@ -1,19 +1,16 @@
 //- React Ecosystem
-import { useState, useRef } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 
 //- TanStack
 import { useQuery } from '@tanstack/react-query';
-import { 
-  useReactTable,
-  flexRender,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getSortedRowModel
-} from '@tanstack/react-table';
+import { useReactTable, flexRender, getCoreRowModel, getFilteredRowModel, getSortedRowModel } from '@tanstack/react-table';
 
-//- Libraries
-import axios from 'axios';
+//- Globals
+import {
+  server,
+  queryClient,
+} from '@lib/index.js';
 
 //- Assets & Styles
 import './Home.css';
@@ -26,13 +23,11 @@ import {
   i_unit,
 } from '@assets/icons/index.js';
 
-import { queryClient } from '../main';
 
 
-
-//- Globals
+//- Constants
 const format = {
-  number: new Intl.NumberFormat('en-US'),
+  money: new Intl.NumberFormat('en-US'),
   date: new Intl.DateTimeFormat('ar-EG'),
 }
 
@@ -42,7 +37,7 @@ export function Properties() {
   const propsQuery = useQuery({
     queryKey: ['properties'],
     queryFn: async () => {
-      const { properties } = (await axios.get('api/properties')).data.data;
+      const { properties } = (await server.get('api/properties')).data.data;
       
       return properties;
     },
@@ -74,19 +69,19 @@ export function Properties() {
             <div className="prop-stats">
               {/* Contracts */}
               <div className="prop-stat" style={{ backgroundColor: "#A96424", }}>
-                <span className="stat-value">{format.number.format(property.units.contracts.count)}</span>
+                <span className="stat-value">{format.money.format(property.units.contracts.count)}</span>
                 <img title="العقود" src={i_contract} />
               </div>
 
               {/* Units */}
               <div className="prop-stat" style={{ backgroundColor: "#2854C5", }}>
-                <span className="stat-value">{format.number.format(property.units.count)}</span>
+                <span className="stat-value">{format.money.format(property.units.count)}</span>
                 <img title="الوحدات" src={i_unit} />
               </div>
 
               {/* Income */}
               <div className="prop-stat col-span-2" style={{ backgroundColor: "#314D1C", }}>
-                <span className="stat-value">{format.number.format(property.units.contracts.income)}</span>
+                <span className="stat-value">{format.money.format(property.units.contracts.income)}</span>
                 <span className="stat-desc">شهريًا</span>
                 <img title="الدخل" src={i_income} />
               </div>
@@ -112,7 +107,7 @@ export function Orders() {
   const ordersQuery = useQuery({
     queryKey: ['orders'],
     queryFn: async () => {
-      const { orders } = (await axios.get('api/orders')).data.data;
+      const { orders } = (await server.get('api/orders')).data.data;
 
       return orders;
     }
@@ -122,7 +117,7 @@ export function Orders() {
     queryClient.setQueryData(['orders'], (old) => old.filter((item) => item != order));
 
     try {
-      await axios.post(`api/orders/${order._id}/pay`, {
+      await server.post(`api/orders/${order._id}/pay`, {
         amount: order.payment.due.amount,
       });
 
@@ -144,7 +139,7 @@ export function Orders() {
         id: 'property',
         header: 'العقار',
         accessorKey: 'payment.contract.unit.property.name',
-        footer: 'الاجمالي',
+        footer: 'الإجمالي',
       },
       {
         id: 'unit',
@@ -154,7 +149,7 @@ export function Orders() {
       {
         id: 'client',
         header: 'العميل',
-        accessorKey: 'payment.contract.client',
+        accessorKey: 'payment.contract.client.name',
       },
       {
         id: 'date',
@@ -169,24 +164,20 @@ export function Orders() {
           if (filterValue === 'upcoming') return date > present;
           if (filterValue === 'overdue') return date < present;
         },
-        // sortDescFirst: true,
       },
       {
         id: 'amount',
         header: 'المبلغ',
         accessorKey: 'payment.due.amount',
-        cell: (context) => context.getValue().toLocaleString(),
-        footer: (context) => context.table.getFilteredRowModel().rows.reduce((sum, row) => sum += row.getValue(context.column.id), 0).toLocaleString(),
+        cell: (context) => format.money.format(context.getValue()),
+        footer: (context) => format.money.format(context.table.getRowModel().rows.reduce((sum, row) => sum += row.getValue(context.column.id), 0)),
         sortDescFirst: true,
       },
       {
         id: 'action',
         cell: (context) => (
           <div className="ord-row-ctrl">
-            <button className="mark-as-paid" onClick={ () => { handleMarkAsPaid(context.row.original) }}>تم الدفع</button>
-            {/* <button className="more">
-              <img src={i_more} />
-            </button> */}
+            <button className="mark-as-paid" onClick={() => { handleMarkAsPaid(context.row.original); }}>تم الدفع</button>
           </div>
         ),
         enableSorting: false,
@@ -196,48 +187,43 @@ export function Orders() {
       columnFilters,
       sorting,
     },
+    onColumnFiltersChange: setColumnFilters,
+    onSortingChange: setSorting,
     enableRowSelection: true,
     sortDescFirst: false,
     enableMultiSort: true,
-    onColumnFiltersChange: setColumnFilters,
-    onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getSortedRowModel: getSortedRowModel(),
   });
 
   const section = ordersTable.getColumn('date');
-  const changeSection = (sectionNew) => {
+  const setSection = (sectionNew) => {
     section.setFilterValue(sectionNew);
     ordersTable.resetRowSelection();
   }
 
   return (
     <section id="orders">
+      {/* Table Control */}
       <div className="sec-title">
         <img src={i_payment} />
         <h2>المدفوعات</h2>
 
-        <div className="sec-title-ctrl btn-grp">
-          <button disabled={ordersQuery.isLoading} className={section.getFilterValue() === "due" ? "active" : ""} onClick={() => { changeSection("due") }}>
+        <div className="sec-title-ctrl">
+          <button disabled={ordersQuery.isLoading} className={section.getFilterValue() === "due" ? "active" : "inactive"} onClick={() => { setSection("due"); }}>
             <span>المستحقة</span>
           </button>
-          <button disabled={ordersQuery.isLoading} className={section.getFilterValue() === "upcoming" ? "active" : ""} onClick={() => { changeSection("upcoming"); }}>
+          <button disabled={ordersQuery.isLoading} className={section.getFilterValue() === "upcoming" ? "active" : "inactive"} onClick={() => { setSection("upcoming"); }}>
             <span>القادمة</span>
           </button>
-          <button disabled={ordersQuery.isLoading} className={section.getFilterValue() === "overdue" ? "active" : ""} onClick={() => { changeSection("overdue"); }}>
+          <button disabled={ordersQuery.isLoading} className={section.getFilterValue() === "overdue" ? "active" : "inactive"} onClick={() => { setSection("overdue"); }}>
             <span>المتأخرة</span>
           </button>
         </div>
       </div>
 
-      {/* <div className="ord-table-ctrl">
-        <div className="search-bar">
-          <input type="text" />
-          <img src={i_search} />
-        </div>
-      </div> */}
-
+      {/* Table */}
       <table className="ord-table">
         <thead>
           {ordersTable.getHeaderGroups().map((hGroup) => (
@@ -247,7 +233,7 @@ export function Orders() {
                   {header.column.getCanSort() ? (
                     <button onClick={header.column.getToggleSortingHandler()}>
                       {flexRender(header.column.columnDef.header, header.getContext())}
-                      <div className={`sort-icon ${header.column.getIsSorted() || ""}`}>
+                      <div className={`sort-icon ${header.column.getIsSorted() || "unsorted"}`}>
                         <img src={i_arrows}></img>
                         {sorting.length > 1 && <span>{sorting.findIndex((column) => column.id === header.id) + 1 || null}</span>}
                       </div>
@@ -261,7 +247,7 @@ export function Orders() {
 
         <tbody>
           {ordersTable.getRowModel().rows.map((row) => (
-            <tr key={row.id} className={row.getIsSelected() ? "selected" : ""} onClick={(e) => { (e.ctrlKey || e.metaKey) && row.toggleSelected() }}>
+            <tr key={row.id} className={row.getIsSelected() ? "selected" : "unselected"} onClick={(e) => { (e.ctrlKey || e.metaKey) && row.toggleSelected(); }}>
               {row.getVisibleCells().map((cell) => (
                 <td key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>
               ))}

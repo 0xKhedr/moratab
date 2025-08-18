@@ -8,7 +8,9 @@ const unitSchema = new Schema({
     },
     name: {
         type: String,
-        required: true,
+        required: function () {
+            return !Boolean(this.position.number);
+        },
         trim: true,
         minLength: 3, maxLength: 60,
     },
@@ -40,12 +42,6 @@ const unitSchema = new Schema({
             required: true, default: false,
         },
     },
-    status: {
-        type: String,
-        required: true,
-        enum: ['مشغول', 'شاغر'],
-        default: 'شاغر',
-    },
 }, { virtuals: {
     contracts: { options: {
         ref: 'Contract',
@@ -57,4 +53,4 @@ const unitSchema = new Schema({
 const Unit = model('Unit', unitSchema);
 export default Unit;
 
-// (?) Should purpose's letter case be controlled
+// (?) purpose enumartion

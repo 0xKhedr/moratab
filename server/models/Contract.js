@@ -2,33 +2,45 @@ import { Schema, model } from 'mongoose';
 const ObjectId = Schema.Types.ObjectId;
 
 const contractSchema = new Schema({
-    client: {
-        type: String,
-        required: true,
-    },
     unit: {
         type: ObjectId, ref: 'Unit',
+        required: true,
+    },
+    client: {
+        type: ObjectId, ref: 'Client',
         required: true,
     },
     start: {
         type: Date,
         required: true, default: Date,
+        set: function (date) {
+            date.setHours(0, 0, 0, 0);
+            return date;
+        },
     },
-    length: {
-        type: Number,
-        required: true,
-        min: 0,
+    end: {
+        type: Date,
+        required: true, default: function () {
+            const date = new Date(this.date);
+            if (this.isMonthly) date.setFullYear(date.getFullYear + 1);
+            else date.setMonth(date.getMonth + 1);
+            return date;
+        },
+        set: function (date) {
+            date.setHours(0, 0, 0, 0);
+            return date;
+        },
     },
     interval: {
         type: Number,
-        required: true,
+        required: true, default: function () {
+            return this.isMonthly ? 1 : 7;
+        },
         min: 0,
     },
-    monthlyOrDaily: {
-        type: String,
-        required: true,
-        enum: ['Monthly', 'Daily'],
-        default: 'Monthly',
+    isMonthly: {
+        type: Boolean,
+        required: true, default: true,
     },
     fee: {
         type: Number,
@@ -54,7 +66,7 @@ const contractSchema = new Schema({
     purpose: {
         type: String,
         required: true,
-        trim: true,
+        trim: true, lowercase: true,
         minLength: 1, maxLength: 60,
     },
     isActive: {
@@ -67,10 +79,15 @@ const contractSchema = new Schema({
         trim: true,
         minLength: 1, maxLength: 1024,
     },
-}, { versionKey: false });
+}, { virtuals: {
+    payments: { options: {
+        ref: 'Payment',
+        localField: '_id',
+        foreignField: 'contract',
+    }},
+}, timestamps: true, toObject: { virtuals: true, }, toJSON: { virtuals: true, }, });
 
 const Contract = model('Contract', contractSchema);
 export default Contract;
 
-// (?) Should purpose's letter case be controlled
-// (!) Limit document.contentType to supported formats through ENUM
+// (?) purpose & document.contentType enumeration

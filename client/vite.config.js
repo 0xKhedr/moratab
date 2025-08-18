@@ -6,8 +6,9 @@ export default defineConfig({
   resolve: {
     alias: {
       '@assets': '/src/assets',
-      '@pages': '/src/pages',
       '@components': '/src/components',
+      '@lib': '/src/lib',
+      '@pages': '/src/pages',
     },
   },
   build: {

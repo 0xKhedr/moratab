@@ -29,6 +29,7 @@ router.get('/', async (req, res) => {
                                     localField: 'property',
                                     foreignField: '_id',
                                     pipeline: [
+                                        { $limit: 1, },
                                         { $project: {
                                             name: 1,
                                         }},
@@ -43,10 +44,22 @@ router.get('/', async (req, res) => {
                             ],
                             as: 'unit',
                         }},
+                        { $lookup: {
+                            from: 'clients',
+                            localField: 'client',
+                            foreignField: '_id',
+                            pipeline: [
+                                { $limit: 1, },
+                                { $project: {
+                                    name: 1,
+                                }},
+                            ],
+                            as: 'client'
+                        }},
                         { $limit: 1, },
                         { $project: {
                             unit: { $arrayElemAt: ['$unit', 0], },
-                            client: 1,
+                            client: { $arrayElemAt: ['$client', 0], },
                         }},
                     ],
                     as: 'contract',

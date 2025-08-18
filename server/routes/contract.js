@@ -1,22 +1,47 @@
-import express from 'express';
-import { Contract, Payment } from '../models/index.js';
+import { Router } from 'express';
+import { Types } from 'mongoose';
 
-const router = express.Router();
+import { 
+    Contract,
+    Payment
+} from '../models/index.js';
 
-// Get all contracts
+const router = Router();
+
 router.get('/', async (req, res) => {
-    const contracts = await Contract.find().populate('unit');
+    const { query } = req;
+
+    const filter = {}
+    if (query.unit) filter.unit = { $eq: new Types.ObjectId(query.unit) };
+
+    const contracts = await Contract.aggregate([
+        { $match: filter, },
+        { $lookup: {
+            from: 'clients',
+            localField: 'client',
+            foreignField: '_id',
+            pipeline: [
+                { $limit: 1, },
+                { $project: {
+                    name: 1,
+                }},
+            ],
+            as: 'client',
+        }},
+        { $set: {
+            client: { $arrayElemAt: ['$client', 0], },
+        }},
+    ]);
     
-    // Get payments for each contract
-    const contractsWithPayments = await Promise.all(contracts.map(async (contract) => {
-        const payments = await Payment.find({ contract: contract._id });
-        return {
-            ...contract.toObject(),
-            payments
-        };
-    }));
-    
-    res.json(contractsWithPayments);
+    res.status(200).json({
+        status: 'success',
+        message: `Fetched ${contracts.length} contracts`,
+        data: { contracts, },
+    });
+});
+
+router.post('/poll', async (req, res) => {
+
 });
 
 // Get contract by ID

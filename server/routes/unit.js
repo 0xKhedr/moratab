@@ -1,7 +1,40 @@
-import express from 'express';
-import { Unit, Property } from '../models/index.js';
+import { Router } from 'express';
+import { Types } from 'mongoose';
 
-const router = express.Router();
+import {
+    Unit,
+    Property,
+} from '../models/index.js';
+
+const router = Router();
+
+router.get('/:unitId', async (req, res) => {
+    const unit = (await Unit.aggregate([
+        { $match: {
+            _id: { $eq: new Types.ObjectId(req.params.unitId), },
+        }},
+        { $lookup: {
+            from: 'properties',
+            localField: 'property',
+            foreignField: '_id',
+            pipeline: [
+                { $limit: 1, },
+                { $project: {
+                    name: 1,
+                }},
+            ],
+            as: 'property',
+        }},
+        { $set: {
+            property: { $arrayElemAt: ['$property', 0], }
+        }},
+    ]))[0] ?? null;
+
+    res.status(200).json({
+        status: 'success',
+        data: { unit, },
+    });
+});
 
 // Get all units
 router.get('/', async (req, res) => {
@@ -10,11 +43,7 @@ router.get('/', async (req, res) => {
 });
 
 // Get unit by ID
-router.get('/:id', async (req, res) => {
-    const unit = await Unit.findById(req.params.id).populate('property', 'name').populate('contracts');
-    if (!unit) return res.status(404).json({ message: 'Not found' });
-    res.json(unit);
-});
+
 
 // Create unit
 router.post('/', async (req, res) => {
