@@ -139,7 +139,7 @@ export function Contracts() {
 export default function Unit() {
     return (
         <div id="unit-page">
-            {/* <Information /> */}
+            <Information />
             <Contracts />
         </div>
     )

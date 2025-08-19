@@ -46,7 +46,8 @@ router.post('/poll', async (req, res) => {
 
     await Contract.aggregate([
         { $match: {
-            end: { $lt: present },
+            active: { $eq: true, },
+            end: { $lt: present, },
         }},
         { $lookup: {
             from: 'payments',
