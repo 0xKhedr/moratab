@@ -122,7 +122,7 @@ export function Orders() {
       });
 
     } catch (error) {
-      queryClient.setQueryData(['orders'], [...ordersQuery.data, order]);
+      queryClient.setQueryData(['orders'], (old) => [...old, order]);
     }
   }
 

@@ -41,7 +41,45 @@ router.get('/', async (req, res) => {
 });
 
 router.post('/poll', async (req, res) => {
+    const present = new Date();
+    present.setHours(0, 0, 0, 0);
 
+    await Contract.aggregate([
+        { $match: {
+            end: { $lt: present },
+        }},
+        { $lookup: {
+            from: 'payments',
+            localField: '_id',
+            foreignField: 'contract',
+            pipeline: [
+                { $match: {
+                    paid: { $exsists: false, },
+                }},
+                { $limit: 1, },
+            ],
+            as: 'payments',
+        }},
+        { $match: {
+            'payments.0': { $exists: true, },
+        }},
+        { $merge: {
+            into: 'contracts',
+            on: '_id',
+            whenMatched: [
+                { $project: {
+                    _id: 1,
+                    isActive: { $literal: false, },
+                }},
+            ],
+            whenNotMatched: 'discard',
+        }},
+    ]);
+
+    res.status(200).json({
+        status: 'success',
+        data: null,
+    });
 });
 
 // Get contract by ID
