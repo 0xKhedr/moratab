@@ -54,7 +54,7 @@ router.post('/poll', async (req, res) => {
             foreignField: 'contract',
             pipeline: [
                 { $match: {
-                    paid: { $exsists: false, },
+                    paid: { $exists: false, },
                 }},
                 { $limit: 1, },
             ],
