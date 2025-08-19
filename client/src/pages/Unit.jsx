@@ -91,7 +91,7 @@ export function Contracts() {
             },
             {
                 id: 'system',
-                accessorFn: (row) => row.isMonthly ? 'شهرا' : 'يوما',
+                accessorFn: (row) => row.isMonthly ? 'اشهُر' : 'ايام',
             }
         ],
         getCoreRowModel: getCoreRowModel(),
@@ -107,7 +107,7 @@ export function Contracts() {
                     <div className="ctrc-client col-span-2">
                         <span className="ctrc-label">العميل</span>
                         <Link to={`contracts/${row.getValue('id')}`} className="ctrc-field">{row.getValue('client')}</Link>
-                        <span className="ctrc-label">قام باستأجار الوحدة</span>
+                        <span className="ctrc-label">قام بإستئجار الوحدة</span>
                     </div>
 
                     <div className="ctrc-date ctrc-start">
@@ -120,11 +120,11 @@ export function Contracts() {
                     </div>
 
                     <div className="ctrc-fee">
-                        <span className="ctrc-label">علي ان يدفع</span>
+                        <span className="ctrc-label">علي ان يدفع مبلغ و قدره</span>
                         <span className="ctrc-field">{row.getValue('fee')}</span>
                     </div>
                     <div className="ctrc-interval">
-                        <span className="ctrc-label">يسدد دوريا كل</span>
+                        <span className="ctrc-label">يسدد دوريًا كل</span>
                         <span className="ctrc-field">{row.getValue('interval')}</span>
                         <span className="ctrc-label">{row.getValue('system')}</span>
                     </div>

@@ -16,6 +16,7 @@ import {
 import './Home.css';
 import {
   i_arrows,
+  i_calendar,
   i_contract,
   i_income,
   i_payment,
@@ -271,11 +272,155 @@ export function Orders() {
   )
 }
 
+export function Month() {
+  const [sorting, setSorting] = useState([
+    { id: 'date', desc: false, },
+  ]);
+
+  const monthQuery = useQuery({
+    queryKey: ['month'],
+    queryFn: async () => {
+      const { payments } = (await server.get('api/payments/month')).data.data;
+
+      return payments;
+    }
+  });
+
+  const handleMarkAsPaid = async (payment) => {
+    await server.post(`api/payments/${payment._id}/pay`, {
+      amount: payment.due.amount,
+    });
+
+    monthQuery.refetch();
+  }
+
+  const monthTable = useReactTable({
+    data: monthQuery.isLoading ? [] : monthQuery.data,
+    columns: [
+      { 
+        id: 'select',
+        header: (context) => <input type='checkbox' checked={context.table.getIsAllRowsSelected()} onChange={context.table.getToggleAllRowsSelectedHandler()} />,
+        cell: (context) => <input type='checkbox' checked={context.row.getIsSelected()} onChange={context.row.getToggleSelectedHandler()} />,
+        enableSorting: false,
+      },
+      {
+        id: 'property',
+        header: 'العقار',
+        accessorKey: 'contract.unit.property.name',
+        footer: 'الإجمالي',
+      },
+      {
+        id: 'unit',
+        header: 'الوحدة',
+        accessorKey: 'contract.unit.position.number',
+      },
+      {
+        id: 'client',
+        header: 'العميل',
+        accessorKey: 'contract.client.name',
+      },
+      {
+        id: 'date',
+        header: 'التاريخ',
+        accessorKey: 'due.date',
+        cell: (context) => format.date.format(new Date(context.getValue())),
+      },
+      {
+        id: 'amount',
+        header: 'المبلغ',
+        accessorKey: 'due.amount',
+        cell: (context) => format.money.format(context.getValue()),
+        footer: (context) => format.money.format(context.table.getRowModel().rows.reduce((sum, row) => sum += row.getValue(context.column.id), 0)),
+        sortDescFirst: true,
+      },
+      {
+        id: 'action',
+        cell: (context) => context.row.original.paid ? (
+          <>
+          <span style={{ background: 'green', paddingInline: '0.2rem', color: 'white'}}>مدفوع</span>
+          <button onClick={() => { server.post(`api/payments/${context.row.original._id}/cancel`); monthQuery.refetch(); }}>إلغاء</button>
+          </>
+        ) : (
+          <div className="ord-row-ctrl">
+            <button className="mark-as-paid" onClick={() => { handleMarkAsPaid(context.row.original); }} style={{ paddingInline: '1rem'}}>دفع</button>
+          </div>
+        ),
+        enableSorting: false,
+      },
+    ],
+    state: {
+      sorting,
+    },
+    onSortingChange: setSorting,
+    enableRowSelection: true,
+    sortDescFirst: false,
+    enableMultiSort: true,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+  });
+
+  return (
+    <section id="orders">
+      {/* Table Control */}
+      <div className="sec-title">
+        <img src={i_calendar} />
+        <h2>جدول الشهر</h2>
+      </div>
+
+      {/* Table */}
+      <table className="ord-table">
+        <thead>
+          {monthTable.getHeaderGroups().map((hGroup) => (
+            <tr key={hGroup.id} className="headers">
+              {hGroup.headers.map((header) => (
+                <th key={header.id} id={header.id} style={monthQuery.isLoading ? { pointerEvents: "none" } : {}}>
+                  {header.column.getCanSort() ? (
+                    <button onClick={header.column.getToggleSortingHandler()}>
+                      {flexRender(header.column.columnDef.header, header.getContext())}
+                      <div className={`sort-icon ${header.column.getIsSorted() || "unsorted"}`}>
+                        <img src={i_arrows}></img>
+                        {sorting.length > 1 && <span>{sorting.findIndex((column) => column.id === header.id) + 1 || null}</span>}
+                      </div>
+                    </button>
+                  ) : flexRender(header.column.columnDef.header, header.getContext())}
+                </th>
+              ))}
+            </tr>
+          ))}
+        </thead>
+
+        <tbody>
+          {monthTable.getRowModel().rows.map((row) => (
+            <tr key={row.id} className={row.getIsSelected() ? "selected" : "unselected"} onClick={(e) => { (e.ctrlKey || e.metaKey) && row.toggleSelected(); }}>
+              {row.getVisibleCells().map((cell) => (
+                <td key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+
+        <tfoot>
+          {monthTable.getFooterGroups().map((fGroup) => (
+            <tr key={fGroup.id}>
+              {fGroup.headers.map((header) => (
+                <th key={header.id}>
+                  {flexRender(header.column.columnDef.footer, header.getContext())}
+                </th>
+              ))}
+            </tr>
+          ))}
+        </tfoot>
+      </table>
+    </section>
+  )
+}
+
 export default function Home() {
   return (
     <>
       <Properties />
       <Orders />
+      <Month />
     </>
   )
 }
