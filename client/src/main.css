@@ -1,23 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@200..1000&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@200..1000&family=Almarai:wght@300;400;700;800&display=swap');
 
-@media (max-width: 600px) {
-  html {
-    font-size: 2.65vw;
-  }
-}
 
-body {
-  width: 95%;
-  height: 100vh;
-  justify-self: center;
-  direction: rtl;
-  font-family: Cairo;
-  margin: 0;
-}
-
-#root {
-  display: contents;
-}
 
 button {
   font-family: inherit;

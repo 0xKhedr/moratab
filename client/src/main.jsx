@@ -1,52 +1,34 @@
+//- React Ecosystem
 import { StrictMode } from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createRoot } from 'react-dom/client';
-import { Outlet, RouterProvider, createBrowserRouter, useRouteError } from 'react-router';
+import { Outlet, RouterProvider, createBrowserRouter } from 'react-router';
 
-import axios from 'axios';
-import Cookies from 'js-cookie';
+//- Tanstack
+import { QueryClientProvider } from '@tanstack/react-query';
 
-import Home from '@pages/Home.jsx';
-// import Authentication from '@pages/Authentication.jsx';
-import Property from '@pages/Property.jsx';
-import Unit from '@pages/Unit.jsx';
-import Contract from '@pages/Contract.jsx';
+//- Globals
+import {
+  queryClient,
+} from '@lib/index.js';
 
+//- Assets & Styles
 import './main.css';
 
-export const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      refetchOnWindowFocus: false,
-      throwOnError: true,
-    },
-  }
-});
+import {
+  Authentication,
+  Contract,
+  Home,
+  Property,
+  Unit,
+} from '@pages/index.js';
 
-function Error() {
-  const error = useRouteError();
 
-  return (
-    <div id='global-error' className='error'>
-      <h1>{(error.name ?? 'Error').toUpperCase()}</h1>
-    </div>
-  )
-}
-
-function NotFound () {
-  return (
-    <div className='error'>
-      <h1>404 NOT FOUND</h1>
-    </div>
-  )
-}
 
 const router = createBrowserRouter([
   {
-    element: <Outlet />,
     children: [
       { index: true, element: <Home /> },
-      // { path: 'authentication', element: <Authentication /> },
+      { path: 'authentication', element: <Authentication /> },
       {
         path: 'properties/:propertyId',
         element: <Outlet />,
@@ -63,24 +45,15 @@ const router = createBrowserRouter([
         ],
       },
     ],
-    errorElement: <Error />
+    errorElement: null,
   },
-  { path: '*', element: <NotFound />, },
 ]);
 
+
+
+//- Root
 createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
-    </QueryClientProvider>
-  </StrictMode>
+  <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+  </QueryClientProvider>
 );
-
-axios.defaults.baseURL = import.meta.env.VITE_BACKEND_BASE_URL ?? 'http://localhost:3030';
-axios.interceptors.request.use((config) => {
-  const token = Cookies.get('jwt');
-  if (token) config.headers.Authorization = `Bearer ${token}`;
-  else delete config.headers.Authorization;
-
-  return config;
-});

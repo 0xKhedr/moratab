@@ -1,15 +1,18 @@
 import { useState, useRef } from "react";
 import { Link, useNavigate, useLocation } from "react-router";
-import axios from "axios";
+import { server } from '@lib/index.js';
 import Cookies from 'js-cookie';
 
-import Check from "@components/Check.jsx";
 import Secret from "@components/Secret.jsx";
 
 import "./Authentication.css";
 
+function Check() {
+    
+}
+
 async function handleLogin(username, password, remember) {
-    const res = await axios.post("/authentication", {
+    const res = await server.post("/authentication", {
         username,
         password,
     });
@@ -93,7 +96,7 @@ export function SignUp() {
         const password = passwordRef.current.value;
 
         try {
-            await axios.post('/users', {
+            await server.post('/users', {
                 username,
                 password,
                 name: nameRef.current.value ?? nameRef.current.placeholder,
