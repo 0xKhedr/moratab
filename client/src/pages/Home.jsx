@@ -364,7 +364,7 @@ export function Month() {
       {/* Table Control */}
       <div className="sec-title">
         <img src={i_calendar} />
-        <h2>جدول الشهر</h2>
+        <h2>جدول الشهر الطبي</h2>
       </div>
 
       {/* Table */}
