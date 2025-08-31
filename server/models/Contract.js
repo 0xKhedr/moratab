@@ -12,7 +12,9 @@ const contractSchema = new Schema({
     },
     start: {
         type: Date,
-        required: true, default: Date,
+        required: true, default: function () {
+            return new Date();
+        },
         set: function (date) {
             date.setHours(0, 0, 0, 0);
             return date;
@@ -20,12 +22,7 @@ const contractSchema = new Schema({
     },
     end: {
         type: Date,
-        required: true, default: function () {
-            const date = new Date(this.date);
-            if (this.isMonthly) date.setFullYear(date.getFullYear + 1);
-            else date.setMonth(date.getMonth + 1);
-            return date;
-        },
+        required: true,
         set: function (date) {
             date.setHours(0, 0, 0, 0);
             return date;
@@ -33,9 +30,7 @@ const contractSchema = new Schema({
     },
     interval: {
         type: Number,
-        required: true, default: function () {
-            return this.isMonthly ? 1 : 7;
-        },
+        required: true,
         min: 0,
     },
     isMonthly: {
@@ -67,11 +62,7 @@ const contractSchema = new Schema({
         type: String,
         required: true,
         trim: true, lowercase: true,
-        minLength: 1, maxLength: 60,
-    },
-    isActive: {
-        type: Boolean,
-        required: true, default: true,
+        minLength: 1, maxLength: 30,
     },
     note: {
         type: String,
@@ -89,5 +80,3 @@ const contractSchema = new Schema({
 
 const Contract = model('Contract', contractSchema);
 export default Contract;
-
-// (?) purpose & document.contentType enumeration

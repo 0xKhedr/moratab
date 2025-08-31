@@ -2,29 +2,38 @@ import { Schema, model } from 'mongoose';
 const ObjectId = Schema.Types.ObjectId;
 
 const notificationSchema = new Schema({
-    recipient: {
-        type: ObjectId, ref: 'User',
-        required: true,
+    subject: {
+        type: {
+            _id: {
+                type: ObjectId,
+                required: true,
+            },
+            entity: {
+                type: String,
+                required: true,
+                trim: true,
+                minLength: 1, maxLength: 56,
+            },
+        },
+        required: false,
     },
-    content: {
+    title: {
         type: String,
         required: true,
         trim: true,
-        minLength: 1, maxLength: 1024,
+        minLength: 1, maxLength: 60,
     },
-    link: {
+    content: {
         type: String,
-        required: false,
-        trim: true, lowercase: true,
-        minLength: 1, maxLength: 2048,
+        required: true, default: "",
+        trim: true,
+        minLength: 1, maxLength: 1024,
     },
     isRead: {
         type: Boolean,
         required: true, default: false,
     },
-}, { versionKey: false });
+}, { timestamps: true });
 
 const Notification = model('Notification', notificationSchema);
 export default Notification;
-
-// (!) Implement a regular expression for link

@@ -2,9 +2,9 @@ import { Schema, model } from 'mongoose';
 const ObjectId = Schema.Types.ObjectId;
 
 const propertySchema = new Schema({
-    owner: {
+    user: {
         type: ObjectId, ref: 'User',
-        required: true,
+        required: false, // (!) Revert
     },
     name: {
         type: String,
@@ -48,46 +48,11 @@ const propertySchema = new Schema({
         },
         required: false,
     },
-    address: {
-        type: {
-            _id: false,
-            number: {
-                type: Number,
-                required: true,
-                min: 0,
-            },
-            street: {
-                type: String,
-                required: true,
-                trim: true,
-                minLength: 1, maxLength: 128,
-            },
-            city: {
-                type: String,
-                required: true,
-                trim: true,
-                minLength: 1, maxLength: 128,
-            },
-            province: {
-                type: String,
-                required: false,
-                trim: true,
-                minLength: 1, maxLength: 128,
-            },
-            country: {
-                type: String,
-                required: false,
-                trim: true,
-                minLength: 1, maxLength: 128,
-            },
-        },
-        required: false,
-    },
     purpose: {
         type: String,
         required: true,
         trim: true, lowercase: true,
-        minLength: 1, maxLength: 60,
+        minLength: 1, maxLength: 30,
     },
     config: {
         isPublic: {

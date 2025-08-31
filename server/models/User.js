@@ -13,19 +13,17 @@ const userSchema = new Schema({
         required: true,
         select: false,
     },
-    name: {
-        type: String,
-        required: true, default: function () {
-            return this.username;
-        },
-        trim: true,
-        minLength: 3, maxLength: 60,
-    },
     email: {
         type: String, match: /[\w.+%-]{1,64}@[a-z0-9.-]+\.[a-z]{2,63}/, // (C) https://www.regular-expressions.info/email.html
         required: true,
         trim: true, lowercase: true,
         minLength: 3, maxLength: 320,
+    },
+    name: {
+        type: String,
+        required: true,
+        trim: true,
+        minLength: 3, maxLength: 60,
     },
     phone: {
         type: String, match: /(?:\+\d{1,3} ?)?(?:\(\d+\) ?)?(?:(?:\d{2,4}(?:[- ](?=\d{2}))?)+|\d+)/,
@@ -69,7 +67,7 @@ const userSchema = new Schema({
     properties: { options: {
         ref: 'Property',
         localField: '_id',
-        foreignField: 'parent',
+        foreignField: 'user',
     }},
     permits: { options : {
         ref: 'Permit',

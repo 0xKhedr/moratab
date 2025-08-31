@@ -22,7 +22,7 @@ const paymentSchema = new Schema({
             required: true,
         },
     },
-    paid: {
+    actual: {
         type: {
             _id: false,
             date: {
@@ -63,6 +63,22 @@ const paymentSchema = new Schema({
             },
         },
         required: false,
+    },
+    order: {
+        date: {
+            type: Date,
+            required: true, default: function () {
+                return new Date();
+            },
+            set: function (date) {
+                date.setHours(0, 0, 0, 0);
+                return date;
+            },
+        },
+        postponements: {
+            type: Number,
+            required: true, default: 0,
+        },
     },
     note: {
         type: String,

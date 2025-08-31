@@ -8,9 +8,7 @@ const unitSchema = new Schema({
     },
     name: {
         type: String,
-        required: function () {
-            return !Boolean(this.position.number);
-        },
+        required: true,
         trim: true,
         minLength: 3, maxLength: 60,
     },
@@ -23,7 +21,7 @@ const unitSchema = new Schema({
     position: {
         number: {
             type: Number,
-            required: false,
+            required: true,
         },
         floor: {
             type: Number,
@@ -34,7 +32,7 @@ const unitSchema = new Schema({
         type: String,
         required: true,
         trim: true, lowercase: true,
-        minLength: 1, maxLength: 60,
+        minLength: 1, maxLength: 30,
     },
     config: {
         isPublic: {
@@ -52,5 +50,3 @@ const unitSchema = new Schema({
 
 const Unit = model('Unit', unitSchema);
 export default Unit;
-
-// (?) purpose enumartion

@@ -1,6 +1,5 @@
 if (process.env.NODE_ENV !== 'production') await import('dotenv/config');
 import mongoose from 'mongoose';
-import mongooseLeanVirtuals from 'mongoose-lean-virtuals';
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
@@ -15,10 +14,13 @@ import {
     User,
 } from './models/index.js';
 
-import apiRouter from './routes/index.js';
-
-//- Mongoose Plugins
-mongoose.plugin(mongooseLeanVirtuals);
+import {
+    contractsRouter,
+    paymentsRouter,
+    propertiesRouter,
+    unitsRouter,
+    usersRouter,
+} from './routes/index.js';
 
 //- Mongoose Connection
 const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27017/';
@@ -34,8 +36,7 @@ mongoose.connect(MONGO_URI, {
     console.error(error.message);
 });
 
-//- Express Application
-const ALLOWED_ORIGINS = process.env.ALLOWED_ORIGINS?.split(' ') ?? ['https://moratab.pages.dev', 'http://localhost:8080', 'https://66.33.22.191:443'];
+
 
 //- Express Application
 const app = express();
@@ -88,14 +89,17 @@ app.delete('/authentication', (req, res) => {
     res.clearCookie('jwt');
     res.status(200).json({
         status: 'success',
-        data: null
+        data: null,
     });
 });
 
-
-
 //- Express Routes
-app.use('/api', apiRouter);
+app.use(authenticate);
+app.use('/contracts', contractsRouter);
+app.use('/payments', paymentsRouter);
+app.use('/properties', propertiesRouter);
+app.use('/units', unitsRouter);
+app.use('/users', usersRouter);
 
 //- Express Listener
 const PORT = process.env.PORT ?? 3030;
