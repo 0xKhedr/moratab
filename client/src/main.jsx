@@ -16,6 +16,7 @@ import './main.css';
 import {
   Authentication,
   Contract,
+  Frame,
   Home,
   Property,
   Unit,
@@ -25,6 +26,7 @@ import {
 
 const router = createBrowserRouter([
   {
+    element: <Frame />,
     children: [
       { index: true, element: <Home /> },
       { path: 'authentication', element: <Authentication /> },

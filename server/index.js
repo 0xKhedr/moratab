@@ -48,6 +48,14 @@ app.use(cookieParser());
 const JWT_SECRET = process.env.SECRET ?? 'moratab';
 const JWT_AGE = +process.env.JWT_AGE ?? 30; // (!) Days
 
+app.get('/', (req, res) => {
+    res.status(200).json({
+        status: 'success',
+        message: `Active`,
+        data: null,
+    });
+});
+
 app.post('/authentication', async (req, res) => {
     const { username, password } = req.body;
 
