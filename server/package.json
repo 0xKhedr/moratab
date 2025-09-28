@@ -18,11 +18,11 @@
   "main": "index.js",
   "scripts": {
     "dev": "nodemon index.js",
-    "serve": "NODE_ENV=production node index.js"
+    "serve": "NODE_ENV=production node index.js",
+    "worker": "NODE_ENV=production node worker.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
-    "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "express": "^5.1.0",
     "jsonwebtoken": "^9.0.2",

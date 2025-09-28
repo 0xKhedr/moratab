@@ -18,22 +18,6 @@ const propertySchema = new Schema({
         trim: true,
         minLength: 1, maxLength: 1024,
     },
-    picture: {
-        type: {
-            _id: false,
-            data: {
-                type: Buffer,
-                required: true,
-            },
-            contentType: {
-                type: String,
-                required: true,
-                trim: true, uppercase: true,
-                minLength: 1, maxLength: 30,
-            },
-        },
-        required: false,
-    },
     location: {
         type: {
             _id: false,

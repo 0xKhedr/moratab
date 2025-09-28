@@ -25,6 +25,7 @@ usersRouter.post('/', async (req, res) => {
     const usersAttributes = req.body instanceof Array ? req.body : [req.body];
     for (const userAttributes of usersAttributes) {
         userAttributes.password = await hash(userAttributes.password, 10);
+        if (userAttributes.name == undefined) userAttributes.name = userAttributes.username;
     }
 
     const usersInsertions = await User.insertMany(usersAttributes, {

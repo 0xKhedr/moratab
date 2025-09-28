@@ -2,7 +2,6 @@ if (process.env.NODE_ENV !== 'production') await import('dotenv/config');
 import mongoose from 'mongoose';
 import express from 'express';
 import cors from 'cors';
-import cookieParser from 'cookie-parser';
 import jwt from 'jsonwebtoken';
 import { compare } from 'bcrypt';
 
@@ -31,7 +30,7 @@ mongoose.connect(MONGO_URI, {
         dbName: 'moratab',
         auth: { username: MONGO_USERNAME, password: MONGO_PASSWORD }
 }).then(() => {
-    console.info(`MongoDB Connected on Port ${ mongoose.connection.port }`);
+    console.info(`MongoDB Connected on Port ${mongoose.connection.port}`);
 }).catch((error) => {
     console.error(error.message);
 });
@@ -42,11 +41,10 @@ mongoose.connect(MONGO_URI, {
 const app = express();
 app.use(cors());
 app.use(express.json());
-app.use(cookieParser());
 
 //- Express Endpoints
 const JWT_SECRET = process.env.SECRET ?? 'moratab';
-const JWT_AGE = +process.env.JWT_AGE ?? 30; // (!) Days
+const JWT_AGE = process.env.JWT_AGE ?? 30; // (!) Days
 
 app.get('/', (req, res) => {
     res.status(200).json({
@@ -90,14 +88,6 @@ app.post('/authentication', async (req, res) => {
                 }
             }
         }
-    });
-});
-
-app.delete('/authentication', (req, res) => {
-    res.clearCookie('jwt');
-    res.status(200).json({
-        status: 'success',
-        data: null,
     });
 });
 

@@ -13,39 +13,23 @@ const userSchema = new Schema({
         required: true,
         select: false,
     },
-    email: {
-        type: String, match: /[\w.+%-]{1,64}@[a-z0-9.-]+\.[a-z]{2,63}/, // (C) https://www.regular-expressions.info/email.html
-        required: true,
-        trim: true, lowercase: true,
-        minLength: 3, maxLength: 320,
-    },
     name: {
         type: String,
         required: true,
         trim: true,
         minLength: 3, maxLength: 60,
     },
+    email: {
+        type: String, match: /[\w.+%-]{1,64}@[a-z0-9.-]+\.[a-z]{2,63}/, // (C) https://www.regular-expressions.info/email.html
+        required: false,
+        trim: true, lowercase: true,
+        minLength: 3, maxLength: 320,
+    },
     phone: {
         type: String, match: /(?:\+\d{1,3} ?)?(?:\(\d+\) ?)?(?:(?:\d{2,4}(?:[- ](?=\d{2}))?)+|\d+)/,
         required: false,
         trim: true,
         minLength: 3, maxLength: 23,
-    },
-    picture: {
-        type: {
-            _id: false,
-            data: {
-                type: Buffer,
-                required: true,
-            },
-            contentType: {
-                type: String,
-                required: true,
-                trim: true, uppercase: true,
-                minLength: 1, maxLength: 30,
-            },
-        },
-        required: false,
     },
     authority: {
         type: Number,
