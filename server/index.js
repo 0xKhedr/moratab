@@ -1,4 +1,3 @@
-if (process.env.NODE_ENV !== 'production') await import('dotenv/config');
 import mongoose from 'mongoose';
 import express from 'express';
 import cors from 'cors';
@@ -20,6 +19,8 @@ import {
     unitsRouter,
     usersRouter,
 } from './routes/index.js';
+
+
 
 //- Mongoose Connection
 const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27017/';

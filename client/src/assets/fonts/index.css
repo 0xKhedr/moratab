@@ -1,0 +1,122 @@
+@font-face {
+  font-family: 'Cairo';
+  src: url('./Cairo/Cairo-VariableFont_slnt,wght.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+}
+
+
+
+@font-face {
+  font-family: 'Almarai';
+  src: url('./Almarai/Almarai-Light.ttf') format('truetype');
+  font-weight: 300;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'Almarai';
+  src: url('./Almarai/Almarai-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'Almarai';
+  src: url('./Almarai/Almarai-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'Almarai';
+  src: url('./Almarai/Almarai-ExtraBold.ttf') format('truetype');
+  font-weight: 800;
+  font-style: normal;
+}
+
+
+
+@font-face {
+  font-family: 'Bagoss Extended';
+  src: url('./Bagoss-Extended/BagossExtendedTRIAL-Thin.woff2') format('woff2');
+  font-weight: 100;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'Bagoss Extended';
+  src: url('./Bagoss-Extended/BagossExtendedTRIAL-ThinItalic.woff2') format('woff2');
+  font-weight: 100;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: 'Bagoss Extended';
+  src: url('./Bagoss-Extended/BagossExtendedTRIAL-Light.woff2') format('woff2');
+  font-weight: 300;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'Bagoss Extended';
+  src: url('./Bagoss-Extended/BagossExtendedTRIAL-LightItalic.woff2') format('woff2');
+  font-weight: 300;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: 'Bagoss Extended';
+  src: url('./Bagoss-Extended/BagossExtendedTRIAL-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'Bagoss Extended';
+  src: url('./Bagoss-Extended/BagossExtendedTRIAL-RegularItalic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: 'Bagoss Extended';
+  src: url('./Bagoss-Extended/BagossExtendedTRIAL-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'Bagoss Extended';
+  src: url('./Bagoss-Extended/BagossExtendedTRIAL-MediumItalic.woff2') format('woff2');
+  font-weight: 500;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: 'Bagoss Extended';
+  src: url('./Bagoss-Extended/BagossExtendedTRIAL-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'Bagoss Extended';
+  src: url('./Bagoss-Extended/BagossExtendedTRIAL-SemiBoldItalic.woff2') format('woff2');
+  font-weight: 600;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: 'Bagoss Extended';
+  src: url('./Bagoss-Extended/BagossExtendedTRIAL-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+}
+@font-face {
+  font-family: 'Bagoss Extended';
+  src: url('./Bagoss-Extended/BagossExtendedTRIAL-BoldItalic.woff2') format('woff2');
+  font-weight: 700;
+  font-style: italic;
+}
+

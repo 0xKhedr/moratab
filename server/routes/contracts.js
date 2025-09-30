@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { Types } from 'mongoose';
 
 import { 
     Contract,
@@ -20,7 +21,7 @@ contractsRouter.get('/', async (req, res) => {
 });
 
 contractsRouter.get('/:contractId', async (req, res) => {
-    const contract = await Contract.aggregate([
+    const contract = (await Contract.aggregate([
         { $match: {
             _id: { $eq: new Types.ObjectId(req.params.contractId), },
         }},
@@ -52,7 +53,7 @@ contractsRouter.get('/:contractId', async (req, res) => {
             unit: { $arrayElemAt: ['$unit', 0], },
             client: { $arrayElemAt: ['$client', 0], },
         }},
-    ])[0] ?? null;
+    ]))[0] ?? null;
 
     res.status(200).json({
         status: 'success',

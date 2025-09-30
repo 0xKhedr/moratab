@@ -14,7 +14,7 @@ import {
 import './main.css';
 
 import {
-  Authentication,
+  // Authentication,
   Contract,
   Frame,
   Home,
@@ -29,7 +29,22 @@ const router = createBrowserRouter([
     element: <Frame />,
     children: [
       { index: true, element: <Home /> },
-      { path: 'authentication', element: <Authentication /> },
+      {
+        path: 'properties',
+        element: <Home />, // Temporary - will use a properties list page
+      },
+      {
+        path: 'payments',
+        element: <Home />, // Temporary - will use a payments page
+      },
+      {
+        path: 'calendar',
+        element: <Home />, // Temporary - will use a calendar page
+      },
+      {
+        path: 'analytics',
+        element: <Home />, // Temporary - will use an analytics page
+      },
       {
         path: 'properties/:propertyId',
         element: <Outlet />,

@@ -21,7 +21,7 @@ propertiesRouter.get('/', async (req, res) => {
 });
 
 propertiesRouter.get('/:propertyId', async (req, res) => {
-    const property = await Property.aggregate([
+    const property = (await Property.aggregate([
         { $match: {
             _id: { $eq: new Types.ObjectId(req.params.propertyId), },
         }},
@@ -36,7 +36,10 @@ propertiesRouter.get('/:propertyId', async (req, res) => {
             ],
             as: 'user',
         }},
-    ])[0] ?? null;
+        { $set: {
+            user: { $arrayElemAt: ['$user', 0], },
+        }},
+    ]))[0] ?? null;
 
     res.status(200).json({
         status: 'success',

@@ -1,16 +1,12 @@
 {
   "name": "moratab-client",
   "version": "0.1.0",
-  "description": "Rent tracking and analysis application frontend.",
+  "description": "",
   "keywords": [
-    "money",
+    "finance",
+    "lease",
     "rent",
-    "landlord",
-    "clinic",
-    "analysis",
-    "tracking",
-    "vite",
-    "react"
+    "property"
   ],
   "license": "ISC",
   "author": "Ahmed Khedr",

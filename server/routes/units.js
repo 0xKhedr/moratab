@@ -83,7 +83,6 @@ unitsRouter.get('/:unitId/contracts', async (req, res) => {
             localField: 'client',
             foreignField: '_id',
             pipeline: [
-                { $limit: 1, },
                 { $project: {
                     name: 1,
                 }},
@@ -91,7 +90,6 @@ unitsRouter.get('/:unitId/contracts', async (req, res) => {
             as: 'client',
         }},
         { $set: {
-            unit: { $arrayElemAt: ['$unit', 0], },
             client: { $arrayElemAt: ['$client', 0], },
         }},
     ]);

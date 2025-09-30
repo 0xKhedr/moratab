@@ -1,25 +1,20 @@
 {
   "name": "moratab-server",
-  "version": "1.0.0",
-  "description": "Rent tracking and analysis application backend.",
+  "version": "0.1.0",
+  "description": "",
   "keywords": [
-    "money",
+    "finance",
+    "lease",
     "rent",
-    "landlord",
-    "clinic",
-    "analysis",
-    "tracking",
-    "express",
-    "mongoose"
+    "property"
   ],
   "license": "ISC",
   "author": "Ahmed Khedr",
   "type": "module",
   "main": "index.js",
   "scripts": {
-    "dev": "nodemon index.js",
-    "serve": "NODE_ENV=production node index.js",
-    "worker": "NODE_ENV=production node worker.js"
+    "dev": "nodemon --env-file-if-exists=.env index.js",
+    "start": "node --env-file-if-exists=.env index.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
@@ -29,7 +24,6 @@
     "mongoose": "^8.16.1"
   },
   "devDependencies": {
-    "dotenv": "^17.2.0",
     "nodemon": "^3.1.10"
   }
 }
