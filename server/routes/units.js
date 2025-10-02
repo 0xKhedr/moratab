@@ -105,9 +105,11 @@ unitsRouter.post('/:unitId/contracts', async (req, res) => {
     const contractsAttributes = req.body instanceof Array ? req.body : [req.body];
     for (const contractAttributes of contractsAttributes) {
         contractAttributes.unit = req.params.unitId;
+        contractAttributes.start = new Date(contractAttributes.start);
+        contractAttributes.end = new Date(contractAttributes.end);
     }
 
-    const contractsInsertions = await Unit.insertMany(unitsAttributes);
+    const contractsInsertions = await Contract.insertMany(contractsAttributes);
     const contracts = [];
 
     const paymentsAttributes = [];
@@ -140,7 +142,7 @@ unitsRouter.post('/:unitId/contracts', async (req, res) => {
 
     res.status(200).json({
         status: 'success',
-        message: `Created ${contractsInsertions.length} contracts(s), Created ${paymentsInsertions.length}`,
+        message: `Created ${contractsInsertions.length} contracts(s), Created ${paymentsInsertions.length} payments`,
         data: { contracts, payments, },
     });
 });

@@ -38,6 +38,15 @@
 
 
 @font-face {
+  font-family: 'Rakkas';
+  src: url('./Rakkas/Rakkas-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+}
+
+
+
+@font-face {
   font-family: 'Bagoss Extended';
   src: url('./Bagoss-Extended/BagossExtendedTRIAL-Thin.woff2') format('woff2');
   font-weight: 100;

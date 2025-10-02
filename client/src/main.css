@@ -1,5 +1,30 @@
 @import '@assets/fonts/index.css';
 
+:root {
+  --color-bg: #f5f6f8;
+  --color-surface: #ffffff;
+  --color-border: #d9dee5;
+  --color-primary: #1f3c88;
+  --color-primary-dark: #162b5c;
+  --color-accent: #1d4ed8;
+  --color-text-strong: #1f2933;
+  --color-text-muted: #6b7280;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --shadow-soft: 0 8px 24px rgba(15, 23, 42, 0.08);
+
+  --btn-padding: 0.2rem 1rem;
+  --btn-gap: 0.5rem;
+}
+
+
+.spinner {
+  animation: spin-slow 1s linear infinite;
+} @keyframes spin-slow {
+  to { transform: rotate(360deg); }
+}
+
 
 
 button {
@@ -12,12 +37,6 @@ button {
 
 button:enabled:hover {
   cursor: pointer;
-}
-
-input {
-  outline: none;
-  min-width: 0;
-  border: none;
 }
 
 input[type="checkbox"] {

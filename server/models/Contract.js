@@ -7,7 +7,8 @@ const contractSchema = new Schema({
         required: true,
     },
     client: {
-        type: ObjectId, ref: 'Client',
+        // type: ObjectId, ref: 'Client',
+        type: String, // (!) Revert
         required: true,
     },
     start: {

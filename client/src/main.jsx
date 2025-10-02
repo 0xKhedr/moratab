@@ -14,12 +14,13 @@ import {
 import './main.css';
 
 import {
-  // Authentication,
   Contract,
   Frame,
-  Home,
+  Dashboard,
+  Payments,
   Property,
   Unit,
+  Users,
 } from '@pages/index.js';
 
 
@@ -28,22 +29,20 @@ const router = createBrowserRouter([
   {
     element: <Frame />,
     children: [
-      { index: true, element: <Home /> },
+      { 
+        path: 'dashboard',
+        element: <Dashboard /> },
       {
         path: 'properties',
-        element: <Home />, // Temporary - will use a properties list page
+        element: <Dashboard />, // Temporary - will use a properties list page
       },
       {
         path: 'payments',
-        element: <Home />, // Temporary - will use a payments page
+        element: <Payments />,
       },
       {
-        path: 'calendar',
-        element: <Home />, // Temporary - will use a calendar page
-      },
-      {
-        path: 'analytics',
-        element: <Home />, // Temporary - will use an analytics page
+        path: 'users',
+        element: <Users />,
       },
       {
         path: 'properties/:propertyId',

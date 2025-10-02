@@ -1,131 +1,69 @@
 //- React Ecosystem
-import { useState } from 'react';
-import { Link, Outlet, useLocation } from 'react-router';
-import { 
-  Menu, 
-  X, 
-  Home, 
-  Building2, 
-  CreditCard, 
-  Calendar, 
-  BarChart3,
-  ChevronLeft,
-  ChevronRight
-} from 'lucide-react';
+import { NavLink, Outlet, } from 'react-router';
 
 //- Assets & Styles
 import './Frame.css';
+import {
+    Loader, Home, ClockAlert, Calendar,
+    User,
+} from 'lucide-react';
 
-export function Sidebar() {
-    const [expanded, setExpanded] = useState(false); // Start collapsed by default
-    const location = useLocation();
+//- Constants
+const NAV = [
+    {
+        path: 'dashboard',
+        label: 'الرئيسية',
+        icon: Home,
+    },
+    {
+        path: 'payments',
+        label: 'المدفوعات',
+        icon: ClockAlert,
+    },
+    {
+        path: 'month',
+        label: 'الشهر الحالي',
+        icon: Calendar,
+    },
+];
 
-    const navigationItems = [
-        {
-            path: '/',
-            icon: Home,
-            label: 'الرئيسية',
-            active: location.pathname === '/'
-        },
-        {
-            path: '/properties',
-            icon: Building2,
-            label: 'العقارات',
-            active: location.pathname.startsWith('/properties')
-        },
-        {
-            path: '/payments',
-            icon: CreditCard,
-            label: 'المدفوعات',
-            active: location.pathname.startsWith('/payments')
-        },
-        {
-            path: '/calendar',
-            icon: Calendar,
-            label: 'التقويم',
-            active: location.pathname.startsWith('/calendar')
-        },
-        {
-            path: '/analytics',
-            icon: BarChart3,
-            label: 'الإحصائيات',
-            active: location.pathname.startsWith('/analytics')
-        }
-    ];
 
+
+function Header() {
     return (
-        <>
-            {/* Backdrop overlay */}
-            <div 
-                className={`sidebar-backdrop ${expanded ? 'visible' : ''}`}
-                onClick={() => setExpanded(false)}
-            />
-            
-            <nav className={expanded ? "expanded" : ""}>
-            <div className="header">
-                <button 
-                    onClick={() => setExpanded(current => !current)}
-                    className="toggle-btn"
-                    title={expanded ? "إغلاق الشريط الجانبي" : "فتح الشريط الجانبي"}
-                >
-                    {expanded ? (
-                        <ChevronRight strokeWidth={1.5} />
-                    ) : (
-                        <ChevronLeft strokeWidth={1.5} />
-                    )}
-                </button>
-                
-                {expanded && (
-                    <div className="logo">
-                        <Building2 strokeWidth={1.5} className="logo-icon" />
-                        <span className="logo-text">مُرتب</span>
-                    </div>
-                )}
-            </div>
+        <header className="main-header">
+            <h1 className="header-title">مُرَتّب</h1>
 
-            <div className="sections">
-                {navigationItems.map((item) => {
-                    const IconComponent = item.icon;
-                    return (
-                        <Link 
-                            key={item.path}
-                            to={item.path}
-                            className={`nav-link ${item.active ? 'active' : ''}`}
-                            title={!expanded ? item.label : ''}
-                            onClick={() => setExpanded(false)} // Close sidebar on mobile after navigation
-                        >
-                            <IconComponent strokeWidth={1.5} className="nav-icon" />
-                            {expanded && <span className="nav-label">{item.label}</span>}
-                        </Link>
-                    );
-                })}
-            </div>
+            <nav className="header-navigation">
+                {NAV.map((item) => (
+                    <NavLink key={item.path} to={item.path} className={({ isActive, isPending }) => `header-link ${isActive ? 'active' : isPending ? 'pending' : ''}`}>
+                        {({ isPending }) => <>
+                            {isPending ? (
+                                <Loader strokeWidth={1.5} className="spinner" />
+                            ) : (
+                                <item.icon strokeWidth={1.5} />
+                            )}
+                            {item.label}
+                        </>}
+                    </NavLink>
+                ))}
+            </nav>
 
-            <div className="footer">
-                <div className="user-section">
-                    <div className="user-avatar">
-                        <Home strokeWidth={1.5} />
-                    </div>
-                    {expanded && (
-                        <div className="user-info">
-                            <span className="user-name">المدير</span>
-                            <span className="user-role">مدير النظام</span>
-                        </div>
-                    )}
-                </div>
-            </div>
-        </nav>
-        </>
-    )
+            <button className="header-link">
+                <User strokeWidth={1.5} />
+            </button>
+        </header>
+    );
 }
 
 export default function Frame() {
     return (
-        <>
-            <Sidebar />
+        <div className="page">
+            <div className="sidebar-holder"></div>
+            <Header />
             <main>
                 <Outlet />
             </main>
-        </>
-    )
+        </div>
+    );
 }

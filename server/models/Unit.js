@@ -8,7 +8,7 @@ const unitSchema = new Schema({
     },
     name: {
         type: String,
-        required: true,
+        required: false,
         trim: true,
         minLength: 3, maxLength: 60,
     },

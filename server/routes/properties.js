@@ -72,10 +72,36 @@ propertiesRouter.delete('/:propertyId', async (req, res) => {
 });
 
 propertiesRouter.get('/:propertyId/units', async (req, res) => {
-    const units = await Unit.aggregate([
+    const present = new Date();
+    present.setHours(0, 0, 0, 0);
+
+     const units = await Unit.aggregate([
         { $match: {
             property: { $eq: new Types.ObjectId(req.params.propertyId), },
         }},
+        { $lookup: {
+            from: 'contracts',
+            localField: '_id',
+            foreignField: 'unit',
+            pipeline: [
+                { $match: {
+                    end: { $gte: present, },
+                }},
+                { $project: {
+                    _id: 0,
+                    income: { $divide: ['$fee', '$interval'], },
+                }},
+            ],
+            as: 'contracts',
+        }},
+        { $set: {
+            'contract.count': { $size: '$contracts', },
+            'contract.income': { $sum: '$contracts.income', }, 
+        }},
+        { $set: { // (!) Obsessive Compulsive Disorder
+            contracts: '$contract',
+        }},
+        { $unset: 'contract', },
     ]);
 
     res.status(200).json({
