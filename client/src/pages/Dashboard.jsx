@@ -13,7 +13,6 @@ import {
 //- Assets & Styles
 import './Dashboard.css';
 import {
-  Loader, 
   Building2,
   Plus,
   ArrowUpLeft
@@ -78,25 +77,25 @@ export function Properties() {
           ) : (
             <div className="properties-grid">
               {propsQuery.data.map((property) => (
-                <div className="property-card">
-                  <div className="property-card-header">
-                    <Link to={`properties/${property._id}`} className="property-title">
+                <div className="asset-card">
+                  <div className="asset-header">
+                    <Link to={`/properties/${property._id}`} className="asset-title">
                       {property.name}
                       <ArrowUpLeft size={18} />
                     </Link>
 
-                    <span className="property-purpose">{PURP[property.purpose]}</span>
+                    <span className="asset-purpose">{PURP[property.purpose]}</span>
                   </div>
 
-                  <div className="property-stats">
+                  <div className="asset-stats">
                       <div className="stat-item">
                           <span className="stat-value">{property.units.count}</span>
                           <span className="stat-label">وحدات</span>
                       </div>
 
-                      <div className="stat-item main-stat" style={{ gridRow: "span 2", backgroundColor: "#dcefff" }}>
-                          <span className="stat-value">{FMT.money.format(property.units.contracts.income)}</span> {/* Add prefix unit */}
-                          <span className="stat-label">الدخل الشهري</span>
+                      <div className="stat-item" style={{ gridRow: "span 2", backgroundColor: "#dcefff" }}>
+                          <span className="stat-value main-stat">${FMT.money.format(property.units.contracts.income)}</span> {/* Add prefix unit */}
+                          <span className="stat-label">دخل الشهري</span>
                       </div>
                       
                       <div className="stat-item">
@@ -111,10 +110,8 @@ export function Properties() {
         </div>
       </section>
 
-      <dialog ref={addPropertyModalRef} className="add-property-modal">
-        <div className="modal-header">
-          <h3 className="modal-title">إضافة عقار جديد</h3>
-        </div>
+      <dialog ref={addPropertyModalRef} className="modal add-property-modal">
+        <h3 className="modal-title">إضافة عقار جديد</h3>
             
         <form className="modal-form" onSubmit={handleSubmit}>
           <div className="form-row">

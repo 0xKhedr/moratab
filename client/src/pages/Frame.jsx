@@ -20,11 +20,6 @@ const NAV = [
         label: 'المدفوعات',
         icon: ClockAlert,
     },
-    {
-        path: 'month',
-        label: 'الشهر الحالي',
-        icon: Calendar,
-    },
 ];
 
 

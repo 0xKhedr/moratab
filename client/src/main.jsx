@@ -3,12 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { Outlet, RouterProvider, createBrowserRouter } from 'react-router';
 
 //- Tanstack
-import { QueryClientProvider } from '@tanstack/react-query';
-
-//- Globals
-import {
-  queryClient,
-} from '@lib/index.js';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 //- Assets & Styles
 import './main.css';
@@ -24,6 +19,15 @@ import {
 } from '@pages/index.js';
 
 
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      refetchOnWindowFocus: false,
+      throwOnError: true,
+    },
+  }
+});
 
 const router = createBrowserRouter([
   {
