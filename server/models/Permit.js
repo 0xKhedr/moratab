@@ -30,10 +30,6 @@ const permitSchema = new Schema({
         required: true, default: 1,
         min: 0, max: 2, // (!) Default, View, Edit
     },
-    isInvite: {
-        type: Boolean,
-        required: true, default: true,
-    },
     isActive: {
         type: Boolean,
         required: true, default: false,

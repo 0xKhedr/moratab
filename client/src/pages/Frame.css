@@ -1,87 +1,81 @@
-html {
-    @media (max-width: 600px) {
-        font-size: 2.65vw;
-    }
-}
+.page {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 4rem 1fr;
+  grid-template-rows: 4rem 1fr;
+  direction: rtl;
+  font-family: 'Cairo';
 
-body {
-    width: 95%;
-    height: 100vh;
-    justify-self: center;
-    direction: rtl;
-    font-family: Cairo;
-    margin: 0;
-}
 
-#root {
-    display: contents;
-}
 
-nav {
-    width: 10rem;
-    height: 100vh;
+  .sidebar-holder {
+    position: sticky;
+    top: 0;
+    grid-row: span 2;
+    background: repeating-linear-gradient(
+      45deg,
+      #c7c7c7 10px,
+      #ffffff 20px
+    );
+  }
+
+
+
+  .main-header {
+    position: sticky;
+    top: 0;
     display: flex;
-    flex-direction: column;
-    background-color: #ffffff;
-    box-shadow: 0 1px 2px #00000080;
-    border-right: 1px solid #e5e7eb;
-    
-    .header {
-        display: flex;
-        padding: 0.5rem;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem 2rem;
+    user-select: none;
 
-        button {
-            width: 100%;
-            display: flex;
-            padding: 0.375rem;
-            background-color: #f9fafb;
-            transition: background-color 0.2s;
-
-            &:hover {
-                background-color: #f3f4f6;
-            }
-        }
+    .header-title {
+      font-family: 'Rakkas';
+      font-weight: 400;
     }
 
-    .sections {
-        display: flex;
-        flex-direction: column;
-        gap: 1rem;
-        flex: 1;
-        padding-inline: 0.75rem;
-
-        a {
-            display: flex;
-            gap: 0.25rem;
-            color: #000000;
-            font-size: 1.2rem;
-            text-decoration: none;
-
-            &:hover {
-                opacity: 0.5;
-                background-color: #e5e7eb;
-                transition: 0.2s ease-out;
-            }
-
-            img {
-                width: 2.25rem;
-            }
-        }
+    .header-navigation {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
     }
 
-    &.closed {
-        width: 3.75rem;
+    .header-link {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 500;
+      text-decoration: none;
+      color: var(--color-text-muted);
+      padding: 0.2rem 0.75rem;
+      transition: 0.2s ease;
 
-        .header {
-            
-        }
+      &:hover {
+        background-color: #eef1f6;
+        color: var(--color-text-strong);
+      }
 
-        .sections {
-            a {
-                span {
-                    display: none;
-                }
-            }
-        }
+      &.active {
+        background-color: var(--color-primary);
+        color: #ffffff;
+      }
     }
+
+    .header-user {
+      aspect-ratio: 1 / 1;
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+  }
+
+
+
+  main {
+    background: var(--color-bg);
+    padding: 2rem;
+    overflow-y: auto;
+  }
 }

@@ -1,0 +1,44 @@
+.dashboard-page {
+    #properties {
+        background-color: #ffffff;
+        border: 1px solid #e2e8f0;
+        padding: 2rem;
+
+        .add-property-btn {
+            display: flex;
+            align-items: center;
+            gap: var(--btn-gap);
+            background-color: #3b82f6;
+            font-weight: 600;
+            font-size: 0.875rem;
+            color: white;
+            padding: var(--btn-padding);
+            transition: 0.2s ease;
+
+            &:enabled {
+                &:hover {
+                    background-color: #2563eb;
+                }
+            }
+
+            &:disabled {
+                background-color: #e0e0e0;
+                cursor: not-allowed;
+            }
+        }
+
+
+
+        .properties-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+            gap: 2rem;
+        }
+    }
+}
+
+
+
+.add-property-modal {
+    width: 30rem;
+}

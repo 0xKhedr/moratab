@@ -1,33 +1,49 @@
 //- React Ecosystem
 import { createRoot } from 'react-dom/client';
-import { Outlet, RouterProvider, createBrowserRouter } from 'react-router';
+import { Outlet, RouterProvider, createBrowserRouter, Navigate } from 'react-router';
 
 //- Tanstack
-import { QueryClientProvider } from '@tanstack/react-query';
-
-//- Globals
-import {
-  queryClient,
-} from '@lib/index.js';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 //- Assets & Styles
 import './main.css';
 
 import {
-  Authentication,
   Contract,
-  Home,
+  Frame,
+  Dashboard,
+  Payments,
   Property,
   Unit,
 } from '@pages/index.js';
 
 
 
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      refetchOnWindowFocus: false,
+      throwOnError: true,
+    },
+  }
+});
+
 const router = createBrowserRouter([
   {
+    element: <Frame />,
     children: [
-      { index: true, element: <Home /> },
-      { path: 'authentication', element: <Authentication /> },
+      { 
+        path: '/',
+        element: <Navigate to="/dashboard" replace />,
+      },
+      { 
+        path: 'dashboard',
+        element: <Dashboard />,
+      },
+      {
+        path: 'payments',
+        element: <Payments />,
+      },
       {
         path: 'properties/:propertyId',
         element: <Outlet />,

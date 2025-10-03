@@ -1,51 +1,64 @@
 //- React Ecosystem
-import { useState } from 'react';
-import { Link, Outlet } from 'react-router';
+import { NavLink, Outlet, } from 'react-router';
 
 //- Assets & Styles
 import './Frame.css';
 import {
-    properties,
-    payments,
-} from '@assets/icons/sidebar/index.js';
+    Loader, Home, ClockAlert, Calendar,
+    User,
+} from 'lucide-react';
 
-export function Sidebar() {
-    const [expanded, setExpanded] = useState(false);
+//- Constants
+const NAV = [
+    {
+        path: 'dashboard',
+        label: 'الرئيسية',
+        icon: Home,
+    },
+    {
+        path: 'payments',
+        label: 'المدفوعات',
+        icon: ClockAlert,
+    },
+];
 
+
+
+function Header() {
     return (
-        <nav className={expanded ? "expanded" : "closed"}>
-            <div className="header">
-                <button onClick={() => { setExpanded((current) => !current); }}>
-                    {/* <img src={expanded ? i_panel_close : i_panel_open} /> */}
-                    <span>اغلاق</span>
-                </button>
-            </div>
+        <header className="main-header">
+            <h1 className="header-title">مُرَتّب</h1>
 
-            <div className="sections">
-                <Link>
-                    <img src={properties} />
-                    <span>العقارات</span>
-                </Link>
-                <Link>
-                    <img src={payments} />
-                    <span>المدفوعات</span>
-                </Link>
-                <Link>
-                    <span>الشهر الحالي</span>
-                </Link>
-                <Link>
-                    <span>الاحصائيات</span>
-                </Link>
-            </div>
-        </nav>
-    )
+            <nav className="header-navigation">
+                {NAV.map((item) => (
+                    <NavLink key={item.path} to={item.path} className={({ isActive, isPending }) => `header-link ${isActive ? 'active' : isPending ? 'pending' : ''}`}>
+                        {({ isPending }) => <>
+                            {isPending ? (
+                                <Loader strokeWidth={1.5} className="spinner" />
+                            ) : (
+                                <item.icon strokeWidth={1.5} />
+                            )}
+                            {item.label}
+                        </>}
+                    </NavLink>
+                ))}
+            </nav>
+
+            <button className="header-link">
+                <User strokeWidth={1.5} />
+            </button>
+        </header>
+    );
 }
 
 export default function Frame() {
     return (
-        <>
-            <Sidebar />
-            {/* <Outlet /> */}
-        </>
-    )
+        <div className="page">
+            <div className="sidebar-holder"></div>
+            <Header />
+            <main>
+                <Outlet />
+            </main>
+        </div>
+    );
 }

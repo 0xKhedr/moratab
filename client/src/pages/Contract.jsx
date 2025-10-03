@@ -1,467 +1,569 @@
-import './Contract.css';
-import { useState, useEffect, useCallback } from 'react';
-import { useParams } from 'react-router';
-import { server } from '@lib/index.js';
+//- React Ecosystem
+import { useState, useCallback } from 'react';
+import { useParams, useNavigate, Link } from 'react-router';
 
-// Helper function to format dates consistently
-const formatDate = (dateString) => {
-    if (!dateString) return '-';
-    try {
-        const date = new Date(dateString);
-        return date.toLocaleDateString('ar-EG', {
-            year: 'numeric',
-            month: 'numeric',
-            day: 'numeric'
-        });
-    } catch (error) {
-        console.error('Error formatting date:', error);
-        return dateString;
-    }
+//- Tanstack
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+
+//- Icons
+import { Home, Edit3, Trash2, Plus, Save, X, Building2, Calendar, DollarSign, Clock, User, FileText, CheckCircle2, AlertCircle } from 'lucide-react';
+
+//- Globals
+import {
+    server,
+} from '@lib/index.js';
+
+//- Assets & Styles
+import './Contract.css';
+
+//- Constants
+const format = {
+    money: new Intl.NumberFormat('en-US'),
+    date: new Intl.DateTimeFormat('ar-EG', { dateStyle: 'long' }),
 };
 
-
-const monthlyOrDailyOptions = ['Monthly', 'Daily'];
 const purposeOptions = ['سكني', 'تجاري', 'إداري'];
 
 export default function Contract() {
     const { contractId } = useParams();
-    // Initial state values
-    const initialContractForm = {
-        client: '',
-        unit: '',
-        start: '',
-        length: '',
-        monthlyOrDaily: 'Monthly',
-        interval: '',
-        fee: '',
-        purpose: 'سكني',
-        isActive: true
-    };
+    const navigate = useNavigate();
+    const queryClient = useQueryClient();
     
-    const initialPaymentForm = {
-        due: { date: '', amount: '' },
-        paid: { date: '', amount: '' }
-    };
-    
-    // State declarations
-    const [editMode, setEditMode] = useState(false);
-    const [contract, setContract] = useState(null);
-    const [editContract, setEditContract] = useState(initialContractForm);
-    const [payments, setPayments] = useState([]);
-    const [paymentEditId, setPaymentEditId] = useState(null);
-    const [paymentForm, setPaymentForm] = useState(initialPaymentForm);
-    const [addingPayment, setAddingPayment] = useState(false);
-    const [deletePaymentId, setDeletePaymentId] = useState(null);
+    const [isEditing, setIsEditing] = useState(false);
+    const [editForm, setEditForm] = useState({});
+    const [isAddPaymentModalOpen, setIsAddPaymentModalOpen] = useState(false);
+    const [paymentForm, setPaymentForm] = useState({
+        dueDate: '',
+        dueAmount: '',
+        paidDate: '',
+        paidAmount: ''
+    });
 
-    // Helper to refresh contract data
-    const refreshContract = useCallback(async () => {
-        try {
-            const res = await server.get(`/api/contracts/${contractId}`);
-            setContract(res.data);
-            setEditContract({
-                client: res.data.client || '',
-                unit: res.data.unit._id || '',
-                start: res.data.start || '',
-                length: res.data.length || '',
-                monthlyOrDaily: res.data.monthlyOrDaily || 'Monthly',
-                interval: res.data.interval || '',
-                fee: res.data.fee || '',
-                purpose: res.data.purpose || 'سكني',
-                isActive: res.data.isActive
+    // Fetch contract data
+    const contractQuery = useQuery({
+        queryKey: ['contract', contractId],
+        queryFn: async () => {
+            const { contract } = (await server.get(`contracts/${contractId}`)).data.data;
+            return contract;
+        }
+    });
+
+    // Fetch payments data
+    const paymentsQuery = useQuery({
+        queryKey: ['payments', contractId],
+        queryFn: async () => {
+            const { payments } = (await server.get(`contracts/${contractId}/payments`)).data.data;
+            return payments.sort((a, b) => new Date(a.due?.date) - new Date(b.due?.date));
+        },
+    });
+
+    // Delete contract mutation
+    const deleteContractMutation = useMutation({
+        mutationFn: async () => {
+            await server.delete(`contracts/${contractId}`);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries(['contracts']);
+            navigate('/dashboard');
+        }
+    });
+
+    // Update contract mutation
+    const updateContractMutation = useMutation({
+        mutationFn: async (updatedData) => {
+            await server.patch(`contracts/${contractId}`, updatedData);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries(['contract', contractId]);
+            setIsEditing(false);
+        }
+    });
+
+    // Add payment mutation
+    const addPaymentMutation = useMutation({
+        mutationFn: async (paymentData) => {
+            await server.post('payments', paymentData);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries(['payments', contractId]);
+            setIsAddPaymentModalOpen(false);
+            setPaymentForm({
+                dueDate: '',
+                dueAmount: '',
+                paidDate: '',
+                paidAmount: ''
             });
-            // Sort payments by due date (ascending order)
-            const sortedPayments = [...(res.data.payments || [])].sort((a, b) => {
-                return new Date(a.due?.date) - new Date(b.due?.date);
+        }
+    });
+
+    // Mark payment as paid mutation
+    const markPaidMutation = useMutation({
+        mutationFn: async ({ paymentId, paymentData }) => {
+            await server.patch(`payments/${paymentId}`, paymentData);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries(['payments', contractId]);
+        }
+    });
+
+    const handleEdit = useCallback(() => {
+        if (contractQuery.data) {
+            setEditForm({
+                client: contractQuery.data.client?.name || '',
+                start: contractQuery.data.start ? new Date(contractQuery.data.start).toISOString().split('T')[0] : '',
+                end: contractQuery.data.end ? new Date(contractQuery.data.end).toISOString().split('T')[0] : '',
+                fee: contractQuery.data.fee || '',
+                interval: contractQuery.data.interval || '',
+                purpose: contractQuery.data.purpose || 'سكني',
+                isActive: contractQuery.data.isActive || false
             });
-            setPayments(sortedPayments);
-        } catch (error) {
-            console.error('Error fetching contract data:', error);
+            setIsEditing(true);
         }
-    }, [contractId]);
-    
-    useEffect(() => {
-        refreshContract();
-    }, [refreshContract]);
+    }, [contractQuery.data]);
 
-    if (!contract) return <div>Loading...</div>;
-
-    // Handlers for contract info
-    const handleEditChange = (e) => {
-        const { name, value, type, checked } = e.target;
-        const finalValue = type === 'checkbox' ? checked : value;
-        
-        setEditContract(prev => ({
-            ...prev,
-            [name]: finalValue
-        }));
-    };
-    // Contract edit/save
-    const handleSave = async () => {
-        try {
-            await server.put(`/api/contracts/${contractId}`, editContract);
-            refreshContract();
-            setEditMode(false);
-        } catch (error) {
-            console.error('Error updating contract:', error);
-            // Could add user notification here
-        }
-    };
-    // Contract delete
-    const handleDeleteContract = async () => {
-        if (window.confirm('هل أنت متأكد من حذف العقد؟')) {
-            try {
-                await server.delete(`/api/contracts/${contractId}`);
-                window.location.href = '/properties';
-            } catch (error) {
-                console.error('Error deleting contract:', error);
-                // Could add user notification here
-            }
-        }
-    };
-    const handleCancel = () => {
-        // Reset form to original contract data
-        setEditContract({
-            client: contract.client || '',
-            unit: contract.unit?._id || '',
-            start: contract.start || '',
-            length: contract.length || '',
-            monthlyOrDaily: contract.monthlyOrDaily || 'Monthly',
-            interval: contract.interval || '',
-            fee: contract.fee || '',
-            purpose: contract.purpose || 'سكني',
-            isActive: contract.isActive
-        });
-        setEditMode(false);
-    };
-
-    // Handlers for payments CRUD
-    const handlePaymentEdit = (payment) => {
-        setPaymentEditId(payment._id);
-        
-        // Format dates for the form (YYYY-MM-DD format for input type="date")
-        const formatDateForInput = (dateString) => {
-            if (!dateString) return '';
-            const date = new Date(dateString);
-            return date.toISOString().split('T')[0];
+    const handleSave = useCallback((e) => {
+        e.preventDefault();
+        const updatedData = {
+            ...editForm,
+            start: new Date(editForm.start),
+            end: new Date(editForm.end),
+            fee: parseFloat(editForm.fee),
+            interval: parseInt(editForm.interval)
         };
-        
-        setPaymentForm({
-            due: { 
-                date: formatDateForInput(payment.due?.date),
-                amount: payment.due?.amount || ''
-            },
-            paid: payment.paid ? { 
-                date: formatDateForInput(payment.paid.date),
-                amount: payment.paid.amount || ''
-            } : { date: '', amount: '' },
-        });
-    };
-    
-    const handlePaymentFormChange = (e) => {
-        const { name, value } = e.target;
-        if (name.startsWith('due.')) {
-            const field = name.split('.')[1];
-            setPaymentForm(prev => ({
-                ...prev,
-                due: { ...prev.due, [field]: value }
-            }));
-        } else if (name.startsWith('paid.')) {
-            const field = name.split('.')[1];
-            setPaymentForm(prev => ({
-                ...prev,
-                paid: { ...prev.paid, [field]: value }
-            }));
-        }
-    };
-    
-    const handlePaymentSave = async () => {
-        try {
-            // Validate required fields
-            if (!paymentForm.due.date || !paymentForm.due.amount) {
-                alert('يرجى ملء تاريخ الاستحقاق والمبلغ المستحق');
-                return;
-            }
-            
-            // Format the payment data
-            const paymentData = {
-                due: {
-                    date: paymentForm.due.date,
-                    amount: Number(paymentForm.due.amount)
-                }
-            };
-            
-            // Add paid information if available
-            if (paymentForm.paid.date && paymentForm.paid.amount) {
-                paymentData.paid = {
-                    date: paymentForm.paid.date,
-                    amount: Number(paymentForm.paid.amount)
-                };
-            }
-            
-            await server.put(`/api/payments/${paymentEditId}`, paymentData);
-            setPaymentEditId(null);
-            setPaymentForm(initialPaymentForm);
-            refreshContract();
-        } catch (error) {
-            console.error('Error updating payment:', error);
-            alert('حدث خطأ أثناء تحديث الدفعة');
-        }
-    };
-    
-    const handlePaymentCancel = () => {
-        setPaymentEditId(null);
-        setPaymentForm(initialPaymentForm);
-    };
-    
-    const handlePaymentDelete = async (id) => {
-        try {
-            await server.delete(`/api/payments/${id}`);
-            setDeletePaymentId(null);
-            refreshContract();
-        } catch (error) {
-            console.error('Error deleting payment:', error);
-            // Could add user notification here
-        }
-    };
-    
-    const handleAddPayment = () => {
-        setAddingPayment(true);
-        setPaymentForm(initialPaymentForm);
-    };
-    
-    const handleAddPaymentSave = async () => {
-        try {
-            // Validate required fields
-            if (!paymentForm.due.date || !paymentForm.due.amount) {
-                alert('يرجى ملء تاريخ الاستحقاق والمبلغ المستحق');
-                return;
-            }
-            
-            // Format the payment data
-            const paymentData = {
-                due: {
-                    date: paymentForm.due.date,
-                    amount: Number(paymentForm.due.amount)
-                },
-                contract: contractId
-            };
-            
-            // Add paid information if available
-            if (paymentForm.paid.date && paymentForm.paid.amount) {
-                paymentData.paid = {
-                    date: paymentForm.paid.date,
-                    amount: Number(paymentForm.paid.amount)
-                };
-            }
-            
-            await server.post('/api/payments', paymentData);
-            setAddingPayment(false);
-            setPaymentForm(initialPaymentForm);
-            refreshContract();
-        } catch (error) {
-            console.error('Error adding payment:', error);
-            alert('حدث خطأ أثناء إضافة الدفعة');
-        }
-    };
-    
-    const handleAddPaymentCancel = () => {
-        setAddingPayment(false);
-        setPaymentForm(initialPaymentForm);
-    };
+        updateContractMutation.mutate(updatedData);
+    }, [editForm, updateContractMutation]);
 
-    const handleMarkAsPaid = async (payment) => {
-        try {
-            const paymentData = {
-                due: payment.due,
-                paid: {
-                    date: payment.due.date,
-                    amount: payment.due.amount
-                }
-            };
-            await server.put(`/api/payments/${payment._id}`, paymentData);
-            refreshContract();
-        } catch (error) {
-            console.error('Error marking payment as paid:', error);
-            alert('حدث خطأ أثناء تحديد الدفعة كمدفوعة');
+    const handleCancel = useCallback(() => {
+        setIsEditing(false);
+        setEditForm({});
+    }, []);
+
+    const handleDelete = useCallback(() => {
+        if (window.confirm('هل أنت متأكد من حذف هذا العقد؟')) {
+            deleteContractMutation.mutate();
         }
-    };
+    }, [deleteContractMutation]);
+
+    const handleFormChange = useCallback((e) => {
+        const { name, value, type, checked } = e.target;
+        setEditForm(prev => ({ 
+            ...prev, 
+            [name]: type === 'checkbox' ? checked : value 
+        }));
+    }, []);
+
+    const handlePaymentFormChange = useCallback((e) => {
+        const { name, value } = e.target;
+        setPaymentForm(prev => ({ ...prev, [name]: value }));
+    }, []);
+
+    const handleAddPayment = useCallback(() => {
+        setIsAddPaymentModalOpen(true);
+    }, []);
+
+    const handleClosePaymentModal = useCallback(() => {
+        setIsAddPaymentModalOpen(false);
+        setPaymentForm({
+            dueDate: '',
+            dueAmount: '',
+            paidDate: '',
+            paidAmount: ''
+        });
+    }, []);
+
+    const handlePaymentSave = useCallback((e) => {
+        e.preventDefault();
+        if (!paymentForm.dueDate || !paymentForm.dueAmount) {
+            return;
+        }
+        
+        const paymentData = {
+            contract: contractId,
+            due: {
+                date: new Date(paymentForm.dueDate),
+                amount: parseFloat(paymentForm.dueAmount)
+            }
+        };
+
+        if (paymentForm.paidDate && paymentForm.paidAmount) {
+            paymentData.paid = {
+                date: new Date(paymentForm.paidDate),
+                amount: parseFloat(paymentForm.paidAmount)
+            };
+        }
+
+        addPaymentMutation.mutate(paymentData);
+    }, [paymentForm, addPaymentMutation, contractId]);
+
+    const handleMarkAsPaid = useCallback((payment) => {
+        const paymentData = {
+            actual: {
+                date: new Date(),
+                amount: payment.due.amount
+            }
+        };
+        markPaidMutation.mutate({ paymentId: payment._id, paymentData });
+    }, [markPaidMutation]);
+
+    if (contractQuery.isLoading) {
+        return (
+            <div className="contract-page">
+                <div className="loading-state">
+                    <FileText className="loading-icon" size={48} strokeWidth={1} />
+                    <h3>جاري تحميل بيانات العقد...</h3>
+                </div>
+            </div>
+        );
+    }
+
+    if (contractQuery.error) {
+        return (
+            <div className="contract-page">
+                <div className="error-state">
+                    <FileText className="error-icon" size={48} strokeWidth={1} />
+                    <h3>خطأ في تحميل بيانات العقد</h3>
+                    <p>حدث خطأ أثناء تحميل بيانات العقد. يرجى المحاولة مرة أخرى.</p>
+                </div>
+            </div>
+        );
+    }
+
+    const contract = contractQuery.data;
+    const payments = paymentsQuery.data || [];
+
+    // Calculate payment summary
+    const totalDue = payments.reduce((sum, payment) => sum + (payment.due?.amount || 0), 0);
+    const totalPaid = payments.reduce((sum, payment) => sum + (payment.actual?.amount || 0), 0);
+    const remaining = totalDue - totalPaid;
 
     return (
         <div className="contract-page">
-            <section className="contract-details">
-                <div className="contract-edit-bar">
-                    {!editMode ? (
-                        <>
-                        <button className="edit-btn" onClick={() => setEditMode(true)}>
-                            تعديل
-                        </button>
-                        <button className="delete-btn" onClick={handleDeleteContract} style={{ marginRight: '1rem' }}>
-                            حذف العقد
-                        </button>
-                        </>
+            {/* Contract Header */}
+            <div className="contract-header">
+                <div className="contract-info">
+                    {isEditing ? (
+                        <form onSubmit={handleSave} className="contract-edit-form">
+                            <input
+                                type="text"
+                                name="client"
+                                value={editForm.client}
+                                onChange={handleFormChange}
+                                className="contract-title-input"
+                                placeholder="اسم العميل"
+                                required
+                            />
+                            <div className="contract-details-edit">
+                                <div className="detail-row">
+                                    <div className="detail-group">
+                                        <label className="detail-label">تاريخ البداية</label>
+                                        <input
+                                            type="date"
+                                            name="start"
+                                            value={editForm.start}
+                                            onChange={handleFormChange}
+                                            className="detail-input"
+                                            required
+                                        />
+                                    </div>
+                                    <div className="detail-group">
+                                        <label className="detail-label">تاريخ النهاية</label>
+                                        <input
+                                            type="date"
+                                            name="end"
+                                            value={editForm.end}
+                                            onChange={handleFormChange}
+                                            className="detail-input"
+                                            required
+                                        />
+                                    </div>
+                                </div>
+                                <div className="detail-row">
+                                    <div className="detail-group">
+                                        <label className="detail-label">قيمة الإيجار</label>
+                                        <input
+                                            type="number"
+                                            name="fee"
+                                            value={editForm.fee}
+                                            onChange={handleFormChange}
+                                            className="detail-input"
+                                            placeholder="أدخل قيمة الإيجار"
+                                            min="0"
+                                            step="0.01"
+                                            required
+                                        />
+                                    </div>
+                                    <div className="detail-group">
+                                        <label className="detail-label">فترة الدفع</label>
+                                        <input
+                                            type="number"
+                                            name="interval"
+                                            value={editForm.interval}
+                                            onChange={handleFormChange}
+                                            className="detail-input"
+                                            min="1"
+                                            required
+                                        />
+                                    </div>
+                                </div>
+                                <div className="detail-row">
+                                    <div className="detail-group">
+                                        <label className="detail-label">نوع العقد</label>
+                                        <select
+                                            name="purpose"
+                                            value={editForm.purpose}
+                                            onChange={handleFormChange}
+                                            className="detail-select"
+                                        >
+                                            {purposeOptions.map(option => (
+                                                <option key={option} value={option}>
+                                                    {option}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                    <div className="detail-group">
+                                        <label className="checkbox-label">
+                                            <input
+                                                type="checkbox"
+                                                name="isActive"
+                                                checked={editForm.isActive}
+                                                onChange={handleFormChange}
+                                            />
+                                            <span>العقد نشط</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="edit-actions">
+                                <button type="submit" className="action-btn success">
+                                    <Save size={16} strokeWidth={1.5} />
+                                    حفظ
+                                </button>
+                                <button type="button" className="action-btn secondary" onClick={handleCancel}>
+                                    <X size={16} strokeWidth={1.5} />
+                                    إلغاء
+                                </button>
+                            </div>
+                        </form>
                     ) : (
                         <>
-                            <button className="save-btn" onClick={handleSave}>حفظ</button>
-                            <button className="cancel-btn" onClick={handleCancel}>إلغاء</button>
+                            <h1 className="contract-title">
+                                عقد مع {contract.client || 'عميل غير محدد'}
+                            </h1>
+                            <div className="contract-details">
+                                <div className="contract-detail">
+                                    <Building2 size={16} strokeWidth={1.5} />
+                                    <span>وحدة رقم {contract.unit?.number || 'غير محدد'}</span>
+                                </div>
+                                <div className="contract-detail">
+                                    <Calendar size={16} strokeWidth={1.5} />
+                                    <span>من {format.date.format(new Date(contract.start))} إلى {format.date.format(new Date(contract.end))}</span>
+                                </div>
+                                <div className="contract-detail">
+                                    <DollarSign size={16} strokeWidth={1.5} />
+                                    <span>{format.money.format(contract.fee)} ج.م كل {contract.interval} {contract.isMonthly ? 'شهر' : 'يوم'}</span>
+                                </div>
+                                <div className="contract-detail">
+                                    <FileText size={16} strokeWidth={1.5} />
+                                    <span>{contract.purpose}</span>
+                                    {/* <span className={`status-badge ${contract.isActive ? 'active' : 'inactive'}`}>
+                                        {contract.isActive ? 'نشط' : 'منتهي'}
+                                    </span> */}
+                                </div>
+                            </div>
                         </>
                     )}
                 </div>
-                <h2 className="contract-title">{editMode ? (
-                    <input
-                        className="input-title"
-                        name="client"
-                        value={editContract.client}
-                        onChange={handleEditChange}
-                        required
-                    />
-                ) : `عقد مع ${contract.client}`}</h2>
-                <div className="contract-info-grid">
-                    <div><strong>العميل:</strong> {editMode ? (
-                        <input name="client" value={editContract.client} onChange={handleEditChange} required />
-                    ) : contract.client}</div>
-                    <div><strong>الوحدة:</strong> {editMode ? (
-                        <input name="unit" value={editContract.unit} onChange={handleEditChange} required />
-                    ) : contract.unit?.position?.number ? `Unit ${contract.unit.position.number}` : 'N/A'}</div>
-                    <div><strong>البداية:</strong> {editMode ? (
-                        <input name="start" value={editContract.start} onChange={handleEditChange} type="date" required />
-                    ) : formatDate(contract.start)}</div>
-                    <div><strong>المدة:</strong> {editMode ? (
-                        <input name="length" value={editContract.length} onChange={handleEditChange} type="number" required />
-                    ) : contract.length}</div>
-                    <div><strong>النوع:</strong> {editMode ? (
-                        <select name="monthlyOrDaily" value={editContract.monthlyOrDaily} onChange={handleEditChange} required>
-                            {monthlyOrDailyOptions.map((option) => <option key={option} value={option}>{option}</option>)}
-                        </select>
-                    ) : contract.monthlyOrDaily}</div>
-                    <div><strong>فترة الدفع:</strong> {editMode ? (
-                        <input name="interval" value={editContract.interval} onChange={handleEditChange} type="number" required />
-                    ) : contract.interval}</div>
-                    <div><strong>الرسوم:</strong> {editMode ? (
-                        <input name="fee" value={editContract.fee} onChange={handleEditChange} required />
-                    ) : `${contract.fee} ج.م.`}</div>
-                    <div><strong>الغرض:</strong> {editMode ? (
-                        <select name="purpose" value={editContract.purpose} onChange={handleEditChange}>
-                            {purposeOptions.map((option) => <option key={option} value={option}>{option}</option>)}
-                        </select>
-                    ) : contract.purpose}</div>
-                    <div><strong>الحالة:</strong> {editMode ? (
-                        <input type="checkbox" name="isActive" checked={editContract.isActive} onChange={handleEditChange} />
-                    ) : <span className={`status-badge ${contract.isActive ? 'active' : 'inactive'}`}>{contract.isActive ? 'نشط' : 'منتهي'}</span>}</div>
-                </div>
-            </section>
-            <section className="payments-section">
+                
+                {!isEditing && (
+                    <div className="contract-actions">
+                        <button className="action-btn primary" onClick={handleEdit}>
+                            <Edit3 size={16} strokeWidth={1.5} />
+                            تعديل
+                        </button>
+                        <button className="action-btn danger" onClick={handleDelete}>
+                            <Trash2 size={16} strokeWidth={1.5} />
+                            حذف
+                        </button>
+                    </div>
+                )}
+            </div>
+
+            {/* Payments Section */}
+            <div className="payments-section">
                 <div className="payments-header">
                     <h3>المدفوعات</h3>
-                    <button className="add-payment-btn" onClick={handleAddPayment}>+ إضافة دفعة</button>
+                    <button className="add-payment-btn" onClick={handleAddPayment}>
+                        + إضافة دفعة
+                    </button>
                 </div>
+
+                {/* Payment Summary */}
                 <div className="payments-summary">
                     <div className="summary-item">
                         <span className="summary-label">إجمالي المستحق:</span>
-                        <span className="summary-value">
-                            {payments.reduce((total, payment) => total + (payment.due?.amount || 0), 0)} ج.م.
-                        </span>
+                        <span className="summary-value">{format.money.format(totalDue)} ج.م</span>
                     </div>
                     <div className="summary-item">
                         <span className="summary-label">إجمالي المدفوع:</span>
-                        <span className="summary-value">
-                            {payments.reduce((total, payment) => total + (payment.paid?.amount || 0), 0)} ج.م.
-                        </span>
+                        <span className="summary-value">{format.money.format(totalPaid)} ج.م</span>
                     </div>
                     <div className="summary-item">
                         <span className="summary-label">المتبقي:</span>
-                        <span className="summary-value">
-                            {payments.reduce((total, payment) => total + (payment.due?.amount || 0), 0) - 
-                             payments.reduce((total, payment) => total + (payment.paid?.amount || 0), 0)} ج.م.
-                        </span>
+                        <span className="summary-value">{format.money.format(remaining)} ج.م</span>
                     </div>
                 </div>
-                <table className="payments-table">
-                    <thead>
-                        <tr>
-                            <th>تاريخ الاستحقاق</th>
-                            <th>المبلغ المستحق</th>
-                            <th>تاريخ الدفع</th>
-                            <th>المبلغ المدفوع والحالة</th>
-                            <th>إجراءات</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {payments.map(payment => (
-                            paymentEditId === payment._id ? (
-                                <tr key={payment._id} className="payment-edit-row">
-                                    <td><input name="due.date" value={paymentForm.due.date} onChange={handlePaymentFormChange} type="date" /></td>
-                                    <td><input name="due.amount" value={paymentForm.due.amount} onChange={handlePaymentFormChange} type="number" /></td>
-                                    <td><input name="paid.date" value={paymentForm.paid.date} onChange={handlePaymentFormChange} type="date" /></td>
+
+                {/* Payments Table */}
+                {payments.length > 0 ? (
+                    <table className="payments-table">
+                        <thead>
+                            <tr>
+                                <th>تاريخ الاستحقاق</th>
+                                <th>المبلغ المستحق</th>
+                                <th>تاريخ الدفع</th>
+                                <th>المبلغ المدفوع والحالة</th>
+                                <th>إجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {payments.map((payment) => (
+                                <tr key={payment._id} className={payment.actual ? 'paid' : 'unpaid'}>
+                                    <td>{format.date.format(new Date(payment.due.date))}</td>
+                                    <td>{format.money.format(payment.due.amount)} ج.م</td>
+                                    <td>{payment.actual ? format.date.format(new Date(payment.actual.date)) : '-'}</td>
                                     <td>
-                                        <input name="paid.amount" value={paymentForm.paid.amount} onChange={handlePaymentFormChange} type="number" />
-                                        <span className="payment-status-note">* سيتم تحديث الحالة تلقائيًا</span>
-                                    </td>
-                                    <td>
-                                        <button className="save-btn" onClick={handlePaymentSave}>حفظ</button>
-                                        <button className="cancel-btn" onClick={handlePaymentCancel}>إلغاء</button>
-                                    </td>
-                                </tr>
-                            ) : (
-                                <tr key={payment._id} className={payment.paid ? 'paid' : 'unpaid'}>
-                                    <td>{formatDate(payment.due?.date)}</td>
-                                    <td>{payment.due?.amount ? `${payment.due.amount} ج.م.` : '-'}</td>
-                                    <td>{formatDate(payment.paid?.date)}</td>
-                                    <td>
-                                        {payment.paid?.amount ? `${payment.paid.amount} ج.م.` : '-'}
-                                        {payment.paid ? 
-                                            <span className="payment-status paid-status">مدفوع</span> : 
+                                        {payment.actual ? `${format.money.format(payment.actual.amount)} ج.م` : '-'}
+                                        {payment.actual ? (
+                                            <span className="payment-status paid-status">مدفوع</span>
+                                        ) : (
                                             <span className="payment-status unpaid-status">غير مدفوع</span>
-                                        }
+                                        )}
                                     </td>
                                     <td>
-                                        <button className="edit-btn" onClick={() => handlePaymentEdit(payment)}>
-                                            تعديل
-                                        </button>
-                                        <button className="delete-btn" onClick={() => setDeletePaymentId(payment._id)}>
-                                            حذف
-                                        </button>
-                                        {!payment.paid && (
+                                        {!payment.actual && (
                                             <button
                                                 className="mark-paid-btn"
                                                 onClick={() => handleMarkAsPaid(payment)}
-                                                style={{ background: '#4CAF50', color: '#fff', border: 'none', borderRadius: '0.5rem', padding: '0.3rem 0.8rem', cursor: 'pointer', marginLeft: '0.5rem' }}
                                             >
                                                 تم الدفع
                                             </button>
                                         )}
-                                        {deletePaymentId === payment._id && (
-                                            <div className="delete-confirm">
-                                                <span>هل أنت متأكد من حذف الدفعة؟</span>
-                                                <button className="delete-btn" onClick={() => handlePaymentDelete(payment._id)}>
-                                                    نعم
-                                                </button>
-                                                <button className="cancel-btn" onClick={() => setDeletePaymentId(null)}>
-                                                    لا
-                                                </button>
-                                            </div>
-                                        )}
                                     </td>
                                 </tr>
-                            )
-                        ))}
-                        {addingPayment && (
-                            <tr className="payment-edit-row">
-                                <td><input name="due.date" value={paymentForm.due.date} onChange={handlePaymentFormChange} type="date" /></td>
-                                <td><input name="due.amount" value={paymentForm.due.amount} onChange={handlePaymentFormChange} type="number" /></td>
-                                <td><input name="paid.date" value={paymentForm.paid.date} onChange={handlePaymentFormChange} type="date" /></td>
-                                <td>
-                                    <input name="paid.amount" value={paymentForm.paid.amount} onChange={handlePaymentFormChange} type="number" />
-                                    <span className="payment-status-note">* إذا تم تعبئة تاريخ ومبلغ الدفع، سيتم تحديد الحالة كمدفوع</span>
-                                </td>
-                                <td>
-                                    <button className="save-btn" onClick={handleAddPaymentSave}>إضافة</button>
-                                    <button className="cancel-btn" onClick={handleAddPaymentCancel}>إلغاء</button>
-                                </td>
-                            </tr>
-                        )}
-                    </tbody>
-                </table>
-            </section>
+                            ))}
+                        </tbody>
+                    </table>
+                ) : (
+                    <div className="empty-state">
+                        <DollarSign className="empty-icon" size={48} strokeWidth={1} />
+                        <h3>لا توجد مدفوعات</h3>
+                        <p>لم يتم إضافة أي مدفوعات لهذا العقد حتى الآن. ابدأ بإضافة الدفعة الأولى.</p>
+                    </div>
+                )}
+            </div>
+
+            {/* Add Payment Modal */}
+            {isAddPaymentModalOpen && (
+                <div className="modal-overlay" onClick={handleClosePaymentModal}>
+                    <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+                        <div className="modal-header">
+                            <h3 className="modal-title">إضافة دفعة جديدة</h3>
+                            <button className="modal-close" onClick={handleClosePaymentModal}>
+                                <X size={20} strokeWidth={1.5} />
+                            </button>
+                        </div>
+                        
+                        <form className="modal-form" onSubmit={handlePaymentSave}>
+                            <div className="form-row">
+                                <div className="form-group">
+                                    <label htmlFor="due-date" className="form-label">
+                                        تاريخ الاستحقاق <span className="required">*</span>
+                                    </label>
+                                    <input
+                                        id="due-date"
+                                        type="date"
+                                        name="dueDate"
+                                        className="form-input"
+                                        value={paymentForm.dueDate}
+                                        onChange={handlePaymentFormChange}
+                                        required
+                                    />
+                                </div>
+
+                                <div className="form-group">
+                                    <label htmlFor="due-amount" className="form-label">
+                                        المبلغ المستحق <span className="required">*</span>
+                                    </label>
+                                    <input
+                                        id="due-amount"
+                                        type="number"
+                                        name="dueAmount"
+                                        className="form-input"
+                                        placeholder="أدخل المبلغ"
+                                        value={paymentForm.dueAmount}
+                                        onChange={handlePaymentFormChange}
+                                        min="0"
+                                        step="0.01"
+                                        required
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="form-separator">
+                                <span>في حالة تم الدفع بالفعل (اختياري)</span>
+                            </div>
+
+                            <div className="form-row">
+                                <div className="form-group">
+                                    <label htmlFor="paid-date" className="form-label">
+                                        تاريخ الدفع
+                                    </label>
+                                    <input
+                                        id="paid-date"
+                                        type="date"
+                                        name="paidDate"
+                                        className="form-input"
+                                        value={paymentForm.paidDate}
+                                        onChange={handlePaymentFormChange}
+                                    />
+                                </div>
+
+                                <div className="form-group">
+                                    <label htmlFor="paid-amount" className="form-label">
+                                        المبلغ المدفوع
+                                    </label>
+                                    <input
+                                        id="paid-amount"
+                                        type="number"
+                                        name="paidAmount"
+                                        className="form-input"
+                                        placeholder="أدخل المبلغ المدفوع"
+                                        value={paymentForm.paidAmount}
+                                        onChange={handlePaymentFormChange}
+                                        min="0"
+                                        step="0.01"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="modal-actions">
+                                <button type="button" className="btn-secondary" onClick={handleClosePaymentModal}>
+                                    إلغاء
+                                </button>
+                                <button 
+                                    type="submit" 
+                                    className="btn-primary" 
+                                    disabled={!paymentForm.dueDate || !paymentForm.dueAmount}
+                                >
+                                    <Plus size={16} strokeWidth={1.5} />
+                                    إضافة الدفعة
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

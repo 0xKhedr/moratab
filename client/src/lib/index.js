@@ -15,13 +15,3 @@ server.interceptors.request.use((config) => {
 
   return config;
 });
-
-
-export const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      refetchOnWindowFocus: false,
-      throwOnError: true,
-    },
-  }
-});
