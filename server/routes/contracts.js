@@ -37,21 +37,21 @@ contractsRouter.get('/:contractId', async (req, res) => {
             ],
             as: 'unit',
         }},
-        { $lookup: {
-            from: 'clients',
-            localField: 'client',
-            foreignField: '_id',
-            pipeline: [
-                { $limit: 1, },
-                { $project: {
-                    name: 1,
-                }},
-            ],
-            as: 'client',
-        }},
+        // { $lookup: {
+        //     from: 'clients',
+        //     localField: 'client',
+        //     foreignField: '_id',
+        //     pipeline: [
+        //         { $limit: 1, },
+        //         { $project: {
+        //             name: 1,
+        //         }},
+        //     ],
+        //     as: 'client',
+        // }},
         { $set: {
             unit: { $arrayElemAt: ['$unit', 0], },
-            client: { $arrayElemAt: ['$client', 0], },
+            // client: { $arrayElemAt: ['$client', 0], },
         }},
     ]))[0] ?? null;
 
@@ -101,8 +101,27 @@ contractsRouter.get('/:contractId/payments', async (req, res) => {
 
 contractsRouter.post('/:contractId/payments', async (req, res) => {
     const paymentsAttributes = req.body instanceof Array ? req.body : [req.body];
+    
+    // Convert date strings to Date objects and handle 'paid' alias
     for (const paymentAttributes of paymentsAttributes) {
         paymentAttributes.contract = req.params.contractId;
+        
+        if (paymentAttributes.due?.date) {
+            paymentAttributes.due.date = new Date(paymentAttributes.due.date);
+        }
+        
+        if (paymentAttributes.actual?.date) {
+            paymentAttributes.actual.date = new Date(paymentAttributes.actual.date);
+        }
+        
+        // Support 'paid' alias for 'actual'
+        if (paymentAttributes.paid) {
+            paymentAttributes.actual = paymentAttributes.paid;
+            if (paymentAttributes.actual.date) {
+                paymentAttributes.actual.date = new Date(paymentAttributes.actual.date);
+            }
+            delete paymentAttributes.paid;
+        }
     }
 
     const paymentsInsertions = await Payment.insertMany(paymentsAttributes, {

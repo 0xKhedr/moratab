@@ -1,84 +1,142 @@
-import React from 'react';
-import { CreditCard, Calendar, CheckCircle, Clock, AlertCircle } from 'lucide-react';
+//- React Ecosystem
+import { useState } from 'react';
+import { Link } from 'react-router';
+
+//- TanStack Query
+import { useQuery } from '@tanstack/react-query';
+
+//- Globals
+import { server } from '@lib/index.js';
+
+//- Assets & Styles
 import './Payments.css';
+import { 
+  CreditCard, 
+  Calendar, 
+  CheckCircle, 
+  Clock, 
+  AlertCircle,
+  Building2,
+  Home,
+  Filter,
+} from 'lucide-react';
 
-const upcomingPayments = [
-  {
-    id: 'pay-1',
-    contract: 'عقد سكني 301',
-    client: 'خالد يوسف',
-    dueDate: '2025-10-05',
-    amount: 7000,
-    status: 'due',
-  },
-  {
-    id: 'pay-2',
-    contract: 'محل تجاري 12',
-    client: 'مؤسسة الندى',
-    dueDate: '2025-10-01',
-    amount: 12000,
-    status: 'overdue',
-  },
-  {
-    id: 'pay-3',
-    contract: 'مكتب إداري 22',
-    client: 'بيزنس بلس',
-    dueDate: '2025-10-18',
-    amount: 9000,
-    status: 'scheduled',
-  },
-  {
-    id: 'pay-4',
-    contract: 'مكتب إداري 22',
-    client: 'بيزنس بلس',
-    dueDate: '2025-10-18',
-    amount: 9000,
-    status: 'scheduled',
-  },
-  {
-    id: 'pay-5',
-    contract: 'مكتب إداري 22',
-    client: 'بيزنس بلس',
-    dueDate: '2025-10-18',
-    amount: 9000,
-    status: 'scheduled',
-  },
-  {
-    id: 'pay-6',
-    contract: 'مكتب إداري 22',
-    client: 'بيزنس بلس',
-    dueDate: '2025-10-18',
-    amount: 9000,
-    status: 'scheduled',
-  },
-];
-
-const summary = {
-  totalDue: 28000,
-  overdue: 12000,
-  scheduled: 9000,
+//- Constants
+const FMT = {
+  money: new Intl.NumberFormat('en-US'),
+  date: new Intl.DateTimeFormat('ar-EG', { dateStyle: 'long' }),
 };
 
 const statusMap = {
-  due: {
-    label: 'مستحق قريبًا',
-    icon: Clock,
-  },
   overdue: {
     label: 'متأخر',
     icon: AlertCircle,
+    className: 'overdue',
   },
-  scheduled: {
-    label: 'مجدول',
+  due: {
+    label: 'مستحق',
+    icon: Clock,
+    className: 'due',
+  },
+  future: {
+    label: 'قادم',
     icon: Calendar,
+    className: 'future',
   },
 };
 
-function formatCurrency(amount) {
-  return new Intl.NumberFormat('ar-EG').format(amount);
-}
+const purposeOptions = [
+  { value: 'residential', label: 'سكني' },
+  { value: 'medical', label: 'طبي' },
+  { value: 'commercial', label: 'تجاري' },
+  { value: 'administrative', label: 'إداري' },
+  { value: 'agricultural', label: 'زراعي' },
+  { value: 'other', label: 'أخرى' },
+];
 
 export default function Payments() {
+  const [selectedSection, setSelectedSection] = useState('schedule'); // 'schedule' or 'thisMonth'
+  const [scheduleFilter, setScheduleFilter] = useState('all'); // 'all', 'overdue', 'due', 'future'
+  const [purposeFilter, setPurposeFilter] = useState('medical'); // for thisMonth section
+
+  // Fetch payments based on selected section
+  const { data: paymentsData, isLoading } = useQuery({
+    queryKey: ['payments', selectedSection, purposeFilter],
+    queryFn: async () => {
+      if (selectedSection === 'schedule') {
+        // Fetch scheduled payments (overdue, due, and future up to 3 days)
+        const response = await server.get('payments/schedule');
+        return response.data.data.payments;
+      } else {
+        // Fetch this month's payments filtered by purpose
+        const response = await server.get(`payments/this-month?purpose=${purposeFilter}`);
+        return response.data.data.payments;
+      }
+    },
+  });
+
+  const payments = paymentsData || [];
+
+  // Calculate payment status
+  const getPaymentStatus = (payment) => {
+    if (payment.actual) return 'paid';
+    
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const dueDate = new Date(payment.due.date);
+    dueDate.setHours(0, 0, 0, 0);
+    
+    const diffDays = Math.floor((dueDate - today) / (1000 * 60 * 60 * 24));
+    
+    if (diffDays < 0) return 'overdue';
+    if (diffDays <= 3) return 'due';
+    return 'future';
+  };
+
+  // Filter payments based on section and filters
+  const filteredPayments = payments.filter(payment => {
+    // For schedule section: only show unpaid payments
+    if (selectedSection === 'schedule') {
+      // Filter out paid payments
+      if (payment.actual) return false;
+      
+      // Apply schedule filter (overdue, due, future)
+      if (scheduleFilter !== 'all') {
+        const status = getPaymentStatus(payment);
+        if (status !== scheduleFilter) return false;
+      }
+    }
+    
+    return true;
+  });
+
+  // Calculate summary based on filtered payments
+  const summary = filteredPayments.reduce(
+    (acc, payment) => {
+      const amount = payment.due?.amount || 0;
+      const status = getPaymentStatus(payment);
+      
+      if (status === 'overdue') acc.overdue += amount;
+      if (status === 'due') acc.due += amount;
+      if (status === 'future') acc.future += amount;
+      acc.total += amount;
+      
+      return acc;
+    },
+    { total: 0, overdue: 0, due: 0, future: 0 }
+  );
+
+  if (isLoading) {
+    return (
+      <section className="payments-page">
+        <div className="loading-state">
+          <CreditCard size={48} strokeWidth={1} className="empty-icon" />
+          <p>جاري تحميل المدفوعات...</p>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="payments-page">
       <header className="page-header">
@@ -88,14 +146,69 @@ export default function Payments() {
         </div>
       </header>
 
+      {/* Section Selection */}
+      <div className="section-selector">
+        <button
+          className={`section-btn ${selectedSection === 'schedule' ? 'active' : ''}`}
+          onClick={() => setSelectedSection('schedule')}
+        >
+          <Calendar size={18} strokeWidth={1.5} />
+          الجدول الزمني
+        </button>
+        <button
+          className={`section-btn ${selectedSection === 'thisMonth' ? 'active' : ''}`}
+          onClick={() => setSelectedSection('thisMonth')}
+        >
+          <Clock size={18} strokeWidth={1.5} />
+          هذا الشهر
+        </button>
+      </div>
+
+      {/* Filters */}
+      <div className="filters-container">
+        {selectedSection === 'schedule' ? (
+          <div className="filter-group">
+            <Filter size={16} strokeWidth={1.5} />
+            <label>عرض:</label>
+            <select 
+              value={scheduleFilter} 
+              onChange={(e) => setScheduleFilter(e.target.value)}
+              className="filter-select"
+            >
+              <option value="all">الكل</option>
+              <option value="overdue">المتأخرة</option>
+              <option value="due">المستحقة</option>
+              <option value="future">القادمة</option>
+            </select>
+          </div>
+        ) : (
+          <div className="filter-group">
+            <Filter size={16} strokeWidth={1.5} />
+            <label>الغرض:</label>
+            <select 
+              value={purposeFilter} 
+              onChange={(e) => setPurposeFilter(e.target.value)}
+              className="filter-select"
+            >
+              {purposeOptions.map(option => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+      </div>
+
+      {/* Summary Cards */}
       <section className="summary-grid">
         <article className="summary-card">
           <div className="summary-icon neutral">
             <CreditCard strokeWidth={1.5} />
           </div>
           <div>
-            <h2>{formatCurrency(summary.totalDue)} ج.م</h2>
-            <p>إجمالي المستحقات الحالية</p>
+            <h2>{FMT.money.format(summary.total)} ج.م</h2>
+            <p>إجمالي المدفوعات</p>
           </div>
         </article>
         <article className="summary-card">
@@ -103,7 +216,7 @@ export default function Payments() {
             <AlertCircle strokeWidth={1.5} />
           </div>
           <div>
-            <h2>{formatCurrency(summary.overdue)} ج.م</h2>
+            <h2>{FMT.money.format(summary.overdue)} ج.م</h2>
             <p>المدفوعات المتأخرة</p>
           </div>
         </article>
@@ -112,15 +225,25 @@ export default function Payments() {
             <Clock strokeWidth={1.5} />
           </div>
           <div>
-            <h2>{formatCurrency(summary.scheduled)} ج.م</h2>
-            <p>مدفوعات مجدولة</p>
+            <h2>{FMT.money.format(summary.due)} ج.م</h2>
+            <p>المدفوعات المستحقة</p>
+          </div>
+        </article>
+        <article className="summary-card">
+          <div className="summary-icon success">
+            <Calendar strokeWidth={1.5} />
+          </div>
+          <div>
+            <h2>{FMT.money.format(summary.future)} ج.م</h2>
+            <p>المدفوعات القادمة</p>
           </div>
         </article>
       </section>
 
+      {/* Payments Table */}
       <section className="payments-table">
         <div className="table-header">
-          <span>العقد</span>
+          <span>العقار والوحدة</span>
           <span>المستأجر</span>
           <span>تاريخ الاستحقاق</span>
           <span>القيمة</span>
@@ -128,38 +251,46 @@ export default function Payments() {
           <span>إجراءات</span>
         </div>
         <div className="table-body">
-          {upcomingPayments.map((payment) => {
-            const meta = statusMap[payment.status];
-            const StatusIcon = meta.icon;
-            const dueDate = new Intl.DateTimeFormat('ar-EG', {
-              weekday: 'long',
-              day: 'numeric',
-              month: 'long',
-            }).format(new Date(payment.dueDate));
+          {filteredPayments.length === 0 ? (
+            <div className="empty-state">
+              <CreditCard className="empty-icon" size={48} strokeWidth={1} />
+              <h3>لا توجد مدفوعات</h3>
+              <p>لا توجد مدفوعات تطابق الفلاتر المحددة.</p>
+            </div>
+          ) : (
+            filteredPayments.map((payment) => {
+              const status = getPaymentStatus(payment);
+              const meta = statusMap[status];
+              const StatusIcon = meta.icon;
 
-            return (
-              <div key={payment.id} className={`table-row status-${payment.status}`}>
-                <span>{payment.contract}</span>
-                <span>{payment.client}</span>
-                <span>{dueDate}</span>
-                <span>{formatCurrency(payment.amount)} ج.م</span>
-                <span className="status-cell">
-                  <StatusIcon strokeWidth={1.5} />
-                  {meta.label}
-                </span>
-                <span className="actions">
-                  <button type="button" className="text-button">
-                    تفاصيل العقد
-                  </button>
-                  {payment.status !== 'scheduled' && (
+              return (
+                <div key={payment._id} className={`table-row status-${meta.className}`}>
+                  <span className="property-unit-cell">
+                    <Building2 size={14} strokeWidth={1.5} />
+                    {payment.contract?.unit?.property?.name || 'غير محدد'}
+                    <span className="unit-separator">•</span>
+                    <Home size={14} strokeWidth={1.5} />
+                    وحدة {payment.contract?.unit?.position?.number || payment.contract?.unit?.name || 'غير محدد'}
+                  </span>
+                  <span>{payment.contract?.client || 'غير محدد'}</span>
+                  <span>{FMT.date.format(new Date(payment.due.date))}</span>
+                  <span>{FMT.money.format(payment.due.amount)} ج.م</span>
+                  <span className="status-cell">
+                    <StatusIcon strokeWidth={1.5} />
+                    {meta.label}
+                  </span>
+                  <span className="actions">
+                    <Link to={`/contracts/${payment.contract?._id}`} className="text-button">
+                      تفاصيل العقد
+                    </Link>
                     <button type="button" className="primary-button">
                       تسجيل الدفع
                     </button>
-                  )}
-                </span>
-              </div>
-            );
-          })}
+                  </span>
+                </div>
+              );
+            })
+          )}
         </div>
       </section>
     </section>

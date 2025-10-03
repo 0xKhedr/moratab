@@ -90,6 +90,157 @@ paymentsRouter.get('/orders', async (req, res) => {
     });
 });
 
+// Get scheduled payments (overdue, due, and future up to 3 days)
+paymentsRouter.get('/schedule', async (req, res) => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    const threeDaysFromNow = new Date(today);
+    threeDaysFromNow.setDate(threeDaysFromNow.getDate() + 3);
+    threeDaysFromNow.setHours(23, 59, 59, 999);
+
+    const payments = await Payment.aggregate([
+        { $match: {
+            'due.date': { $lte: threeDaysFromNow },
+        }},
+        { $lookup: {
+            from: 'contracts',
+            localField: 'contract',
+            foreignField: '_id',
+            pipeline: [
+                { $lookup: {
+                    from: 'units',
+                    localField: 'unit',
+                    foreignField: '_id',
+                    pipeline: [
+                        { $lookup: {
+                            from: 'properties',
+                            localField: 'property',
+                            foreignField: '_id',
+                            pipeline: [
+                                { $limit: 1, },
+                                { $project: {
+                                    name: 1,
+                                }},
+                            ],
+                            as: 'property',
+                        }},
+                        { $limit: 1, },
+                        { $project: {
+                            name: 1,
+                            position: 1,
+                            property: { $arrayElemAt: ['$property', 0], },
+                        }},
+                    ],
+                    as: 'unit',
+                }},
+                { $limit: 1, },
+                { $project: {
+                    client: 1,
+                    unit: { $arrayElemAt: ['$unit', 0], },
+                }},
+            ],
+            as: 'contract',
+        }},
+        { $set: {
+            contract: { $arrayElemAt: ['$contract', 0], },
+        }},
+        { $sort: { 'due.date': 1 } },
+    ]);
+
+    res.status(200).json({
+        status: 'success',
+        message: `Fetched ${payments.length} scheduled payment(s)`,
+        data: { payments, },
+    });
+});
+
+// Get this month's payments
+paymentsRouter.get('/this-month', async (req, res) => {
+    const today = new Date();
+    const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+    startOfMonth.setHours(0, 0, 0, 0);
+    
+    const endOfMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+    endOfMonth.setHours(23, 59, 59, 999);
+
+    // Get purpose filter from query params
+    const purposeFilter = req.query.purpose;
+
+    const matchStage = {
+        'due.date': { 
+            $gte: startOfMonth,
+            $lte: endOfMonth,
+        },
+    };
+
+    const payments = await Payment.aggregate([
+        { $match: matchStage },
+        { $lookup: {
+            from: 'contracts',
+            localField: 'contract',
+            foreignField: '_id',
+            pipeline: [
+                { $lookup: {
+                    from: 'units',
+                    localField: 'unit',
+                    foreignField: '_id',
+                    pipeline: [
+                        { $lookup: {
+                            from: 'properties',
+                            localField: 'property',
+                            foreignField: '_id',
+                            pipeline: [
+                                { $limit: 1, },
+                                { $project: {
+                                    name: 1,
+                                    purpose: 1,
+                                }},
+                            ],
+                            as: 'property',
+                        }},
+                        { $limit: 1, },
+                        { $project: {
+                            name: 1,
+                            position: 1,
+                            purpose: 1,
+                            property: { $arrayElemAt: ['$property', 0], },
+                        }},
+                    ],
+                    as: 'unit',
+                }},
+                { $limit: 1, },
+                { $project: {
+                    client: 1,
+                    purpose: 1,
+                    unit: { $arrayElemAt: ['$unit', 0], },
+                }},
+            ],
+            as: 'contract',
+        }},
+        { $set: {
+            contract: { $arrayElemAt: ['$contract', 0], },
+        }},
+        // Filter by purpose if specified
+        ...(purposeFilter ? [
+            { $match: {
+                $or: [
+                    { 'contract.purpose': purposeFilter },
+                    { 'contract.unit.purpose': purposeFilter },
+                    { 'contract.unit.property.purpose': purposeFilter },
+                ],
+            }},
+        ] : []),
+        { $sort: { 'due.date': 1 } },
+    ]);
+
+    res.status(200).json({
+        status: 'success',
+        message: `Fetched ${payments.length} payment(s) for this month`,
+        data: { payments, },
+    });
+});
+
 paymentsRouter.get('/:paymentId', async (req, res) => {
     const payment = await Payment.aggregate([
         { $match: {
@@ -103,11 +254,61 @@ paymentsRouter.get('/:paymentId', async (req, res) => {
     });
 });
 
+paymentsRouter.post('/', async (req, res) => {
+    // Convert date strings to Date objects if present
+    const paymentData = { ...req.body };
+    
+    if (paymentData.due?.date) {
+        paymentData.due.date = new Date(paymentData.due.date);
+    }
+    
+    if (paymentData.actual?.date) {
+        paymentData.actual.date = new Date(paymentData.actual.date);
+    }
+    
+    // Support 'paid' alias for 'actual'
+    if (paymentData.paid) {
+        paymentData.actual = paymentData.paid;
+        if (paymentData.actual.date) {
+            paymentData.actual.date = new Date(paymentData.actual.date);
+        }
+        delete paymentData.paid;
+    }
+    
+    const payment = await Payment.create(paymentData);
+
+    res.status(201).json({
+        status: 'success',
+        message: 'Payment created successfully',
+        data: { payment },
+    });
+});
+
 paymentsRouter.patch('/:paymentId', async (req, res) => {
+    // Convert date strings to Date objects if present
+    const updateData = { ...req.body };
+    
+    if (updateData.due?.date) {
+        updateData.due.date = new Date(updateData.due.date);
+    }
+    
+    if (updateData.actual?.date) {
+        updateData.actual.date = new Date(updateData.actual.date);
+    }
+    
+    // Support 'paid' alias for 'actual'
+    if (updateData.paid) {
+        updateData.actual = updateData.paid;
+        if (updateData.actual.date) {
+            updateData.actual.date = new Date(updateData.actual.date);
+        }
+        delete updateData.paid;
+    }
+    
     const paymentUpdate = await Payment.updateOne({
         _id: req.params.paymentId,
     }, {
-        $set: req.body,
+        $set: updateData,
     });
 
     res.status(200).json({

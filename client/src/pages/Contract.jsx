@@ -60,18 +60,18 @@ export default function Contract() {
     // Delete contract mutation
     const deleteContractMutation = useMutation({
         mutationFn: async () => {
-            await server.delete(`/api/contracts/${contractId}`);
+            await server.delete(`contracts/${contractId}`);
         },
         onSuccess: () => {
             queryClient.invalidateQueries(['contracts']);
-            navigate('/properties');
+            navigate('/dashboard');
         }
     });
 
     // Update contract mutation
     const updateContractMutation = useMutation({
         mutationFn: async (updatedData) => {
-            await server.patch(`/api/contracts/${contractId}`, updatedData);
+            await server.patch(`contracts/${contractId}`, updatedData);
         },
         onSuccess: () => {
             queryClient.invalidateQueries(['contract', contractId]);
@@ -82,7 +82,7 @@ export default function Contract() {
     // Add payment mutation
     const addPaymentMutation = useMutation({
         mutationFn: async (paymentData) => {
-            await server.post('/api/payments', paymentData);
+            await server.post('payments', paymentData);
         },
         onSuccess: () => {
             queryClient.invalidateQueries(['payments', contractId]);
@@ -99,7 +99,7 @@ export default function Contract() {
     // Mark payment as paid mutation
     const markPaidMutation = useMutation({
         mutationFn: async ({ paymentId, paymentData }) => {
-            await server.patch(`/api/payments/${paymentId}`, paymentData);
+            await server.patch(`payments/${paymentId}`, paymentData);
         },
         onSuccess: () => {
             queryClient.invalidateQueries(['payments', contractId]);
@@ -197,7 +197,7 @@ export default function Contract() {
 
     const handleMarkAsPaid = useCallback((payment) => {
         const paymentData = {
-            paid: {
+            actual: {
                 date: new Date(),
                 amount: payment.due.amount
             }
@@ -233,7 +233,7 @@ export default function Contract() {
 
     // Calculate payment summary
     const totalDue = payments.reduce((sum, payment) => sum + (payment.due?.amount || 0), 0);
-    const totalPaid = payments.reduce((sum, payment) => sum + (payment.paid?.amount || 0), 0);
+    const totalPaid = payments.reduce((sum, payment) => sum + (payment.actual?.amount || 0), 0);
     const remaining = totalDue - totalPaid;
 
     return (
@@ -348,7 +348,7 @@ export default function Contract() {
                     ) : (
                         <>
                             <h1 className="contract-title">
-                                عقد مع {contract.client?.name || 'عميل غير محدد'}
+                                عقد مع {contract.client || 'عميل غير محدد'}
                             </h1>
                             <div className="contract-details">
                                 <div className="contract-detail">
@@ -366,9 +366,9 @@ export default function Contract() {
                                 <div className="contract-detail">
                                     <FileText size={16} strokeWidth={1.5} />
                                     <span>{contract.purpose}</span>
-                                    <span className={`status-badge ${contract.isActive ? 'active' : 'inactive'}`}>
+                                    {/* <span className={`status-badge ${contract.isActive ? 'active' : 'inactive'}`}>
                                         {contract.isActive ? 'نشط' : 'منتهي'}
-                                    </span>
+                                    </span> */}
                                 </div>
                             </div>
                         </>
@@ -392,89 +392,75 @@ export default function Contract() {
             {/* Payments Section */}
             <div className="payments-section">
                 <div className="payments-header">
-                    <h2 className="section-title">المدفوعات</h2>
-                    <button className="action-btn primary" onClick={handleAddPayment}>
-                        <Plus size={16} strokeWidth={1.5} />
-                        إضافة دفعة
+                    <h3>المدفوعات</h3>
+                    <button className="add-payment-btn" onClick={handleAddPayment}>
+                        + إضافة دفعة
                     </button>
                 </div>
 
                 {/* Payment Summary */}
-                <div className="payment-summary">
-                    <div className="summary-card">
-                        <div className="summary-icon due">
-                            <Clock size={20} strokeWidth={1.5} />
-                        </div>
-                        <div className="summary-info">
-                            <span className="summary-label">إجمالي المستحق</span>
-                            <span className="summary-value">{format.money.format(totalDue)} ج.م</span>
-                        </div>
+                <div className="payments-summary">
+                    <div className="summary-item">
+                        <span className="summary-label">إجمالي المستحق:</span>
+                        <span className="summary-value">{format.money.format(totalDue)} ج.م</span>
                     </div>
-                    <div className="summary-card">
-                        <div className="summary-icon paid">
-                            <CheckCircle2 size={20} strokeWidth={1.5} />
-                        </div>
-                        <div className="summary-info">
-                            <span className="summary-label">إجمالي المدفوع</span>
-                            <span className="summary-value">{format.money.format(totalPaid)} ج.م</span>
-                        </div>
+                    <div className="summary-item">
+                        <span className="summary-label">إجمالي المدفوع:</span>
+                        <span className="summary-value">{format.money.format(totalPaid)} ج.م</span>
                     </div>
-                    <div className="summary-card">
-                        <div className="summary-icon remaining">
-                            <AlertCircle size={20} strokeWidth={1.5} />
-                        </div>
-                        <div className="summary-info">
-                            <span className="summary-label">المتبقي</span>
-                            <span className="summary-value">{format.money.format(remaining)} ج.م</span>
-                        </div>
+                    <div className="summary-item">
+                        <span className="summary-label">المتبقي:</span>
+                        <span className="summary-value">{format.money.format(remaining)} ج.م</span>
                     </div>
                 </div>
 
-                {/* Payments List */}
-                <div className="payments-list">
-                    {payments.map((payment) => (
-                        <div key={payment._id} className={`payment-card ${payment.paid ? 'paid' : 'unpaid'}`}>
-                            <div className="payment-header">
-                                <div className="payment-due">
-                                    <Calendar size={16} strokeWidth={1.5} />
-                                    <span>مستحق في: {format.date.format(new Date(payment.due.date))}</span>
-                                </div>
-                                <div className="payment-amount">
-                                    <DollarSign size={16} strokeWidth={1.5} />
-                                    <span>{format.money.format(payment.due.amount)} ج.م</span>
-                                </div>
-                            </div>
-                            
-                            <div className="payment-status">
-                                {payment.paid ? (
-                                    <div className="status-paid">
-                                        <CheckCircle2 size={16} strokeWidth={1.5} />
-                                        <span>تم الدفع في {format.date.format(new Date(payment.paid.date))} - {format.money.format(payment.paid.amount)} ج.م</span>
-                                    </div>
-                                ) : (
-                                    <div className="status-unpaid">
-                                        <AlertCircle size={16} strokeWidth={1.5} />
-                                        <span>لم يتم الدفع</span>
-                                        <button 
-                                            className="mark-paid-btn"
-                                            onClick={() => handleMarkAsPaid(payment)}
-                                        >
-                                            تسجيل كمدفوع
-                                        </button>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                    ))}
-                    
-                    {payments.length === 0 && (
-                        <div className="empty-state">
-                            <DollarSign className="empty-icon" size={48} strokeWidth={1} />
-                            <h3>لا توجد مدفوعات</h3>
-                            <p>لم يتم إضافة أي مدفوعات لهذا العقد حتى الآن. ابدأ بإضافة الدفعة الأولى.</p>
-                        </div>
-                    )}
-                </div>
+                {/* Payments Table */}
+                {payments.length > 0 ? (
+                    <table className="payments-table">
+                        <thead>
+                            <tr>
+                                <th>تاريخ الاستحقاق</th>
+                                <th>المبلغ المستحق</th>
+                                <th>تاريخ الدفع</th>
+                                <th>المبلغ المدفوع والحالة</th>
+                                <th>إجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {payments.map((payment) => (
+                                <tr key={payment._id} className={payment.actual ? 'paid' : 'unpaid'}>
+                                    <td>{format.date.format(new Date(payment.due.date))}</td>
+                                    <td>{format.money.format(payment.due.amount)} ج.م</td>
+                                    <td>{payment.actual ? format.date.format(new Date(payment.actual.date)) : '-'}</td>
+                                    <td>
+                                        {payment.actual ? `${format.money.format(payment.actual.amount)} ج.م` : '-'}
+                                        {payment.actual ? (
+                                            <span className="payment-status paid-status">مدفوع</span>
+                                        ) : (
+                                            <span className="payment-status unpaid-status">غير مدفوع</span>
+                                        )}
+                                    </td>
+                                    <td>
+                                        {!payment.actual && (
+                                            <button
+                                                className="mark-paid-btn"
+                                                onClick={() => handleMarkAsPaid(payment)}
+                                            >
+                                                تم الدفع
+                                            </button>
+                                        )}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                ) : (
+                    <div className="empty-state">
+                        <DollarSign className="empty-icon" size={48} strokeWidth={1} />
+                        <h3>لا توجد مدفوعات</h3>
+                        <p>لم يتم إضافة أي مدفوعات لهذا العقد حتى الآن. ابدأ بإضافة الدفعة الأولى.</p>
+                    </div>
+                )}
             </div>
 
             {/* Add Payment Modal */}

@@ -78,20 +78,20 @@ unitsRouter.get('/:unitId/contracts', async (req, res) => {
         { $match: {
             unit: { $eq: new Types.ObjectId(req.params.unitId), },
         }},
-        { $lookup: {
-            from: 'clients',
-            localField: 'client',
-            foreignField: '_id',
-            pipeline: [
-                { $project: {
-                    name: 1,
-                }},
-            ],
-            as: 'client',
-        }},
-        { $set: {
-            client: { $arrayElemAt: ['$client', 0], },
-        }},
+        // { $lookup: {
+        //     from: 'clients',
+        //     localField: 'client',
+        //     foreignField: '_id',
+        //     pipeline: [
+        //         { $project: {
+        //             name: 1,
+        //         }},
+        //     ],
+        //     as: 'client',
+        // }},
+        // { $set: {
+        //     client: { $arrayElemAt: ['$client', 0], },
+        // }},
     ]);
     
     res.status(200).json({

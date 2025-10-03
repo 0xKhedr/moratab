@@ -1,12 +1,9 @@
 //- React Ecosystem
-import { useState, useCallback } from 'react';
-import { useParams, Link, useNavigate } from 'react-router';
+import { useState, useRef } from 'react';
+import { useParams, useNavigate, Link } from 'react-router';
 
-//- Tanstack
+//- TanStack Query
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-
-//- Icons
-import { Home, Edit3, Trash2, Plus, Save, X, Building2, Calendar, DollarSign, Clock, User } from 'lucide-react';
 
 //- Globals
 import {
@@ -15,48 +12,85 @@ import {
 
 //- Assets & Styles
 import './Unit.css';
+import { 
+    Home,
+    FileText,
+    Plus,
+    Edit2,
+    Trash2,
+    Calendar,
+    DollarSign,
+    User,
+    Clock,
+    CheckCircle2,
+    XCircle,
+    ArrowUpLeft,
+} from 'lucide-react';
 
 //- Constants
-const format = {
-    money: new Intl.NumberFormat('en-US'),
-    date: new Intl.DateTimeFormat('ar-EG', { dateStyle: 'long' }),
+const FMT = {
+  money: new Intl.NumberFormat('en-US'),
+  date: new Intl.DateTimeFormat('ar-EG'),
+}
+
+const PURP = {
+  'residential': 'سكني',
+  'medical': 'طبي',
+  'commercial': 'تجاري',
+  'administrative': 'إداري',
+  'agricultural': 'زراعي',
+  'other': 'أخرى',
 };
+
+const purposeOptions = [
+    { value: 'residential', label: 'سكني' },
+    { value: 'commercial', label: 'تجاري' },
+    { value: 'administrative', label: 'إداري' },
+    { value: 'medical', label: 'طبي' },
+    { value: 'agricultural', label: 'زراعي' },
+    { value: 'other', label: 'أخرى' },
+];
 
 export default function Unit() {
     const { unitId } = useParams();
     const navigate = useNavigate();
     const queryClient = useQueryClient();
+    const addContractModalRef = useRef();
+    const editContractModalRef = useRef();
     
-    const [isEditing, setIsEditing] = useState(false);
-    const [editForm, setEditForm] = useState({});
-    const [isAddContractModalOpen, setIsAddContractModalOpen] = useState(false);
-    const [contractForm, setContractForm] = useState({
-        clientName: '',
-        start: '',
-        end: '',
-        fee: '',
-        interval: '1',
-        isMonthly: true
-    });
+    // Initial state values
+    const initialContractForm = { 
+        client: '', 
+        start: '', 
+        end: '', 
+        interval: '', 
+        isMonthly: true, 
+        fee: '', 
+        purpose: 'residential', 
+        isActive: true 
+    };
+    
+    // State declarations
+    const [contractForm, setContractForm] = useState(initialContractForm);
+    const [editingContractId, setEditingContractId] = useState(null);
 
     // Fetch unit data
-    const unitQuery = useQuery({
+    const { data: unitData, isLoading: isLoadingUnit } = useQuery({
         queryKey: ['unit', unitId],
         queryFn: async () => {
-            const { unit } = (await server.get(`units/${unitId}`)).data.data;
-            return unit;
-        }
+            const response = await server.get(`units/${unitId}`);
+            return response.data.data.unit;
+        },
     });
 
     // Fetch contracts data
-    const contractsQuery = useQuery({
+    const { data: contractsData, isLoading: isLoadingContracts } = useQuery({
         queryKey: ['contracts', unitId],
         queryFn: async () => {
-            const { contracts } = (await server.get(`units/${unitId}/contracts`, {
-                params: { unit: unitId },
-            })).data.data;
-            return contracts;
+            const response = await server.get(`units/${unitId}/contracts`);
+            return response.data.data;
         },
+        enabled: !!unitId,
     });
 
     // Delete unit mutation
@@ -65,387 +99,556 @@ export default function Unit() {
             await server.delete(`units/${unitId}`);
         },
         onSuccess: () => {
-            queryClient.invalidateQueries(['units']);
-            navigate('/properties'); // Navigate back to properties
-        }
-    });
-
-    // Update unit mutation
-    const updateUnitMutation = useMutation({
-        mutationFn: async (updatedData) => {
-            await server.patch(`units/${unitId}`, updatedData);
+            navigate(`/properties/${unitData?.property?._id || unitData?.property}`);
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries(['unit', unitId]);
-            setIsEditing(false);
-        }
+        onError: (error) => {
+            console.error('Error deleting unit:', error);
+        },
     });
 
     // Add contract mutation
     const addContractMutation = useMutation({
         mutationFn: async (contractData) => {
-            await server.post(`units/${unitId}/contracts`, { ...contractData, unit: unitId });
+            await server.post(`units/${unitId}/contracts`, {
+                ...contractData,
+                unit: unitId,
+            });
         },
         onSuccess: () => {
-            queryClient.invalidateQueries(['contracts', unitId]);
-            setIsAddContractModalOpen(false);
-            setContractForm({
-                clientName: '',
-                start: '',
-                end: '',
-                fee: '',
-                interval: '1',
-                isMonthly: true
-            });
-        }
+            queryClient.invalidateQueries({ queryKey: ['unit', unitId] });
+            queryClient.invalidateQueries({ queryKey: ['contracts', unitId] });
+            addContractModalRef.current?.close();
+            setContractForm(initialContractForm);
+        },
+        onError: (error) => {
+            console.error('Error adding contract:', error);
+        },
     });
 
-    const handleEdit = useCallback(() => {
-        if (unitQuery.data) {
-            setEditForm({
-                number: unitQuery.data.number || '',
-                purpose: unitQuery.data.purpose || ''
-            });
-            setIsEditing(true);
-        }
-    }, [unitQuery.data]);
+    // Update contract mutation
+    const updateContractMutation = useMutation({
+        mutationFn: async ({ contractId, contractData }) => {
+            await server.put(`contracts/${contractId}`, contractData);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['unit', unitId] });
+            queryClient.invalidateQueries({ queryKey: ['contracts', unitId] });
+            editContractModalRef.current?.close();
+            setContractForm(initialContractForm);
+            setEditingContractId(null);
+        },
+        onError: (error) => {
+            console.error('Error updating contract:', error);
+        },
+    });
 
-    const handleSave = useCallback((e) => {
-        e.preventDefault();
-        updateUnitMutation.mutate(editForm);
-    }, [editForm, updateUnitMutation]);
+    // Delete contract mutation
+    const deleteContractMutation = useMutation({
+        mutationFn: async (contractId) => {
+            await server.delete(`contracts/${contractId}`);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['unit', unitId] });
+            queryClient.invalidateQueries({ queryKey: ['contracts', unitId] });
+        },
+        onError: (error) => {
+            console.error('Error deleting contract:', error);
+        },
+    });
 
-    const handleCancel = useCallback(() => {
-        setIsEditing(false);
-        setEditForm({});
-    }, []);
+    // Use contracts from contracts data or unit data as fallback
+    const contracts = contractsData?.contracts || unitData?.contracts || [];
+    const unit = unitData;
 
-    const handleDelete = useCallback(() => {
-        if (window.confirm('هل أنت متأكد من حذف هذه الوحدة؟')) {
+    // Get active and inactive contracts based on end date
+    const today = new Date();
+    today.setHours(0, 0, 0, 0); // Reset time to midnight for accurate comparison
+    
+    const activeContracts = contracts.filter(c => new Date(c.end) >= today);
+    const inactiveContracts = contracts.filter(c => new Date(c.end) < today);
+
+    // Handlers
+    const handleDeleteUnit = () => {
+        if (window.confirm('هل أنت متأكد من حذف الوحدة؟')) {
             deleteUnitMutation.mutate();
         }
-    }, [deleteUnitMutation]);
+    };
 
-    const handleFormChange = useCallback((e) => {
-        const { name, value } = e.target;
-        setEditForm(prev => ({ ...prev, [name]: value }));
-    }, []);
-
-    const handleContractFormChange = useCallback((e) => {
-        const { name, value, type, checked } = e.target;
-        setContractForm(prev => ({ 
-            ...prev, 
-            [name]: type === 'checkbox' ? checked : value 
-        }));
-    }, []);
-
-    const handleAddContract = useCallback(() => {
-        setIsAddContractModalOpen(true);
-    }, []);
-
-    const handleCloseContractModal = useCallback(() => {
-        setIsAddContractModalOpen(false);
-        setContractForm({
-            clientName: '',
-            start: '',
-            end: '',
-            fee: '',
-            interval: '1',
-            isMonthly: true
-        });
-    }, []);
-
-    const handleContractSave = useCallback((e) => {
+    const handleAddContract = (e) => {
         e.preventDefault();
-        if (!contractForm.clientName.trim() || !contractForm.start || !contractForm.end || !contractForm.fee) {
-            return;
-        }
+        if (!contractForm.client.trim()) return;
         
         addContractMutation.mutate({
-            client: contractForm.clientName,
-            unit: unitId,
-            start: new Date(contractForm.start.trim()),
-            end: new Date(contractForm.end),
-            fee: parseFloat(contractForm.fee),
-            interval: parseInt(contractForm.interval),
-            isMonthly: contractForm.isMonthly,
-            purpose: "residential",
+            ...contractForm,
+            interval: Number(contractForm.interval),
+            fee: Number(contractForm.fee),
         });
-    }, [contractForm, addContractMutation, unitId]);
+    };
 
-    if (unitQuery.isLoading) {
-        return (
-            <div className="unit-page">
-                <div className="loading-state">
-                    <Building2 className="loading-icon" size={48} strokeWidth={1} />
-                    <h3>جاري تحميل بيانات الوحدة...</h3>
-                </div>
+    const handleEditContract = (contract) => {
+        setEditingContractId(contract._id);
+        setContractForm({
+            client: contract.client || '',
+            start: contract.start ? new Date(contract.start).toISOString().split('T')[0] : '',
+            end: contract.end ? new Date(contract.end).toISOString().split('T')[0] : '',
+            interval: contract.interval || '',
+            isMonthly: contract.isMonthly !== undefined ? contract.isMonthly : true,
+            fee: contract.fee || '',
+            purpose: contract.purpose || 'residential',
+            isActive: contract.isActive !== undefined ? contract.isActive : true,
+        });
+        editContractModalRef.current?.showModal();
+    };
+
+    const handleUpdateContract = (e) => {
+        e.preventDefault();
+        if (!editingContractId) return;
+        
+        updateContractMutation.mutate({
+            contractId: editingContractId,
+            contractData: {
+                ...contractForm,
+                interval: Number(contractForm.interval),
+                fee: Number(contractForm.fee),
+            },
+        });
+    };
+
+    const handleDeleteContract = (contractId) => {
+        if (window.confirm('هل أنت متأكد من حذف العقد؟')) {
+            deleteContractMutation.mutate(contractId);
+        }
+    };
+
+    const handleFormChange = (e) => {
+        const { name, value, type, checked } = e.target;
+        setContractForm(prev => ({
+            ...prev,
+            [name]: type === 'checkbox' ? checked : value,
+        }));
+    };
+
+    if (isLoadingUnit || isLoadingContracts) return (
+        <div className="unit-page">
+            <div className="loading-state">
+                <Home size={48} strokeWidth={1} className="empty-icon" />
+                <p>جاري تحميل بيانات الوحدة...</p>
             </div>
-        );
-    }
+        </div>
+    );
 
-    if (unitQuery.error) {
-        return (
-            <div className="unit-page">
-                <div className="error-state">
-                    <Building2 className="error-icon" size={48} strokeWidth={1} />
-                    <h3>خطأ في تحميل بيانات الوحدة</h3>
-                    <p>حدث خطأ أثناء تحميل بيانات الوحدة. يرجى المحاولة مرة أخرى.</p>
-                </div>
+    if (!unit) return (
+        <div className="unit-page">
+            <div className="loading-state">
+                <Home size={48} strokeWidth={1} className="empty-icon" />
+                <p>الوحدة غير موجودة</p>
             </div>
-        );
-    }
-
-    const unit = unitQuery.data;
-    const contracts = contractsQuery.data || [];
+        </div>
+    );
 
     return (
         <div className="unit-page">
-            {/* Unit Header */}
             <div className="unit-header">
-                <div className="unit-info">
-                    {isEditing ? (
-                        <form onSubmit={handleSave} className="unit-edit-form">
-                            <input
-                                type="text"
-                                name="number"
-                                value={editForm.number}
-                                onChange={handleFormChange}
-                                className="unit-title-input"
-                                placeholder="رقم الوحدة"
-                                required
-                            />
-                            <input
-                                type="text"
-                                name="purpose"
-                                value={editForm.purpose}
-                                onChange={handleFormChange}
-                                className="unit-purpose-input"
-                                placeholder="نوع الوحدة"
-                            />
-                            <div className="edit-actions">
-                                <button type="submit" className="action-btn success">
-                                    <Save size={16} strokeWidth={1.5} />
-                                    حفظ
-                                </button>
-                                <button type="button" className="action-btn secondary" onClick={handleCancel}>
-                                    <X size={16} strokeWidth={1.5} />
-                                    إلغاء
-                                </button>
-                            </div>
-                        </form>
-                    ) : (
-                        <>
-                            <h1 className="unit-title">
-                                وحدة رقم {unit.number}
-                            </h1>
-                            <div className="unit-details">
-                                <div className="unit-detail">
-                                    <Building2 size={16} strokeWidth={1.5} />
-                                    <span>{unit.purpose || 'غير محدد'}</span>
-                                </div>
-                            </div>
-                        </>
-                    )}
+                <div className="unit-header-content">
+                    <h1 className="unit-title">{unit.name || `وحدة ${unit.position.number}`}</h1>
+                    {/* <p className="unit-property">
+                        {unit.property?.name && (
+                            <Link to={`/properties/${unit.property?._id || unit.property}`}>
+                                {unit.property?.name}
+                            </Link>
+                        )}
+                    </p> */}
                 </div>
                 
-                {!isEditing && (
-                    <div className="unit-actions">
-                        <button className="action-btn primary" onClick={handleEdit}>
-                            <Edit3 size={16} strokeWidth={1.5} />
-                            تعديل
-                        </button>
-                        <button className="action-btn danger" onClick={handleDelete}>
-                            <Trash2 size={16} strokeWidth={1.5} />
-                            حذف
-                        </button>
-                    </div>
-                )}
+                <div className="unit-actions">
+                    <button className="action-btn danger" onClick={handleDeleteUnit}>
+                        <Trash2 size={16} strokeWidth={1.5} />
+                        حذف الوحدة
+                    </button>
+                </div>
             </div>
 
-            {/* Contracts Section */}
             <div className="contracts-section">
-                <div className="contracts-header">
-                    <h2 className="section-title">العقود</h2>
-                    <button className="action-btn primary" onClick={handleAddContract}>
-                        <Plus size={16} strokeWidth={1.5} />
+                <div className="section-header">
+                    <div className="section-header-content">
+                        <FileText className="section-icon" size={28} strokeWidth={1} />
+                        <div>
+                            <h2 className="section-title">العقود</h2>
+                            <p className="section-subtitle">ادر عقود الوحدة</p>
+                        </div>
+                    </div>
+                    
+                    <button className="action-btn primary" onClick={() => { 
+                        setContractForm(initialContractForm);
+                        addContractModalRef.current?.showModal();
+                    }}>
+                        <Plus size={18} strokeWidth={2} />
                         إضافة عقد
                     </button>
                 </div>
 
-                <div className="contracts-list">
-                    {contracts.map((contract, index) => (
-                        <div key={contract._id || index} className="contract-card">
-                            <div className="contract-header">
-                                <div className="contract-client">
-                                    <User size={18} strokeWidth={1.5} />
-                                    <Link to={`contracts/${contract._id}`} className="client-link">
-                                        {contract.client?.name || 'غير محدد'}
-                                    </Link>
-                                </div>
-                                <div className="contract-fee">
-                                    <DollarSign size={16} strokeWidth={1.5} />
-                                    <span>{format.money.format(contract.fee)} ج.م</span>
-                                </div>
-                            </div>
-                            
-                            <div className="contract-details">
-                                <div className="contract-dates">
-                                    <div className="date-item">
-                                        <Calendar size={16} strokeWidth={1.5} />
-                                        <span>من: {format.date.format(new Date(contract.start))}</span>
+
+                {/* Active Contracts */}
+                {activeContracts.length > 0 && (
+                    <div className="contracts-group">
+                        <h3 className="contracts-group-title">العقود النشطة</h3>
+                        <div className="contracts-list">
+                            {activeContracts.map((contract) => (
+                                <Link
+                                    key={contract._id}
+                                    to={`contracts/${contract._id}`}
+                                    className="contract-card redesigned active"
+                                >
+                                    <div className="contract-card-section contract-card-client">
+                                        <User size={20} className="contract-card-icon" />
+                                        <div>
+                                            <div className="contract-card-label">العميل</div>
+                                            <div className="contract-card-value client-name">{contract.client}</div>
+                                        </div>
                                     </div>
-                                    <div className="date-item">
-                                        <Calendar size={16} strokeWidth={1.5} />
-                                        <span>إلى: {format.date.format(new Date(contract.end))}</span>
+                                    <div className="contract-card-section contract-card-dates">
+                                        <Calendar size={18} className="contract-card-icon" />
+                                        <div>
+                                            <div className="contract-card-label">من</div>
+                                            <div className="contract-card-value">{FMT.date.format(new Date(contract.start))}</div>
+                                        </div>
+                                        <ArrowUpLeft size={16} className="contract-card-arrow" />
+                                        <div>
+                                            <div className="contract-card-label">إلى</div>
+                                            <div className="contract-card-value">{FMT.date.format(new Date(contract.end))}</div>
+                                        </div>
                                     </div>
-                                </div>
-                                
-                                <div className="contract-interval">
-                                    <Clock size={16} strokeWidth={1.5} />
-                                    <span>كل {contract.interval} {contract.isMonthly ? 'شهر' : 'يوم'}</span>
-                                </div>
-                            </div>
+                                    <div className="contract-card-section contract-card-payment">
+                                        <DollarSign size={18} className="contract-card-icon" />
+                                        <div>
+                                            <div className="contract-card-label">الرسوم</div>
+                                            <div className="contract-card-value">{FMT.money.format(contract.fee)} ج.م</div>
+                                        </div>
+                                        <Clock size={16} className="contract-card-icon" />
+                                        <div>
+                                            <div className="contract-card-label">الدورية</div>
+                                            <div className="contract-card-value">{contract.interval} {contract.isMonthly ? 'شهر' : 'يوم'}</div>
+                                        </div>
+                                    </div>
+                                    <div className="contract-card-section contract-card-purpose">
+                                        <FileText size={16} className="contract-card-icon" />
+                                        <div>
+                                            <div className="contract-card-label">الغرض</div>
+                                            <div className="contract-card-value">{PURP[contract.purpose] || contract.purpose}</div>
+                                        </div>
+                                    </div>
+                                </Link>
+                            ))}
                         </div>
-                    ))}
-                    
-                    {contracts.length === 0 && (
-                        <div className="empty-state">
-                            <Home className="empty-icon" size={48} strokeWidth={1} />
-                            <h3>لا توجد عقود</h3>
-                            <p>لم يتم إضافة أي عقود لهذه الوحدة حتى الآن. ابدأ بإضافة العقد الأول.</p>
+                    </div>
+                )}
+
+                {/* Inactive Contracts */}
+                {inactiveContracts.length > 0 && (
+                    <div className="contracts-group">
+                        <h3 className="contracts-group-title">العقود المنتهية</h3>
+                        <div className="contracts-list">
+                            {inactiveContracts.map((contract) => (
+                                <Link
+                                    key={contract._id}
+                                    to={`contracts/${contract._id}`}
+                                    className="contract-card redesigned inactive"
+                                >
+                                    <div className="contract-card-section contract-card-client">
+                                        <User size={20} className="contract-card-icon" />
+                                        <div>
+                                            <div className="contract-card-label">العميل</div>
+                                            <div className="contract-card-value client-name">{contract.client?.name || contract.client}</div>
+                                        </div>
+                                    </div>
+                                    <div className="contract-card-section contract-card-dates">
+                                        <Calendar size={18} className="contract-card-icon" />
+                                        <div>
+                                            <div className="contract-card-label">من</div>
+                                            <div className="contract-card-value">{FMT.date.format(new Date(contract.start))}</div>
+                                        </div>
+                                        <ArrowUpLeft size={16} className="contract-card-arrow" />
+                                        <div>
+                                            <div className="contract-card-label">إلى</div>
+                                            <div className="contract-card-value">{FMT.date.format(new Date(contract.end))}</div>
+                                        </div>
+                                    </div>
+                                    <div className="contract-card-section contract-card-payment">
+                                        <DollarSign size={18} className="contract-card-icon" />
+                                        <div>
+                                            <div className="contract-card-label">الرسوم</div>
+                                            <div className="contract-card-value">{FMT.money.format(contract.fee)} ج.م</div>
+                                        </div>
+                                        <Clock size={16} className="contract-card-icon" />
+                                        <div>
+                                            <div className="contract-card-label">الدورية</div>
+                                            <div className="contract-card-value">{contract.interval} {contract.isMonthly ? 'شهر' : 'يوم'}</div>
+                                        </div>
+                                    </div>
+                                    <div className="contract-card-section contract-card-purpose">
+                                        <FileText size={16} className="contract-card-icon" />
+                                        <div>
+                                            <div className="contract-card-label">الغرض</div>
+                                            <div className="contract-card-value">{PURP[contract.purpose] || contract.purpose}</div>
+                                        </div>
+                                    </div>
+                                </Link>
+                            ))}
                         </div>
-                    )}
-                </div>
+                    </div>
+                )}
+                
+                {contracts.length === 0 && (
+                    <div className="empty-state">
+                        <FileText className="empty-icon" size={48} strokeWidth={1} />
+                        <h3>لا توجد عقود</h3>
+                        <p>لم يتم إضافة أي عقود لهذه الوحدة حتى الآن. ابدأ بإضافة العقد الأول.</p>
+                    </div>
+                )}
             </div>
 
             {/* Add Contract Modal */}
-            {isAddContractModalOpen && (
-                <div className="modal-overlay" onClick={handleCloseContractModal}>
-                    <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-                        <div className="modal-header">
-                            <h3 className="modal-title">إضافة عقد جديد</h3>
-                            <button className="modal-close" onClick={handleCloseContractModal}>
-                                <X size={20} strokeWidth={1.5} />
-                            </button>
-                        </div>
-                        
-                        <form className="modal-form" onSubmit={handleContractSave}>
-                            <div className="form-group">
-                                <label htmlFor="client-name" className="form-label">
-                                    اسم المستأجر <span className="required">*</span>
-                                </label>
-                                <input
-                                    id="client-name"
-                                    type="text"
-                                    name="clientName"
-                                    className="form-input"
-                                    placeholder="أدخل اسم المستأجر"
-                                    value={contractForm.clientName}
-                                    onChange={handleContractFormChange}
-                                    required
-                                />
-                            </div>
-
-                            <div className="form-row">
-                                <div className="form-group">
-                                    <label htmlFor="start-date" className="form-label">
-                                        تاريخ البداية <span className="required">*</span>
-                                    </label>
-                                    <input
-                                        id="start-date"
-                                        type="date"
-                                        name="start"
-                                        className="form-input"
-                                        value={contractForm.start}
-                                        onChange={handleContractFormChange}
-                                        required
-                                    />
-                                </div>
-
-                                <div className="form-group">
-                                    <label htmlFor="end-date" className="form-label">
-                                        تاريخ النهاية <span className="required">*</span>
-                                    </label>
-                                    <input
-                                        id="end-date"
-                                        type="date"
-                                        name="end"
-                                        className="form-input"
-                                        value={contractForm.end}
-                                        onChange={handleContractFormChange}
-                                        required
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="form-row">
-                                <div className="form-group">
-                                    <label htmlFor="fee" className="form-label">
-                                        قيمة الإيجار <span className="required">*</span>
-                                    </label>
-                                    <input
-                                        id="fee"
-                                        type="number"
-                                        name="fee"
-                                        className="form-input"
-                                        placeholder="أدخل قيمة الإيجار"
-                                        value={contractForm.fee}
-                                        onChange={handleContractFormChange}
-                                        min="0"
-                                        step="0.01"
-                                        required
-                                    />
-                                </div>
-
-                                <div className="form-group">
-                                    <label htmlFor="interval" className="form-label">
-                                        فترة الدفع
-                                    </label>
-                                    <input
-                                        id="interval"
-                                        type="number"
-                                        name="interval"
-                                        className="form-input"
-                                        value={contractForm.interval}
-                                        onChange={handleContractFormChange}
-                                        min="1"
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="form-group">
-                                <label className="form-label">نوع الفترة</label>
-                                <div className="checkbox-group">
-                                    <label className="checkbox-label">
-                                        <input
-                                            type="checkbox"
-                                            name="isMonthly"
-                                            checked={contractForm.isMonthly}
-                                            onChange={handleContractFormChange}
-                                        />
-                                        <span>شهري</span>
-                                    </label>
-                                </div>
-                            </div>
-
-                            <div className="modal-actions">
-                                <button type="button" className="btn-secondary" onClick={handleCloseContractModal}>
-                                    إلغاء
-                                </button>
-                                <button 
-                                    type="submit" 
-                                    className="btn-primary" 
-                                    disabled={!contractForm.clientName.trim() || !contractForm.start || !contractForm.end || !contractForm.fee}
-                                >
-                                    <Plus size={16} strokeWidth={1.5} />
-                                    إضافة العقد
-                                </button>
-                            </div>
-                        </form>
+            <dialog ref={addContractModalRef} className="modal add-contract-modal">
+                <h3 className="modal-title">إضافة عقد جديد</h3>
+                
+                <form className="modal-form" onSubmit={handleAddContract}>
+                    <div className="form-row">
+                        <label htmlFor="contract-client">العميل</label>
+                        <input 
+                            required 
+                            id="contract-client" 
+                            type="text" 
+                            name="client" 
+                            className="form-input" 
+                            placeholder="اسم العميل"
+                            value={contractForm.client}
+                            onChange={handleFormChange}
+                            autoComplete="off" 
+                        />
                     </div>
-                </div>
-            )}
+
+                    <div className="form-row">
+                        <label htmlFor="contract-start">تاريخ البدء</label>
+                        <input 
+                            required 
+                            id="contract-start" 
+                            type="date" 
+                            name="start" 
+                            className="form-input"
+                            value={contractForm.start}
+                            onChange={handleFormChange}
+                        />
+                    </div>
+
+                    <div className="form-row">
+                        <label htmlFor="contract-end">تاريخ الانتهاء</label>
+                        <input 
+                            required 
+                            id="contract-end" 
+                            type="date" 
+                            name="end" 
+                            className="form-input"
+                            value={contractForm.end}
+                            onChange={handleFormChange}
+                        />
+                    </div>
+
+                    <div className="form-row-split">
+                        <div className="form-col">
+                            <label htmlFor="contract-interval">فترة الدفع (أشهر)</label>
+                            <input 
+                                required 
+                                id="contract-interval" 
+                                type="number" 
+                                name="interval" 
+                                className="form-input"
+                                value={contractForm.interval}
+                                onChange={handleFormChange}
+                            />
+                        </div>
+                        <div className="form-col">
+                            <label htmlFor="contract-fee">الرسوم</label>
+                            <input 
+                                required 
+                                id="contract-fee" 
+                                type="number" 
+                                name="fee" 
+                                className="form-input"
+                                value={contractForm.fee}
+                                onChange={handleFormChange}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="form-row">
+                        <label htmlFor="contract-purpose">الغرض</label>
+                        <select 
+                            id="contract-purpose" 
+                            name="purpose" 
+                            className="form-select"
+                            value={contractForm.purpose}
+                            onChange={handleFormChange}
+                        >
+                            {purposeOptions.map(option => (
+                                <option key={option.value} value={option.value}>{option.label}</option>
+                            ))}
+                        </select>
+                    </div>
+
+                    <div className="form-checkbox">
+                        <input 
+                            id="contract-monthly" 
+                            type="checkbox" 
+                            name="isMonthly" 
+                            checked={contractForm.isMonthly}
+                            onChange={handleFormChange}
+                        />
+                        <label htmlFor="contract-monthly">دفع شهري (إذا لم يتم التحديد، سيكون دفع يومي)</label>
+                    </div>
+
+                    <div className="form-checkbox">
+                        <input 
+                            id="contract-active" 
+                            type="checkbox" 
+                            name="isActive" 
+                            checked={contractForm.isActive}
+                            onChange={handleFormChange}
+                        />
+                        <label htmlFor="contract-active">عقد نشط</label>
+                    </div>
+
+                    <div className="modal-actions">
+                        <button type="button" className="btn-secondary" onClick={() => { 
+                            addContractModalRef.current?.close();
+                            setContractForm(initialContractForm);
+                        }}>إلغاء</button>
+                        <button type="submit" className="btn-primary">إضافة العقد</button>
+                    </div>
+                </form>
+            </dialog>
+
+            {/* Edit Contract Modal */}
+            <dialog ref={editContractModalRef} className="modal edit-contract-modal">
+                <h3 className="modal-title">تعديل العقد</h3>
+                
+                <form className="modal-form" onSubmit={handleUpdateContract}>
+                    <div className="form-row">
+                        <label htmlFor="edit-contract-client">العميل</label>
+                        <input 
+                            required 
+                            id="edit-contract-client" 
+                            type="text" 
+                            name="client" 
+                            className="form-input" 
+                            placeholder="اسم العميل"
+                            value={contractForm.client}
+                            onChange={handleFormChange}
+                            autoComplete="off" 
+                        />
+                    </div>
+
+                    <div className="form-row">
+                        <label htmlFor="edit-contract-start">تاريخ البدء</label>
+                        <input 
+                            required 
+                            id="edit-contract-start" 
+                            type="date" 
+                            name="start" 
+                            className="form-input"
+                            value={contractForm.start}
+                            onChange={handleFormChange}
+                        />
+                    </div>
+
+                    <div className="form-row">
+                        <label htmlFor="edit-contract-end">تاريخ الانتهاء</label>
+                        <input 
+                            required 
+                            id="edit-contract-end" 
+                            type="date" 
+                            name="end" 
+                            className="form-input"
+                            value={contractForm.end}
+                            onChange={handleFormChange}
+                        />
+                    </div>
+
+                    <div className="form-row-split">
+                        <div className="form-col">
+                            <label htmlFor="edit-contract-interval">فترة الدفع (أشهر)</label>
+                            <input 
+                                required 
+                                id="edit-contract-interval" 
+                                type="number" 
+                                name="interval" 
+                                className="form-input"
+                                placeholder="1"
+                                value={contractForm.interval}
+                                onChange={handleFormChange}
+                            />
+                        </div>
+                        <div className="form-col">
+                            <label htmlFor="edit-contract-fee">الرسوم</label>
+                            <input 
+                                required 
+                                id="edit-contract-fee" 
+                                type="number" 
+                                name="fee" 
+                                className="form-input"
+                                placeholder="5000"
+                                value={contractForm.fee}
+                                onChange={handleFormChange}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="form-row">
+                        <label htmlFor="edit-contract-purpose">الغرض</label>
+                        <select 
+                            id="edit-contract-purpose" 
+                            name="purpose" 
+                            className="form-select"
+                            value={contractForm.purpose}
+                            onChange={handleFormChange}
+                        >
+                            {purposeOptions.map(option => (
+                                <option key={option.value} value={option.value}>{option.label}</option>
+                            ))}
+                        </select>
+                    </div>
+
+                    <div className="form-checkbox">
+                        <input 
+                            id="edit-contract-monthly" 
+                            type="checkbox" 
+                            name="isMonthly" 
+                            checked={contractForm.isMonthly}
+                            onChange={handleFormChange}
+                        />
+                        <label htmlFor="edit-contract-monthly">دفع شهري (إذا لم يتم التحديد، سيكون دفع يومي)</label>
+                    </div>
+
+                    <div className="form-checkbox">
+                        <input 
+                            id="edit-contract-active" 
+                            type="checkbox" 
+                            name="isActive" 
+                            checked={contractForm.isActive}
+                            onChange={handleFormChange}
+                        />
+                        <label htmlFor="edit-contract-active">عقد نشط</label>
+                    </div>
+
+                    <div className="modal-actions">
+                        <button type="button" className="btn-secondary" onClick={() => { 
+                            editContractModalRef.current?.close();
+                            setContractForm(initialContractForm);
+                            setEditingContractId(null);
+                        }}>إلغاء</button>
+                        <button type="submit" className="btn-primary">حفظ التغييرات</button>
+                    </div>
+                </form>
+            </dialog>
         </div>
     );
 }

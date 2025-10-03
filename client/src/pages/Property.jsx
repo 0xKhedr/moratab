@@ -41,7 +41,7 @@ export default function Property() {
     const queryClient = useQueryClient();
     const addUnitModalRef = useRef();
     
-    const [unitForm, setUnitForm] = useState({ number: '', purpose: 'سكني' });
+    const [unitForm, setUnitForm] = useState({ name: '', number: '', purpose: 'سكني' });
 
     // Fetch property data
     const { data: propertyData, isLoading: isLoadingProperty } = useQuery({
@@ -74,21 +74,6 @@ export default function Property() {
         },
     });
 
-    // Update unit mutation
-    const updateUnitMutation = useMutation({
-        mutationFn: async ({ unitId, unitData }) => {
-            await server.put(`/api/units/${unitId}`, unitData);
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['units', propertyId] });
-            setUnitEditId(null);
-            setUnitForm({ number: '', purpose: 'سكني' });
-        },
-        onError: (error) => {
-            console.error('Error updating unit:', error);
-        },
-    });
-
     // Add unit mutation
     const addUnitMutation = useMutation({
         mutationFn: async (unitData) => {
@@ -97,7 +82,7 @@ export default function Property() {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['units', propertyId] });
             addUnitModalRef.current.close();
-            setUnitForm({ number: '', purpose: 'سكني' });
+            setUnitForm({ name: '', number: '', purpose: 'سكني' });
         },
         onError: (error) => {
             console.error('Error adding unit:', error);
@@ -131,18 +116,13 @@ export default function Property() {
             deletePropertyMutation.mutate();
         }
     };
-
-    // Handlers for units CRUD
-    const handleUnitFormChange = (e) => {
-        const { name, value } = e.target;
-        setUnitForm((prev) => ({ ...prev, [name]: value }));
-    };
     
     const handleAddUnitSave = (e) => {
         e.preventDefault();
         if (!unitForm.number.trim()) return;
         
         addUnitMutation.mutate({
+            name: unitForm.name,
             position: {
                 number: unitForm.number,
                 floor: unitForm.floor || 0,
@@ -154,7 +134,6 @@ export default function Property() {
 
     return (
         <div className="property-page">
-            {/* Property Header */}
             <div className="property-header">
                 <div className="property-header-content">
                     <h1 className="property-title">{property.name}</h1>
@@ -168,7 +147,6 @@ export default function Property() {
                 </div>
             </div>
 
-            {/* Units Section */}
             <div className="units-section">
                 <div className="section-header">
                     <div className="section-header-content">
@@ -189,8 +167,8 @@ export default function Property() {
                     {units.map((unit) => (
                         <div className="asset-card">
                             <div className="asset-header">
-                                <Link to={`units/${property._id}`} className="asset-title">
-                                    وحدة {unit.position.number}
+                                <Link to={`units/${unit._id}`} className="asset-title">
+                                    {unit.name || `وحدة ${unit.position.number}`}
                                     <ArrowUpLeft size={18} />
                                 </Link>
 
@@ -221,37 +199,51 @@ export default function Property() {
                 )}
             </div>
 
-            {/* Add Unit Dialog */}
             <dialog ref={addUnitModalRef} className="modal add-unit-modal">
                 <h3 className="modal-title">إضافة وحدة جديدة</h3>
                 
                 <form className="modal-form" onSubmit={handleAddUnitSave}>
                     <div className="form-row">
-                        <input
-                            required
-                            id="unit-number"
-                            type="text"
-                            name="number"
-                            className="form-input"
-                            placeholder="رقم الوحدة"
-                            value={unitForm.number}
-                            onChange={handleUnitFormChange}
-                            autoComplete="off"
+                        <input 
+                            id="unit-name" 
+                            type="text" 
+                            name="name" 
+                            className="form-input" 
+                            placeholder="اسم الوحدة" 
+                            value={unitForm.name}
+                            onChange={(e) => setUnitForm({ ...unitForm, name: e.target.value })}
+                            autoComplete="off" 
                         />
-                        <select id="unit-purpose" name="purpose" className="form-select" defaultValue={property.purpose}>
+                        <select 
+                            id="unit-purpose" 
+                            name="purpose" 
+                            className="form-select" 
+                            value={unitForm.purpose}
+                            onChange={(e) => setUnitForm({ ...unitForm, purpose: e.target.value })}
+                        >
                             {Object.entries(PURP).map(([value, label]) => (
                                 <option key={value} value={value}>{label}</option>
                             ))}
                         </select>
                     </div>
 
+                    <div className="form-row">
+                        <input 
+                            required 
+                            id="unit-number" 
+                            type="text" 
+                            name="number" 
+                            className="form-input" 
+                            placeholder="رقم الوحدة" 
+                            value={unitForm.number}
+                            onChange={(e) => setUnitForm({ ...unitForm, number: e.target.value })}
+                            autoComplete="off" 
+                        />
+                    </div>
+
                     <div className="modal-actions">
-                        <button type="button" className="btn-secondary" onClick={() => { addUnitModalRef.current.close() }}>
-                            إلغاء
-                        </button>
-                        <button type="submit" className="btn-primary">
-                            إضافة الوحدة
-                        </button>
+                        <button type="button" className="btn-secondary" onClick={() => { addUnitModalRef.current.close() }}>إلغاء</button>
+                        <button type="submit" className="btn-primary">إضافة الوحدة</button>
                     </div>
                 </form>
             </dialog>

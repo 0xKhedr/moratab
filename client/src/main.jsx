@@ -1,6 +1,6 @@
 //- React Ecosystem
 import { createRoot } from 'react-dom/client';
-import { Outlet, RouterProvider, createBrowserRouter } from 'react-router';
+import { Outlet, RouterProvider, createBrowserRouter, Navigate } from 'react-router';
 
 //- Tanstack
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -15,7 +15,6 @@ import {
   Payments,
   Property,
   Unit,
-  Users,
 } from '@pages/index.js';
 
 
@@ -34,19 +33,16 @@ const router = createBrowserRouter([
     element: <Frame />,
     children: [
       { 
+        path: '/',
+        element: <Navigate to="/dashboard" replace />,
+      },
+      { 
         path: 'dashboard',
-        element: <Dashboard /> },
-      {
-        path: 'properties',
-        element: <Dashboard />, // Temporary - will use a properties list page
+        element: <Dashboard />,
       },
       {
         path: 'payments',
         element: <Payments />,
-      },
-      {
-        path: 'users',
-        element: <Users />,
       },
       {
         path: 'properties/:propertyId',
