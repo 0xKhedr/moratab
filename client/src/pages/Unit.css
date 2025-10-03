@@ -2,7 +2,6 @@
 
 .unit-page {
     direction: rtl;
-}
 
 /* Unit Header */
 .unit-header {
@@ -436,4 +435,5 @@
         width: 100%;
         justify-content: flex-end;
     }
+}
 }
