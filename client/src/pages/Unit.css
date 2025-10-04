@@ -2,6 +2,24 @@
 
 .unit-page {
     direction: rtl;
+}
+
+/* Currency Display */
+.currency-eg {
+    display: inline-flex;
+    flex-direction: column;
+    font-size: 0.45rem;
+    font-weight: 600;
+    color: #64748b;
+    line-height: 1;
+    gap: 1px;
+    margin-right: 0.25rem;
+    vertical-align: middle;
+}
+
+.currency-line {
+    display: block;
+}
 
 /* Unit Header */
 .unit-header {

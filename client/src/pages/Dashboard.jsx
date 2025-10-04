@@ -15,7 +15,13 @@ import './Dashboard.css';
 import {
   Building2,
   Plus,
-  ArrowUpLeft
+  ArrowUpLeft,
+  Home,
+  FileText,
+  DollarSign,
+  TrendingUp,
+  Users,
+  AlertCircle,
 } from 'lucide-react';
 
 //- Constants
@@ -31,6 +37,94 @@ const PURP = {
   'administrative': 'إداري',
 };
 
+
+export function StatsOverview() {
+  const statsQuery = useQuery({
+    queryKey: ['dashboard-stats'],
+    queryFn: async () => {
+      const { properties } = (await server.get('users/0/properties')).data.data;
+      
+      // Calculate overview stats
+      const totalProperties = properties.length;
+      const totalUnits = properties.reduce((sum, p) => sum + p.units.count, 0);
+      const totalContracts = properties.reduce((sum, p) => sum + p.units.contracts.count, 0);
+      const totalMonthlyIncome = properties.reduce((sum, p) => sum + p.units.contracts.income, 0);
+      
+      return {
+        totalProperties,
+        totalUnits,
+        totalContracts,
+        totalMonthlyIncome,
+      };
+    },
+  });
+
+  if (statsQuery.isLoading) {
+    return (
+      <section id="stats-overview">
+        <div className="stats-loading">جاري تحميل الإحصائيات...</div>
+      </section>
+    );
+  }
+
+  const stats = statsQuery.data;
+
+  return (
+    <section id="stats-overview">
+      <div className="stats-grid">
+        <div className="stat-card primary">
+          <div className="stat-icon-wrapper primary-bg">
+            <DollarSign size={24} strokeWidth={2} />
+          </div>
+          <div className="stat-content">
+            <p className="stat-label">الدخل الشهري</p>
+            <h3 className="stat-value">
+              {FMT.money.format(stats.totalMonthlyIncome)} 
+              <span className="currency-eg">
+                <span className="currency-line">جنيه</span>
+                <span className="currency-line">مصري</span>
+              </span>
+            </h3>
+            <p className="stat-description">إجمالي الإيرادات المتوقعة</p>
+          </div>
+        </div>
+
+        <div className="stat-card">
+          <div className="stat-icon-wrapper blue-bg">
+            <Building2 size={24} strokeWidth={2} />
+          </div>
+          <div className="stat-content">
+            <p className="stat-label">العقارات</p>
+            <h3 className="stat-value">{stats.totalProperties}</h3>
+            <p className="stat-description">عقار في المحفظة</p>
+          </div>
+        </div>
+
+        <div className="stat-card">
+          <div className="stat-icon-wrapper purple-bg">
+            <Home size={24} strokeWidth={2} />
+          </div>
+          <div className="stat-content">
+            <p className="stat-label">الوحدات</p>
+            <h3 className="stat-value">{stats.totalUnits}</h3>
+            <p className="stat-description">وحدة إجمالية</p>
+          </div>
+        </div>
+
+        <div className="stat-card">
+          <div className="stat-icon-wrapper green-bg">
+            <FileText size={24} strokeWidth={2} />
+          </div>
+          <div className="stat-content">
+            <p className="stat-label">العقود النشطة</p>
+            <h3 className="stat-value">{stats.totalContracts}</h3>
+            <p className="stat-description">عقد نشط</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 
 export function Properties() {
@@ -101,7 +195,13 @@ export function Properties() {
                       </div>
 
                       <div className="stat-item" style={{ gridRow: "span 2", backgroundColor: "#dcefff" }}>
-                          <span className="stat-value main-stat">${FMT.money.format(property.units.contracts.income)}</span> {/* Add prefix unit */}
+                          <span className="stat-value main-stat">
+                            {FMT.money.format(property.units.contracts.income)}
+                            <span className="currency-eg small">
+                              <span className="currency-line">جنــيــه</span>
+                              <span className="currency-line">مصري</span>
+                            </span>
+                          </span>
                           <span className="stat-label">دخل الشهري</span>
                       </div>
                       
@@ -142,9 +242,10 @@ export function Properties() {
 
 
 
-export default function Home() {
+export default function Dashboard() {
   return (
     <div className="dashboard-page">
+      <StatsOverview />
       <Properties />
     </div>
   )

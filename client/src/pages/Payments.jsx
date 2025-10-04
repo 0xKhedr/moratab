@@ -89,7 +89,7 @@ export default function Payments() {
     const diffDays = Math.floor((dueDate - today) / (1000 * 60 * 60 * 24));
     
     if (diffDays < 0) return 'overdue';
-    if (diffDays <= 3) return 'due';
+    if (diffDays === 0) return 'due'; // Only today
     return 'future';
   };
 
@@ -207,7 +207,13 @@ export default function Payments() {
             <CreditCard strokeWidth={1.5} />
           </div>
           <div>
-            <h2>{FMT.money.format(summary.total)} ج.م</h2>
+            <h2>
+              {FMT.money.format(summary.total)} 
+              <span className="currency-eg">
+                <span className="currency-line">جنيه</span>
+                <span className="currency-line">مصري</span>
+              </span>
+            </h2>
             <p>إجمالي المدفوعات</p>
           </div>
         </article>
@@ -216,7 +222,13 @@ export default function Payments() {
             <AlertCircle strokeWidth={1.5} />
           </div>
           <div>
-            <h2>{FMT.money.format(summary.overdue)} ج.م</h2>
+            <h2>
+              {FMT.money.format(summary.overdue)} 
+              <span className="currency-eg">
+                <span className="currency-line">جنيه</span>
+                <span className="currency-line">مصري</span>
+              </span>
+            </h2>
             <p>المدفوعات المتأخرة</p>
           </div>
         </article>
@@ -225,8 +237,14 @@ export default function Payments() {
             <Clock strokeWidth={1.5} />
           </div>
           <div>
-            <h2>{FMT.money.format(summary.due)} ج.م</h2>
-            <p>المدفوعات المستحقة</p>
+            <h2>
+              {FMT.money.format(summary.due)} 
+              <span className="currency-eg">
+                <span className="currency-line">جنيه</span>
+                <span className="currency-line">مصري</span>
+              </span>
+            </h2>
+            <p>المستحقة اليوم</p>
           </div>
         </article>
         <article className="summary-card">
@@ -234,7 +252,13 @@ export default function Payments() {
             <Calendar strokeWidth={1.5} />
           </div>
           <div>
-            <h2>{FMT.money.format(summary.future)} ج.م</h2>
+            <h2>
+              {FMT.money.format(summary.future)} 
+              <span className="currency-eg">
+                <span className="currency-line">جنيه</span>
+                <span className="currency-line">مصري</span>
+              </span>
+            </h2>
             <p>المدفوعات القادمة</p>
           </div>
         </article>
@@ -274,7 +298,13 @@ export default function Payments() {
                   </span>
                   <span>{payment.contract?.client || 'غير محدد'}</span>
                   <span>{FMT.date.format(new Date(payment.due.date))}</span>
-                  <span>{FMT.money.format(payment.due.amount)} ج.م</span>
+                  <span>
+                    {FMT.money.format(payment.due.amount)} 
+                    <span className="currency-eg">
+                      <span className="currency-line">جنيه</span>
+                      <span className="currency-line">مصري</span>
+                    </span>
+                  </span>
                   <span className="status-cell">
                     <StatusIcon strokeWidth={1.5} />
                     {meta.label}

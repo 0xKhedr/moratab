@@ -404,7 +404,13 @@ export default function Unit() {
                                         <DollarSign size={18} className="contract-card-icon" />
                                         <div>
                                             <div className="contract-card-label">الرسوم</div>
-                                            <div className="contract-card-value">{FMT.money.format(contract.fee)} ج.م</div>
+                                            <div className="contract-card-value">
+                                                {FMT.money.format(contract.fee)} 
+                                                <span className="currency-eg">
+                                                    <span className="currency-line">جنيه</span>
+                                                    <span className="currency-line">مصري</span>
+                                                </span>
+                                            </div>
                                         </div>
                                         <Clock size={16} className="contract-card-icon" />
                                         <div>
@@ -459,7 +465,13 @@ export default function Unit() {
                                         <DollarSign size={18} className="contract-card-icon" />
                                         <div>
                                             <div className="contract-card-label">الرسوم</div>
-                                            <div className="contract-card-value">{FMT.money.format(contract.fee)} ج.م</div>
+                                            <div className="contract-card-value">
+                                                {FMT.money.format(contract.fee)} 
+                                                <span className="currency-eg">
+                                                    <span className="currency-line">جنيه</span>
+                                                    <span className="currency-line">مصري</span>
+                                                </span>
+                                            </div>
                                         </div>
                                         <Clock size={16} className="contract-card-icon" />
                                         <div>
