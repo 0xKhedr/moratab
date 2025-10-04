@@ -22,7 +22,23 @@ const format = {
     date: new Intl.DateTimeFormat('ar-EG', { dateStyle: 'long' }),
 };
 
-const purposeOptions = ['سكني', 'تجاري', 'إداري'];
+const PURP = {
+  'residential': 'سكني',
+  'medical': 'طبي',
+  'commercial': 'تجاري',
+  'administrative': 'إداري',
+  'agricultural': 'زراعي',
+  'other': 'أخرى',
+};
+
+const purposeOptions = [
+    { value: 'residential', label: 'سكني' },
+    { value: 'commercial', label: 'تجاري' },
+    { value: 'administrative', label: 'إداري' },
+    { value: 'medical', label: 'طبي' },
+    { value: 'agricultural', label: 'زراعي' },
+    { value: 'other', label: 'أخرى' },
+];
 
 export default function Contract() {
     const { contractId } = useParams();
@@ -109,13 +125,13 @@ export default function Contract() {
     const handleEdit = useCallback(() => {
         if (contractQuery.data) {
             setEditForm({
-                client: contractQuery.data.client?.name || '',
+                client: contractQuery.data.client || '',
                 start: contractQuery.data.start ? new Date(contractQuery.data.start).toISOString().split('T')[0] : '',
                 end: contractQuery.data.end ? new Date(contractQuery.data.end).toISOString().split('T')[0] : '',
                 fee: contractQuery.data.fee || '',
                 interval: contractQuery.data.interval || '',
-                purpose: contractQuery.data.purpose || 'سكني',
-                isActive: contractQuery.data.isActive || false
+                purpose: contractQuery.data.purpose || 'residential',
+                isMonthly: contractQuery.data.isMonthly !== undefined ? contractQuery.data.isMonthly : true
             });
             setIsEditing(true);
         }
@@ -315,8 +331,8 @@ export default function Contract() {
                                             className="detail-select"
                                         >
                                             {purposeOptions.map(option => (
-                                                <option key={option} value={option}>
-                                                    {option}
+                                                <option key={option.value} value={option.value}>
+                                                    {option.label}
                                                 </option>
                                             ))}
                                         </select>
@@ -325,11 +341,11 @@ export default function Contract() {
                                         <label className="checkbox-label">
                                             <input
                                                 type="checkbox"
-                                                name="isActive"
-                                                checked={editForm.isActive}
+                                                name="isMonthly"
+                                                checked={editForm.isMonthly}
                                                 onChange={handleFormChange}
                                             />
-                                            <span>العقد نشط</span>
+                                            <span>دفع شهري</span>
                                         </label>
                                     </div>
                                 </div>
@@ -353,7 +369,7 @@ export default function Contract() {
                             <div className="contract-details">
                                 <div className="contract-detail">
                                     <Building2 size={16} strokeWidth={1.5} />
-                                    <span>وحدة رقم {contract.unit?.number || 'غير محدد'}</span>
+                                    <span>وحدة رقم {contract.unit?.position?.number || 'غير محدد'}</span>
                                 </div>
                                 <div className="contract-detail">
                                     <Calendar size={16} strokeWidth={1.5} />
@@ -365,10 +381,7 @@ export default function Contract() {
                                 </div>
                                 <div className="contract-detail">
                                     <FileText size={16} strokeWidth={1.5} />
-                                    <span>{contract.purpose}</span>
-                                    {/* <span className={`status-badge ${contract.isActive ? 'active' : 'inactive'}`}>
-                                        {contract.isActive ? 'نشط' : 'منتهي'}
-                                    </span> */}
+                                    <span>{PURP[contract.purpose] || contract.purpose || 'غير محدد'}</span>
                                 </div>
                             </div>
                         </>

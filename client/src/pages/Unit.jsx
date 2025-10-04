@@ -25,6 +25,8 @@ import {
     CheckCircle2,
     XCircle,
     ArrowUpLeft,
+    Save,
+    X,
 } from 'lucide-react';
 
 //- Constants
@@ -73,6 +75,8 @@ export default function Unit() {
     // State declarations
     const [contractForm, setContractForm] = useState(initialContractForm);
     const [editingContractId, setEditingContractId] = useState(null);
+    const [isEditingUnit, setIsEditingUnit] = useState(false);
+    const [unitForm, setUnitForm] = useState({ name: '', position: '', purpose: '' });
 
     // Fetch unit data
     const { data: unitData, isLoading: isLoadingUnit } = useQuery({
@@ -103,6 +107,20 @@ export default function Unit() {
         },
         onError: (error) => {
             console.error('Error deleting unit:', error);
+        },
+    });
+
+    // Update unit mutation
+    const updateUnitMutation = useMutation({
+        mutationFn: async (unitData) => {
+            await server.patch(`units/${unitId}`, unitData);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['unit', unitId] });
+            setIsEditingUnit(false);
+        },
+        onError: (error) => {
+            console.error('Error updating unit:', error);
         },
     });
 
@@ -172,6 +190,29 @@ export default function Unit() {
         if (window.confirm('هل أنت متأكد من حذف الوحدة؟')) {
             deleteUnitMutation.mutate();
         }
+    };
+
+    const handleEditUnit = () => {
+        setUnitForm({
+            name: unit.name || '',
+            position: unit.position.number,
+            purpose: unit.purpose || 'residential',
+        });
+        setIsEditingUnit(true);
+    };
+
+    const handleSaveUnit = () => {
+        const updatedData = {
+            name: unitForm.name.trim(),
+            position: { number: Number(unitForm.position) },
+            purpose: unitForm.purpose,
+        };
+        updateUnitMutation.mutate(updatedData);
+    };
+
+    const handleCancelEdit = () => {
+        setIsEditingUnit(false);
+        setUnitForm({ name: '', position: '', purpose: '' });
     };
 
     const handleAddContract = (e) => {
@@ -249,22 +290,63 @@ export default function Unit() {
     return (
         <div className="unit-page">
             <div className="unit-header">
-                <div className="unit-header-content">
-                    <h1 className="unit-title">{unit.name || `وحدة ${unit.position.number}`}</h1>
-                    {/* <p className="unit-property">
-                        {unit.property?.name && (
-                            <Link to={`/properties/${unit.property?._id || unit.property}`}>
-                                {unit.property?.name}
-                            </Link>
-                        )}
-                    </p> */}
-                </div>
+                {isEditingUnit ? (
+                    <div className="unit-edit-form">
+                        <input
+                            type="text"
+                            className="unit-name-input"
+                            value={unitForm.name}
+                            onChange={(e) => setUnitForm(prev => ({ ...prev, name: e.target.value }))}
+                            placeholder={`وحدة ${unitForm.position}`}
+                        />
+                        <input
+                            type="number"
+                            className="unit-position-input"
+                            value={unitForm.position}
+                            onChange={(e) => setUnitForm(prev => ({ ...prev, position: e.target.value }))}
+                            placeholder="رقم الوحدة"
+                        />
+                        <select
+                            className="unit-purpose-select"
+                            value={unitForm.purpose}
+                            onChange={(e) => setUnitForm(prev => ({ ...prev, purpose: e.target.value }))}
+                        >
+                            {purposeOptions.map(opt => (
+                                <option key={opt.value} value={opt.value}>{opt.label}</option>
+                            ))}
+                        </select>
+                    </div>
+                ) : (
+                    <div className="unit-header-content">
+                        <h1 className="unit-title">{unit.name || `وحدة ${unit.position.number}`}</h1>
+                        <span className="unit-purpose-badge">{PURP[unit.purpose] || 'غير محدد'}</span>
+                    </div>
+                )}
                 
                 <div className="unit-actions">
-                    <button className="action-btn danger" onClick={handleDeleteUnit}>
-                        <Trash2 size={16} strokeWidth={1.5} />
-                        حذف الوحدة
-                    </button>
+                    {isEditingUnit ? (
+                        <>
+                            <button className="action-btn success" onClick={handleSaveUnit}>
+                                <Save size={16} strokeWidth={1.5} />
+                                حفظ
+                            </button>
+                            <button className="action-btn secondary" onClick={handleCancelEdit}>
+                                <X size={16} strokeWidth={1.5} />
+                                إلغاء
+                            </button>
+                        </>
+                    ) : (
+                        <>
+                            <button className="action-btn secondary" onClick={handleEditUnit}>
+                                <Edit2 size={16} strokeWidth={1.5} />
+                                تعديل
+                            </button>
+                            <button className="action-btn danger" onClick={handleDeleteUnit}>
+                                <Trash2 size={16} strokeWidth={1.5} />
+                                حذف الوحدة
+                            </button>
+                        </>
+                    )}
                 </div>
             </div>
 

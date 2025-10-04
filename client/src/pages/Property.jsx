@@ -14,9 +14,13 @@ import {
 import './Property.css';
 import { 
     Building2, 
-    Plus, Trash2,
+    Plus, 
+    Trash2,
     Home,
     ArrowUpLeft,
+    Edit2,
+    Save,
+    X,
 } from 'lucide-react';
 
 //- Constants
@@ -42,6 +46,8 @@ export default function Property() {
     const addUnitModalRef = useRef();
     
     const [unitForm, setUnitForm] = useState({ name: '', number: '', purpose: 'سكني' });
+    const [isEditingProperty, setIsEditingProperty] = useState(false);
+    const [propertyForm, setPropertyForm] = useState({ name: '', purpose: '' });
 
     // Fetch property data
     const { data: propertyData, isLoading: isLoadingProperty } = useQuery({
@@ -89,6 +95,20 @@ export default function Property() {
         },
     });
 
+    // Update property mutation
+    const updatePropertyMutation = useMutation({
+        mutationFn: async (propertyData) => {
+            await server.patch(`properties/${propertyId}`, propertyData);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['property', propertyId] });
+            setIsEditingProperty(false);
+        },
+        onError: (error) => {
+            console.error('Error updating property:', error);
+        },
+    });
+
     const property = propertyData;
     const units = unitsData;
 
@@ -116,6 +136,24 @@ export default function Property() {
             deletePropertyMutation.mutate();
         }
     };
+
+    // Property edit handlers
+    const handleEditProperty = () => {
+        setPropertyForm({
+            name: property.name,
+            purpose: property.purpose,
+        });
+        setIsEditingProperty(true);
+    };
+
+    const handleSaveProperty = () => {
+        updatePropertyMutation.mutate(propertyForm);
+    };
+
+    const handleCancelEdit = () => {
+        setIsEditingProperty(false);
+        setPropertyForm({ name: '', purpose: '' });
+    };
     
     const handleAddUnitSave = (e) => {
         e.preventDefault();
@@ -136,14 +174,57 @@ export default function Property() {
         <div className="property-page">
             <div className="property-header">
                 <div className="property-header-content">
-                    <h1 className="property-title">{property.name}</h1>
+                    {isEditingProperty ? (
+                        <div className="property-edit-form">
+                            <input
+                                type="text"
+                                value={propertyForm.name}
+                                onChange={(e) => setPropertyForm({ ...propertyForm, name: e.target.value })}
+                                className="property-title-input"
+                                placeholder="اسم العقار"
+                            />
+                            <select
+                                value={propertyForm.purpose}
+                                onChange={(e) => setPropertyForm({ ...propertyForm, purpose: e.target.value })}
+                                className="property-purpose-select"
+                            >
+                                {Object.entries(PURP).map(([value, label]) => (
+                                    <option key={value} value={value}>{label}</option>
+                                ))}
+                            </select>
+                        </div>
+                    ) : (
+                        <>
+                            <h1 className="property-title">{property.name}</h1>
+                            <span className="property-purpose-badge">{PURP[property.purpose]}</span>
+                        </>
+                    )}
                 </div>
                 
                 <div className="property-actions">
-                    <button className="action-btn danger" onClick={handleDeleteProperty}>
-                        <Trash2 size={16} strokeWidth={1.5} />
-                        حذف العقار
-                    </button>
+                    {isEditingProperty ? (
+                        <>
+                            <button className="action-btn success" onClick={handleSaveProperty}>
+                                <Save size={16} strokeWidth={1.5} />
+                                حفظ
+                            </button>
+                            <button className="action-btn secondary" onClick={handleCancelEdit}>
+                                <X size={16} strokeWidth={1.5} />
+                                إلغاء
+                            </button>
+                        </>
+                    ) : (
+                        <>
+                            <button className="action-btn primary" onClick={handleEditProperty}>
+                                <Edit2 size={16} strokeWidth={1.5} />
+                                تعديل
+                            </button>
+                            <button className="action-btn danger" onClick={handleDeleteProperty}>
+                                <Trash2 size={16} strokeWidth={1.5} />
+                                حذف العقار
+                            </button>
+                        </>
+                    )}
                 </div>
             </div>
 

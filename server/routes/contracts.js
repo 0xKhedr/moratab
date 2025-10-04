@@ -33,6 +33,7 @@ contractsRouter.get('/:contractId', async (req, res) => {
                 { $limit: 1, },
                 { $project: {
                     name: 1,
+                    position: 1,
                 }},
             ],
             as: 'unit',
@@ -62,11 +63,51 @@ contractsRouter.get('/:contractId', async (req, res) => {
 });
 
 contractsRouter.patch('/:contractId', async (req, res) => {
+    // Convert date strings to Date objects if they exist
+    const updateData = { ...req.body };
+    if (updateData.start) {
+        updateData.start = new Date(updateData.start);
+    }
+    if (updateData.end) {
+        updateData.end = new Date(updateData.end);
+    }
+
     const contractUpdate = await Contract.updateOne({
         _id: req.params.contractId,
     }, {
-        $set: req.body,
+        $set: updateData,
     });
+
+    // Update related payments starting from today if contract details changed
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    // Get the updated contract
+    const updatedContract = await Contract.findById(req.params.contractId);
+    
+    if (updatedContract && (updateData.fee !== undefined || updateData.interval !== undefined || updateData.purpose !== undefined)) {
+        // Update unpaid payments due today or later
+        const paymentUpdate = {};
+        
+        if (updateData.fee !== undefined) {
+            paymentUpdate['due.amount'] = updateData.fee;
+        }
+        
+        if (updateData.purpose !== undefined) {
+            paymentUpdate.purpose = updateData.purpose;
+        }
+
+        await Payment.updateMany(
+            {
+                contract: req.params.contractId,
+                'due.date': { $gte: today },
+                actual: { $exists: false }  // Only update unpaid payments
+            },
+            {
+                $set: paymentUpdate
+            }
+        );
+    }
 
     res.status(200).json({
         status: 'success',

@@ -15,12 +15,75 @@
     margin-bottom: 2rem;
 }
 
+.property-header-content {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
 .property-title {
     font-size: 2rem;
     font-weight: 800;
     margin: 0;
     color: #0f172a;
     line-height: 1.2;
+}
+
+.property-purpose-badge {
+    padding: 0.25rem 0.75rem;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 0.875rem;
+    font-weight: 600;
+    border-radius: 9999px;
+}
+
+.property-edit-form {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+}
+
+.property-title-input {
+    font-size: 2rem;
+    font-weight: 800;
+    padding: 0.5rem 1rem;
+    border: 2px solid #e2e8f0;
+    background: #fafbfc;
+    color: #1f2937;
+    font-family: inherit;
+    transition: all 0.15s ease;
+    border-radius: 0.375rem;
+}
+
+.property-title-input:focus {
+    outline: none;
+    background: #ffffff;
+    border-color: #3b82f6;
+}
+
+.property-purpose-select {
+    padding: 0.5rem 1rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    border: 2px solid #e2e8f0;
+    background: #fafbfc;
+    color: #1f2937;
+    font-family: inherit;
+    border-radius: 0.375rem;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.property-purpose-select:focus {
+    outline: none;
+    background: #ffffff;
+    border-color: #3b82f6;
+}
+
+.property-actions {
+    display: flex;
+    gap: 0.5rem;
 }
 
 /* Action Buttons */
@@ -67,6 +130,17 @@
     background-color: #dc2626;
     color: white;
     border-color: #dc2626;
+}
+
+.action-btn.success {
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: white;
+    border-color: #10b981;
+}
+
+.action-btn.success:hover {
+    background: linear-gradient(135deg, #059669, #047857);
+    border-color: #059669;
 }
 
 /* Content Grid */

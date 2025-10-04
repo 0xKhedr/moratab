@@ -47,8 +47,15 @@ export function Properties() {
 
   const handleSubmit = async function(e) {
     e.preventDefault();
-    await server.post('users/0/properties');
+    const formData = new FormData(e.target);
+    const propertyData = {
+      name: formData.get('name'),
+      purpose: formData.get('purpose'),
+    };
+    await server.post('users/0/properties', propertyData);
+    propsQuery.refetch();
     addPropertyModalRef.current.close();
+    e.target.reset();
   };
 
   return (
