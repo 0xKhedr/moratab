@@ -3,7 +3,7 @@
   flex-direction: column;
   gap: 2rem;
   color: var(--color-text-strong);
-}
+
 
 /* Currency Display */
 .currency-eg {
@@ -365,4 +365,5 @@
   .actions {
     justify-content: flex-start;
   }
+}
 }
