@@ -153,6 +153,16 @@ export default function Contract() {
         }
     });
 
+    // Delete payment mutation
+    const deletePaymentMutation = useMutation({
+        mutationFn: async (paymentId) => {
+            await server.delete(`payments/${paymentId}`);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries(['payments']); // Invalidate all payment queries
+        }
+    });
+
     const handleEdit = useCallback(() => {
         if (contractQuery.data) {
             setEditForm({
@@ -304,6 +314,12 @@ export default function Contract() {
             unpayPaymentMutation.mutate(paymentId);
         }
     }, [unpayPaymentMutation]);
+
+    const handleDeletePayment = useCallback((paymentId) => {
+        if (window.confirm('هل أنت متأكد من حذف هذه الدفعة؟')) {
+            deletePaymentMutation.mutate(paymentId);
+        }
+    }, [deletePaymentMutation]);
 
     if (contractQuery.isLoading) {
         return (
@@ -602,6 +618,13 @@ export default function Contract() {
                                                     <XCircle size={14} strokeWidth={1.5} />
                                                 </button>
                                             )}
+                                            <button
+                                                className="payment-action-btn delete-btn"
+                                                onClick={() => handleDeletePayment(payment._id)}
+                                                title="حذف الدفعة"
+                                            >
+                                                <Trash2 size={14} strokeWidth={1.5} />
+                                            </button>
                                         </div>
                                     </td>
                                 </tr>

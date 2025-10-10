@@ -21,6 +21,8 @@ import {
   Filter,
   RefreshCw,
   Trash2,
+  FileDown,
+  Share2,
 } from 'lucide-react';
 
 //- Constants
@@ -110,6 +112,353 @@ export default function Payments() {
   const handleDeletePayment = (paymentId) => {
     if (window.confirm('هل أنت متأكد من حذف هذا المدفوع؟')) {
       deletePaymentMutation.mutate(paymentId);
+    }
+  };
+
+  // Export to PDF function
+  const handleExportPDF = () => {
+    // Create a printable version
+    const printWindow = window.open('', '_blank');
+    const currentDate = new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
+    const sectionTitle = selectedSection === 'schedule' ? 'الجدول الزمني' : 'هذا الشهر';
+    
+    // Build filter description
+    let filterDescription = '';
+    if (selectedSection === 'schedule' && scheduleFilter !== 'all') {
+      const filterLabels = {
+        'overdue': 'المتأخرة',
+        'due': 'المستحقة',
+        'future': 'القادمة'
+      };
+      filterDescription = ` - ${filterLabels[scheduleFilter]}`;
+    } else if (selectedSection === 'thisMonth') {
+      const purposeLabel = purposeOptions.find(opt => opt.value === purposeFilter)?.label || '';
+      filterDescription = ` - ${purposeLabel}`;
+      
+      if (propertyFilter !== 'all') {
+        const propertyName = properties.find(p => p._id === propertyFilter)?.name || '';
+        filterDescription += ` - ${propertyName}`;
+      }
+    }
+    
+    const htmlContent = `
+      <!DOCTYPE html>
+      <html dir="rtl" lang="ar">
+      <head>
+        <meta charset="UTF-8">
+        <title>تقرير المدفوعات - ${sectionTitle}</title>
+        <style>
+          * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+          }
+          body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding: 2rem;
+            direction: rtl;
+            background: white;
+          }
+          .header {
+            text-align: center;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid #3b82f6;
+            padding-bottom: 1rem;
+          }
+          .header h1 {
+            color: #1e293b;
+            font-size: 1.8rem;
+            margin-bottom: 0.5rem;
+          }
+          .header p {
+            color: #64748b;
+            font-size: 0.95rem;
+          }
+          .meta-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+            padding: 1rem;
+            background: #f8fafc;
+            border-radius: 8px;
+          }
+          .meta-item {
+            color: #475569;
+          }
+          .meta-item strong {
+            color: #1e293b;
+          }
+          ${userIsAdmin ? `
+          .summary {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+          }
+          .summary-card {
+            padding: 1rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            text-align: center;
+          }
+          .summary-card h3 {
+            font-size: 0.75rem;
+            color: #64748b;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+          }
+          .summary-card p {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #1e293b;
+          }
+          ` : ''}
+          table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 2rem;
+          }
+          th, td {
+            padding: 0.75rem;
+            text-align: right;
+            border: 1px solid #e2e8f0;
+          }
+          th {
+            background: #f1f5f9;
+            font-weight: 600;
+            color: #1e293b;
+            font-size: 0.875rem;
+          }
+          td {
+            color: #475569;
+            font-size: 0.85rem;
+          }
+          tr:nth-child(even) {
+            background: #f8fafc;
+          }
+          .status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+          }
+          .status-overdue {
+            background: #fee2e2;
+            color: #991b1b;
+          }
+          .status-due {
+            background: #fef3c7;
+            color: #92400e;
+          }
+          .status-future {
+            background: #dbeafe;
+            color: #1e40af;
+          }
+          .footer {
+            margin-top: 2rem;
+            padding-top: 1rem;
+            border-top: 1px solid #e2e8f0;
+            text-align: center;
+            color: #94a3b8;
+            font-size: 0.75rem;
+          }
+          @media print {
+            body {
+              padding: 1rem;
+            }
+            .no-print {
+              display: none;
+            }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <h1>تقرير المدفوعات</h1>
+          <p>${sectionTitle}${filterDescription}</p>
+        </div>
+        
+        <div class="meta-info">
+          <div class="meta-item">
+            <strong>تاريخ التقرير:</strong> ${currentDate}
+          </div>
+          <div class="meta-item">
+            <strong>عدد المدفوعات:</strong> ${filteredPayments.length}
+          </div>
+        </div>
+        
+        ${userIsAdmin ? `
+        <div class="summary">
+          <div class="summary-card">
+            <h3>إجمالي المدفوعات</h3>
+            <p>${FMT.money.format(summary.total)} ج.م</p>
+          </div>
+          <div class="summary-card">
+            <h3>المدفوعات المتأخرة</h3>
+            <p>${FMT.money.format(summary.overdue)} ج.م</p>
+          </div>
+          <div class="summary-card">
+            <h3>المستحقة اليوم</h3>
+            <p>${FMT.money.format(summary.due)} ج.م</p>
+          </div>
+          <div class="summary-card">
+            <h3>المدفوعات القادمة</h3>
+            <p>${FMT.money.format(summary.future)} ج.م</p>
+          </div>
+        </div>
+        ` : ''}
+        
+        <table>
+          <thead>
+            <tr>
+              <th>العقار والوحدة</th>
+              <th>المستأجر</th>
+              <th>تاريخ الاستحقاق</th>
+              <th>القيمة</th>
+              <th>الحالة</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filteredPayments.map(payment => {
+              const status = getPaymentStatus(payment);
+              const statusLabels = {
+                'overdue': 'متأخر',
+                'due': 'مستحق',
+                'future': 'قادم'
+              };
+              
+              return `
+                <tr>
+                  <td>${payment.contract?.unit?.property?.name || 'غير محدد'} - وحدة ${payment.contract?.unit?.position?.number || payment.contract?.unit?.name || 'غير محدد'}</td>
+                  <td>${payment.contract?.client || 'غير محدد'}</td>
+                  <td>${FMT.date.format(new Date(payment.due.date))}</td>
+                  <td>${FMT.money.format(payment.due.amount)} ج.م</td>
+                  <td><span class="status-badge status-${status}">${statusLabels[status]}</span></td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+        
+        <div class="footer">
+          تم إنشاء هذا التقرير بواسطة نظام مرتب - ${currentDate}
+        </div>
+        
+        <div class="no-print" style="text-align: center; margin-top: 2rem;">
+          <button onclick="window.print()" style="padding: 0.75rem 2rem; background: #3b82f6; color: white; border: none; border-radius: 6px; font-size: 1rem; cursor: pointer; margin-left: 1rem;">
+            طباعة / حفظ كـ PDF
+          </button>
+          <button onclick="window.close()" style="padding: 0.75rem 2rem; background: #64748b; color: white; border: none; border-radius: 6px; font-size: 1rem; cursor: pointer;">
+            إغلاق
+          </button>
+        </div>
+      </body>
+      </html>
+    `;
+    
+    printWindow.document.write(htmlContent);
+    printWindow.document.close();
+  };
+
+  // Share function - uses Web Share API
+  const handleShare = async () => {
+    const currentDate = new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
+    const sectionTitle = selectedSection === 'schedule' ? 'الجدول الزمني' : 'هذا الشهر';
+    
+    // Build filter description
+    let filterDescription = '';
+    if (selectedSection === 'schedule' && scheduleFilter !== 'all') {
+      const filterLabels = {
+        'overdue': 'المتأخرة',
+        'due': 'المستحقة',
+        'future': 'القادمة'
+      };
+      filterDescription = ` - ${filterLabels[scheduleFilter]}`;
+    } else if (selectedSection === 'thisMonth') {
+      const purposeLabel = purposeOptions.find(opt => opt.value === purposeFilter)?.label || '';
+      filterDescription = ` - ${purposeLabel}`;
+      
+      if (propertyFilter !== 'all') {
+        const propertyName = properties.find(p => p._id === propertyFilter)?.name || '';
+        filterDescription += ` - ${propertyName}`;
+      }
+    }
+
+    // Create text summary
+    let shareText = `📊 تقرير المدفوعات - ${sectionTitle}${filterDescription}\n`;
+    shareText += `📅 التاريخ: ${currentDate}\n`;
+    shareText += `📝 عدد المدفوعات: ${filteredPayments.length}\n\n`;
+    
+    // Add summary if user is admin
+    if (userIsAdmin) {
+      shareText += `💰 الملخص المالي:\n`;
+      shareText += `• إجمالي: ${FMT.money.format(summary.total)} ج.م\n`;
+      shareText += `• متأخر: ${FMT.money.format(summary.overdue)} ج.م\n`;
+      shareText += `• مستحق اليوم: ${FMT.money.format(summary.due)} ج.م\n`;
+      shareText += `• قادم: ${FMT.money.format(summary.future)} ج.م\n\n`;
+    }
+
+    // Add payment details
+    shareText += `📋 تفاصيل المدفوعات:\n`;
+    shareText += `${'─'.repeat(40)}\n\n`;
+    
+    filteredPayments.forEach((payment, index) => {
+      const status = getPaymentStatus(payment);
+      const statusLabels = {
+        'overdue': '⚠️ متأخر',
+        'due': '📌 مستحق',
+        'future': '📅 قادم'
+      };
+      
+      shareText += `${index + 1}. ${statusLabels[status]}\n`;
+      shareText += `   العقار: ${payment.contract?.unit?.property?.name || 'غير محدد'}\n`;
+      shareText += `   الوحدة: ${payment.contract?.unit?.position?.number || payment.contract?.unit?.name || 'غير محدد'}\n`;
+      shareText += `   المستأجر: ${payment.contract?.client || 'غير محدد'}\n`;
+      shareText += `   الاستحقاق: ${FMT.date.format(new Date(payment.due.date))}\n`;
+      shareText += `   المبلغ: ${FMT.money.format(payment.due.amount)} ج.م\n\n`;
+    });
+
+    shareText += `${'─'.repeat(40)}\n`;
+    shareText += `تم إنشاء هذا التقرير بواسطة نظام مرتب`;
+
+    // Check if Web Share API is supported
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `تقرير المدفوعات - ${sectionTitle}`,
+          text: shareText,
+        });
+      } catch (error) {
+        // User cancelled share or error occurred
+        if (error.name !== 'AbortError') {
+          console.error('Error sharing:', error);
+          // Fallback to copying to clipboard
+          fallbackShare(shareText);
+        }
+      }
+    } else {
+      // Fallback for browsers that don't support Web Share API
+      fallbackShare(shareText);
+    }
+  };
+
+  // Fallback share function - copies to clipboard
+  const fallbackShare = (text) => {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).then(() => {
+        alert('تم نسخ التقرير! يمكنك الآن لصقه في أي تطبيق للمشاركة.');
+      }).catch(err => {
+        console.error('Failed to copy:', err);
+        // Final fallback - show text in a modal/alert
+        const shouldCopy = window.confirm('لا يمكن النسخ تلقائياً. هل تريد عرض النص للنسخ يدوياً؟');
+        if (shouldCopy) {
+          prompt('انسخ هذا النص:', text);
+        }
+      });
+    } else {
+      // Very old browser - show in prompt
+      prompt('انسخ هذا النص للمشاركة:', text);
     }
   };
 
@@ -229,17 +578,35 @@ export default function Payments() {
           <h1>المدفوعات</h1>
           <p>متابعة ومعالجة المدفوعات المستحقة لكل عقود الإيجار.</p>
         </div>
-        {userIsAdmin && (
+        <div className="header-actions">
           <button 
-            className="revise-btn"
-            onClick={handleRevise}
-            disabled={reviseMutation.isPending}
-            title="مراجعة وإصلاح جميع المدفوعات"
+            className="share-btn"
+            onClick={handleShare}
+            title="مشاركة التقرير"
           >
-            <RefreshCw size={18} strokeWidth={1.5} className={reviseMutation.isPending ? 'spinning' : ''} />
-            {reviseMutation.isPending ? 'جاري المراجعة...' : 'مراجعة المدفوعات'}
+            <Share2 size={18} strokeWidth={1.5} />
+            مشاركة
           </button>
-        )}
+          <button 
+            className="export-btn"
+            onClick={handleExportPDF}
+            title="تصدير كـ PDF"
+          >
+            <FileDown size={18} strokeWidth={1.5} />
+            تصدير PDF
+          </button>
+          {userIsAdmin && (
+            <button 
+              className="revise-btn"
+              onClick={handleRevise}
+              disabled={reviseMutation.isPending}
+              title="مراجعة وإصلاح جميع المدفوعات"
+            >
+              <RefreshCw size={18} strokeWidth={1.5} className={reviseMutation.isPending ? 'spinning' : ''} />
+              {reviseMutation.isPending ? 'جاري المراجعة...' : 'مراجعة المدفوعات'}
+            </button>
+          )}
+        </div>
       </header>
 
       {/* Section Selection */}

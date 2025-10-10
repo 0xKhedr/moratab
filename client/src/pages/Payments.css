@@ -41,6 +41,57 @@
   font-size: 0.95rem;
 }
 
+/* Header Actions */
+.header-actions {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+/* Share Button */
+.share-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.25rem;
+  background: #8b5cf6;
+  color: white;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.share-btn:hover {
+  background: #7c3aed;
+  box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+}
+
+/* Export Button */
+.export-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.25rem;
+  background: #10b981;
+  color: white;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.export-btn:hover {
+  background: #059669;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+}
+
 /* Revise Button */
 .revise-btn {
   display: flex;
@@ -431,5 +482,252 @@
 
   .actions {
     justify-content: flex-start;
+  }
+}
+
+/* Mobile Responsive Styles */
+@media (max-width: 768px) {
+  /* Page Header */
+  .page-header {
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .page-header h1 {
+    font-size: 1.5rem;
+  }
+
+  .page-header p {
+    font-size: 0.875rem;
+  }
+
+  /* Header Actions */
+  .header-actions {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .share-btn,
+  .export-btn,
+  .revise-btn {
+    width: 100%;
+    justify-content: center;
+    padding: 0.875rem 1rem;
+  }
+
+  /* Section Selector */
+  .section-selector {
+    width: 100%;
+  }
+
+  .section-btn {
+    flex: 1;
+    justify-content: center;
+    padding: 0.75rem 0.5rem;
+    font-size: 0.875rem;
+  }
+
+  .section-btn svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  /* Filters */
+  .filters-container {
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .filter-group {
+    width: 100%;
+    padding: 0.625rem 0.875rem;
+  }
+
+  .filter-group label {
+    font-size: 0.85rem;
+  }
+
+  .filter-select {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.85rem;
+  }
+
+  /* Summary Grid */
+  .summary-grid {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+
+  .summary-card {
+    padding: 1rem 1.25rem;
+  }
+
+  .summary-icon {
+    width: 40px !important;
+    height: 40px !important;
+  }
+
+  .summary-icon svg {
+    width: 20px !important;
+    height: 20px !important;
+  }
+
+  .summary-card h2 {
+    font-size: 1.25rem;
+  }
+
+  .summary-card p {
+    font-size: 0.825rem;
+  }
+
+  /* Payments Table - Mobile Card Layout */
+  .payments-table {
+    overflow: visible;
+  }
+
+  .table-header {
+    display: none; /* Hide table header on mobile */
+  }
+
+  .table-body {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .table-row {
+    display: flex;
+    flex-direction: column;
+    padding: 1rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    gap: 0.75rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  }
+
+  .table-row > span {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .table-row > span:last-child {
+    border-bottom: none;
+  }
+
+  /* Add labels for mobile */
+  .table-row > span::before {
+    content: attr(data-label);
+    font-weight: 600;
+    color: var(--color-text-muted);
+    font-size: 0.8rem;
+    margin-left: 0.5rem;
+    min-width: 100px;
+  }
+
+  .table-row > span:nth-child(1)::before {
+    content: 'العقار والوحدة';
+  }
+
+  .table-row > span:nth-child(2)::before {
+    content: 'المستأجر';
+  }
+
+  .table-row > span:nth-child(3)::before {
+    content: 'تاريخ الاستحقاق';
+  }
+
+  .table-row > span:nth-child(4)::before {
+    content: 'القيمة';
+  }
+
+  .table-row > span:nth-child(5)::before {
+    content: 'الحالة';
+  }
+
+  .table-row > span:nth-child(6)::before {
+    content: 'إجراءات';
+  }
+
+  .property-unit-cell {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+    text-align: right;
+  }
+
+  .status-cell {
+    justify-content: flex-end;
+  }
+
+  .actions {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: flex-end;
+  }
+
+  .text-button,
+  .primary-button {
+    font-size: 0.85rem;
+    padding: 0.5rem 1rem;
+  }
+
+  .danger-button {
+    padding: 0.5rem;
+  }
+
+  /* Currency Display */
+  .currency-eg {
+    font-size: 0.45rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .payments-page {
+    gap: 1.5rem;
+  }
+
+  /* Make buttons even more compact */
+  .section-btn {
+    padding: 0.625rem 0.25rem;
+    font-size: 0.8rem;
+  }
+
+  .section-btn span {
+    display: none; /* Hide text, show only icons */
+  }
+
+  /* Summary cards even more compact */
+  .summary-card {
+    flex-direction: row;
+    padding: 0.875rem 1rem;
+  }
+
+  .summary-card h2 {
+    font-size: 1.1rem;
+  }
+
+  /* Mobile table rows */
+  .table-row {
+    padding: 0.875rem;
+  }
+
+  .table-row > span::before {
+    min-width: 80px;
+    font-size: 0.75rem;
+  }
+
+  /* Actions full width */
+  .actions {
+    width: 100%;
+  }
+
+  .text-button,
+  .primary-button {
+    flex: 1;
   }
 }

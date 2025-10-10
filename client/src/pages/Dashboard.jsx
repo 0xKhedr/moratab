@@ -34,6 +34,9 @@ const FMT = {
   date: new Intl.DateTimeFormat('ar-EG'),
 }
 
+// Helper function to round money to nearest 100
+const roundToNearest100 = (value) => Math.round(value / 100) * 100;
+
 const PURP = {
   'residential': 'سكني',
   'medical': 'طبي',
@@ -215,7 +218,7 @@ export function Properties() {
                 <div className="quick-stat income-stat">
                   <DollarSign size={16} strokeWidth={2} />
                   <span className="quick-stat-value">
-                    {FMT.money.format(propertyStats.totalMonthlyIncome)}
+                    {FMT.money.format(roundToNearest100(propertyStats.totalMonthlyIncome))}
                   </span>
                   <span className="quick-stat-label">ج.م / شهر</span>
                 </div>
@@ -255,7 +258,7 @@ export function Properties() {
                       {userIsAdmin && (
                         <div className="stat-item" style={{ gridRow: "span 2", backgroundColor: "#dcefff" }}>
                             <span className="stat-value main-stat money">
-                              {FMT.money.format(property.units.contracts.income)}
+                              {FMT.money.format(roundToNearest100(property.units.contracts.income))}
                               <span className="currency-eg small">
                                 <span className="currency-line">جنــيــه</span>
                                 <span className="currency-line">مصري</span>

@@ -434,6 +434,16 @@
     color: white;
 }
 
+.payment-action-btn.delete-btn {
+    color: #ef4444;
+    border: 1.5px solid #ef4444;
+}
+
+.payment-action-btn.delete-btn:hover {
+    background: #ef4444;
+    color: white;
+}
+
 .mark-paid-btn {
     background: #4CAF50;
     color: #fff;
