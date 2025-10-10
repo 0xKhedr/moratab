@@ -10,6 +10,7 @@ import { server, isAdmin } from '@lib/index.js';
 
 //- PDF Generation
 import jsPDF from 'jspdf';
+import 'jspdf-autotable';
 
 //- Assets & Styles
 import './Payments.css';
@@ -396,111 +397,126 @@ export default function Payments() {
         format: 'a4'
       });
 
-      // Set up fonts and styles
-      doc.setLanguage('ar');
-      
       // Title
-      doc.setFontSize(20);
+      doc.setFontSize(18);
       doc.setFont('helvetica', 'bold');
-      const title = 'تقرير المدفوعات';
-      doc.text(title, 105, 20, { align: 'center' });
+      doc.text('Payments Report', 105, 20, { align: 'center' });
+      doc.text('تقرير المدفوعات', 105, 28, { align: 'center' });
       
       // Subtitle
-      doc.setFontSize(14);
+      doc.setFontSize(12);
       doc.setFont('helvetica', 'normal');
-      const subtitle = `${sectionTitle}${filterDescription}`;
-      doc.text(subtitle, 105, 30, { align: 'center' });
+      doc.text(sectionTitle + filterDescription, 105, 36, { align: 'center' });
       
       // Date and count
-      doc.setFontSize(10);
+      doc.setFontSize(9);
       doc.setTextColor(100);
-      doc.text(`التاريخ: ${currentDate}`, 20, 45);
-      doc.text(`عدد المدفوعات: ${filteredPayments.length}`, 150, 45);
+      doc.text(`Date / التاريخ: ${currentDate}`, 20, 45);
+      doc.text(`Count / العدد: ${filteredPayments.length}`, 150, 45);
       
       // Reset color
       doc.setTextColor(0);
       
-      // Table headers
-      let yPosition = 60;
-      doc.setFontSize(11);
-      doc.setFont('helvetica', 'bold');
-      doc.setFillColor(240, 240, 240);
-      doc.rect(15, yPosition - 5, 180, 8, 'F');
-      
-      doc.text('العقار', 175, yPosition, { align: 'right' });
-      doc.text('الوحدة', 140, yPosition, { align: 'right' });
-      doc.text('المستأجر', 110, yPosition, { align: 'right' });
-      doc.text('الاستحقاق', 75, yPosition, { align: 'right' });
-      doc.text('المبلغ', 45, yPosition, { align: 'right' });
-      doc.text('الحالة', 20, yPosition, { align: 'right' });
-      
-      // Table content
-      yPosition += 10;
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(9);
-      
-      filteredPayments.forEach((payment, index) => {
-        // Check if we need a new page
-        if (yPosition > 270) {
-          doc.addPage();
-          yPosition = 20;
-        }
-        
+      // Prepare table data
+      const statusLabels = {
+        'overdue': 'Overdue / متأخر',
+        'due': 'Due / مستحق',
+        'future': 'Future / قادم'
+      };
+
+      const tableData = filteredPayments.map(payment => {
         const status = getPaymentStatus(payment);
-        const statusLabels = {
-          'overdue': 'متأخر',
-          'due': 'مستحق',
-          'future': 'قادم'
-        };
-        
-        // Alternate row background
-        if (index % 2 === 0) {
-          doc.setFillColor(250, 250, 250);
-          doc.rect(15, yPosition - 4, 180, 7, 'F');
-        }
-        
-        // Set status color
-        const statusColors = {
-          'overdue': [220, 38, 38],
-          'due': [234, 179, 8],
-          'future': [37, 99, 235]
-        };
-        
-        doc.text(payment.contract?.unit?.property?.name || 'غير محدد', 175, yPosition, { align: 'right', maxWidth: 30 });
-        doc.text(String(payment.contract?.unit?.position?.number || payment.contract?.unit?.name || 'غير محدد'), 140, yPosition, { align: 'right' });
-        doc.text(payment.contract?.client || 'غير محدد', 110, yPosition, { align: 'right', maxWidth: 25 });
-        
         const dueDate = new Date(payment.due.date);
-        doc.text(`${dueDate.getDate()}/${dueDate.getMonth() + 1}/${dueDate.getFullYear()}`, 75, yPosition, { align: 'right' });
-        doc.text(`${FMT.money.format(payment.due.amount)}`, 45, yPosition, { align: 'right' });
+        const formattedDate = `${dueDate.getDate()}/${dueDate.getMonth() + 1}/${dueDate.getFullYear()}`;
         
-        doc.setTextColor(...statusColors[status]);
-        doc.text(statusLabels[status], 20, yPosition, { align: 'right' });
-        doc.setTextColor(0);
-        
-        yPosition += 7;
+        return [
+          payment.contract?.unit?.property?.name || 'N/A',
+          String(payment.contract?.unit?.position?.number || payment.contract?.unit?.name || 'N/A'),
+          payment.contract?.client || 'N/A',
+          formattedDate,
+          FMT.money.format(payment.due.amount),
+          statusLabels[status]
+        ];
       });
-      
-      // Footer
-      doc.setFontSize(8);
-      doc.setTextColor(150);
-      const pageCount = doc.internal.getNumberOfPages();
-      for (let i = 1; i <= pageCount; i++) {
-        doc.setPage(i);
-        doc.text(`صفحة ${i} من ${pageCount}`, 105, 285, { align: 'center' });
-        doc.text('نظام مرتب', 105, 290, { align: 'center' });
-      }
+
+      // Generate table using autoTable
+      doc.autoTable({
+        startY: 50,
+        head: [['Property\nالعقار', 'Unit\nالوحدة', 'Tenant\nالمستأجر', 'Due Date\nالاستحقاق', 'Amount (EGP)\nالمبلغ (ج.م)', 'Status\nالحالة']],
+        body: tableData,
+        styles: {
+          font: 'helvetica',
+          fontSize: 9,
+          cellPadding: 3,
+          lineColor: [200, 200, 200],
+          lineWidth: 0.1,
+        },
+        headStyles: {
+          fillColor: [59, 130, 246],
+          textColor: 255,
+          fontSize: 9,
+          fontStyle: 'bold',
+          halign: 'center',
+          valign: 'middle',
+        },
+        bodyStyles: {
+          textColor: 50,
+        },
+        alternateRowStyles: {
+          fillColor: [248, 250, 252],
+        },
+        columnStyles: {
+          0: { cellWidth: 35, halign: 'left' }, // Property
+          1: { cellWidth: 20, halign: 'center' }, // Unit
+          2: { cellWidth: 30, halign: 'left' }, // Tenant
+          3: { cellWidth: 25, halign: 'center' }, // Due Date
+          4: { cellWidth: 25, halign: 'right' }, // Amount
+          5: { cellWidth: 35, halign: 'center' }, // Status
+        },
+        didParseCell: function(data) {
+          // Color code status column
+          if (data.column.index === 5 && data.section === 'body') {
+            const statusText = data.cell.text[0];
+            if (statusText.includes('Overdue') || statusText.includes('متأخر')) {
+              data.cell.styles.textColor = [220, 38, 38];
+              data.cell.styles.fontStyle = 'bold';
+            } else if (statusText.includes('Due') || statusText.includes('مستحق')) {
+              data.cell.styles.textColor = [234, 179, 8];
+              data.cell.styles.fontStyle = 'bold';
+            } else if (statusText.includes('Future') || statusText.includes('قادم')) {
+              data.cell.styles.textColor = [37, 99, 235];
+              data.cell.styles.fontStyle = 'bold';
+            }
+          }
+        },
+        margin: { top: 50, right: 15, bottom: 20, left: 15 },
+        didDrawPage: function(data) {
+          // Footer
+          const pageCount = doc.internal.getNumberOfPages();
+          const currentPage = doc.internal.getCurrentPageInfo().pageNumber;
+          
+          doc.setFontSize(8);
+          doc.setTextColor(150);
+          doc.text(
+            `Page ${currentPage} of ${pageCount}`,
+            doc.internal.pageSize.width / 2,
+            doc.internal.pageSize.height - 10,
+            { align: 'center' }
+          );
+          doc.text('Moratab System / نظام مرتب', doc.internal.pageSize.width / 2, doc.internal.pageSize.height - 5, { align: 'center' });
+        }
+      });
 
       // Generate PDF as blob
       const pdfBlob = doc.output('blob');
-      const fileName = `تقرير-المدفوعات-${new Date().getTime()}.pdf`;
+      const fileName = `payments-report-${new Date().getTime()}.pdf`;
 
       // Try to share using Web Share API
       if (navigator.canShare && navigator.canShare({ files: [new File([pdfBlob], fileName, { type: 'application/pdf' })] })) {
         const file = new File([pdfBlob], fileName, { type: 'application/pdf' });
         await navigator.share({
-          title: `تقرير المدفوعات - ${sectionTitle}`,
-          text: `تقرير المدفوعات - ${currentDate}`,
+          title: `Payments Report - ${sectionTitle}`,
+          text: `Payments Report - ${currentDate}`,
           files: [file]
         });
       } else {
