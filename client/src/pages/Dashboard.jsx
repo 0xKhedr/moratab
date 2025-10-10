@@ -27,7 +27,10 @@ import {
 
 //- Constants
 const FMT = {
-  money: new Intl.NumberFormat('en-US'),
+  money: new Intl.NumberFormat('en-US', {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0
+}),
   date: new Intl.DateTimeFormat('ar-EG'),
 }
 
