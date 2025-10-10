@@ -148,12 +148,19 @@ export function Properties() {
     },
   });
 
+  // Filter out specific property for non-admin users
+  const filteredProperties = propsQuery.data 
+    ? userIsAdmin 
+      ? propsQuery.data 
+      : propsQuery.data.filter(p => p._id !== '68e12428f9907514fecb6229')
+    : [];
+
   // Calculate property stats
-  const propertyStats = propsQuery.data ? {
-    totalProperties: propsQuery.data.length,
-    totalUnits: propsQuery.data.reduce((sum, p) => sum + p.units.count, 0),
-    totalContracts: propsQuery.data.reduce((sum, p) => sum + p.units.contracts.count, 0),
-    totalMonthlyIncome: propsQuery.data.reduce((sum, p) => sum + p.units.contracts.income, 0),
+  const propertyStats = filteredProperties.length > 0 ? {
+    totalProperties: filteredProperties.length,
+    totalUnits: filteredProperties.reduce((sum, p) => sum + p.units.count, 0),
+    totalContracts: filteredProperties.reduce((sum, p) => sum + p.units.contracts.count, 0),
+    totalMonthlyIncome: filteredProperties.reduce((sum, p) => sum + p.units.contracts.income, 0),
   } : null;
 
   const handleSubmit = async function(e) {
@@ -225,8 +232,8 @@ export function Properties() {
             </div>
           ) : (
             <div className="properties-grid">
-              {propsQuery.data.map((property) => (
-                <div className="asset-card">
+              {filteredProperties.map((property) => (
+                <div className="asset-card" key={property._id}>
                   <div className="asset-header">
                     <Link to={`/properties/${property._id}`} className="asset-title">
                       {property.name}

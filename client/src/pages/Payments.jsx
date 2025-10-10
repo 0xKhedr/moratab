@@ -123,7 +123,12 @@ export default function Payments() {
     enabled: selectedSection === 'thisMonth', // Only fetch when on thisMonth section
   });
 
-  const properties = propertiesData || [];
+  // Filter out specific property for non-admin users
+  const properties = propertiesData 
+    ? userIsAdmin 
+      ? propertiesData 
+      : propertiesData.filter(p => p._id !== '68e12428f9907514fecb6229')
+    : [];
 
   // Fetch payments based on selected section
   const { data: paymentsData, isLoading } = useQuery({
@@ -161,6 +166,14 @@ export default function Payments() {
 
   // Filter payments based on section and filters
   const filteredPayments = payments.filter(payment => {
+    // Filter out specific property for non-admin users
+    if (!userIsAdmin) {
+      const paymentPropertyId = payment.contract?.unit?.property?._id;
+      if (paymentPropertyId === '68e12428f9907514fecb6229') {
+        return false;
+      }
+    }
+
     // For schedule section: only show unpaid payments
     if (selectedSection === 'schedule') {
       // Filter out paid payments
