@@ -8,6 +8,9 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 //- Globals
 import { server, isAdmin } from '@lib/index.js';
 
+//- PDF Generation
+import jsPDF from 'jspdf';
+
 //- Assets & Styles
 import './Payments.css';
 import { 
@@ -361,104 +364,159 @@ export default function Payments() {
     printWindow.document.close();
   };
 
-  // Share function - uses Web Share API
+  // Share function - generates PDF and shares it
   const handleShare = async () => {
-    const currentDate = new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
-    const sectionTitle = selectedSection === 'schedule' ? 'الجدول الزمني' : 'هذا الشهر';
-    
-    // Build filter description
-    let filterDescription = '';
-    if (selectedSection === 'schedule' && scheduleFilter !== 'all') {
-      const filterLabels = {
-        'overdue': 'المتأخرة',
-        'due': 'المستحقة',
-        'future': 'القادمة'
-      };
-      filterDescription = ` - ${filterLabels[scheduleFilter]}`;
-    } else if (selectedSection === 'thisMonth') {
-      const purposeLabel = purposeOptions.find(opt => opt.value === purposeFilter)?.label || '';
-      filterDescription = ` - ${purposeLabel}`;
+    try {
+      const currentDate = new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
+      const sectionTitle = selectedSection === 'schedule' ? 'الجدول الزمني' : 'هذا الشهر';
       
-      if (propertyFilter !== 'all') {
-        const propertyName = properties.find(p => p._id === propertyFilter)?.name || '';
-        filterDescription += ` - ${propertyName}`;
+      // Build filter description
+      let filterDescription = '';
+      if (selectedSection === 'schedule' && scheduleFilter !== 'all') {
+        const filterLabels = {
+          'overdue': 'المتأخرة',
+          'due': 'المستحقة',
+          'future': 'القادمة'
+        };
+        filterDescription = ` - ${filterLabels[scheduleFilter]}`;
+      } else if (selectedSection === 'thisMonth') {
+        const purposeLabel = purposeOptions.find(opt => opt.value === purposeFilter)?.label || '';
+        filterDescription = ` - ${purposeLabel}`;
+        
+        if (propertyFilter !== 'all') {
+          const propertyName = properties.find(p => p._id === propertyFilter)?.name || '';
+          filterDescription += ` - ${propertyName}`;
+        }
       }
-    }
 
-    // Create text summary
-    let shareText = `📊 تقرير المدفوعات - ${sectionTitle}${filterDescription}\n`;
-    shareText += `📅 التاريخ: ${currentDate}\n`;
-    shareText += `📝 عدد المدفوعات: ${filteredPayments.length}\n\n`;
-    
-    // Add summary if user is admin
-    if (userIsAdmin) {
-      shareText += `💰 الملخص المالي:\n`;
-      shareText += `• إجمالي: ${FMT.money.format(summary.total)} ج.م\n`;
-      shareText += `• متأخر: ${FMT.money.format(summary.overdue)} ج.م\n`;
-      shareText += `• مستحق اليوم: ${FMT.money.format(summary.due)} ج.م\n`;
-      shareText += `• قادم: ${FMT.money.format(summary.future)} ج.م\n\n`;
-    }
+      // Create PDF
+      const doc = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4'
+      });
 
-    // Add payment details
-    shareText += `📋 تفاصيل المدفوعات:\n`;
-    shareText += `${'─'.repeat(40)}\n\n`;
-    
-    filteredPayments.forEach((payment, index) => {
-      const status = getPaymentStatus(payment);
-      const statusLabels = {
-        'overdue': '⚠️ متأخر',
-        'due': '📌 مستحق',
-        'future': '📅 قادم'
-      };
+      // Set up fonts and styles
+      doc.setLanguage('ar');
       
-      shareText += `${index + 1}. ${statusLabels[status]}\n`;
-      shareText += `   العقار: ${payment.contract?.unit?.property?.name || 'غير محدد'}\n`;
-      shareText += `   الوحدة: ${payment.contract?.unit?.position?.number || payment.contract?.unit?.name || 'غير محدد'}\n`;
-      shareText += `   المستأجر: ${payment.contract?.client || 'غير محدد'}\n`;
-      shareText += `   الاستحقاق: ${FMT.date.format(new Date(payment.due.date))}\n`;
-      shareText += `   المبلغ: ${FMT.money.format(payment.due.amount)} ج.م\n\n`;
-    });
+      // Title
+      doc.setFontSize(20);
+      doc.setFont('helvetica', 'bold');
+      const title = 'تقرير المدفوعات';
+      doc.text(title, 105, 20, { align: 'center' });
+      
+      // Subtitle
+      doc.setFontSize(14);
+      doc.setFont('helvetica', 'normal');
+      const subtitle = `${sectionTitle}${filterDescription}`;
+      doc.text(subtitle, 105, 30, { align: 'center' });
+      
+      // Date and count
+      doc.setFontSize(10);
+      doc.setTextColor(100);
+      doc.text(`التاريخ: ${currentDate}`, 20, 45);
+      doc.text(`عدد المدفوعات: ${filteredPayments.length}`, 150, 45);
+      
+      // Reset color
+      doc.setTextColor(0);
+      
+      // Table headers
+      let yPosition = 60;
+      doc.setFontSize(11);
+      doc.setFont('helvetica', 'bold');
+      doc.setFillColor(240, 240, 240);
+      doc.rect(15, yPosition - 5, 180, 8, 'F');
+      
+      doc.text('العقار', 175, yPosition, { align: 'right' });
+      doc.text('الوحدة', 140, yPosition, { align: 'right' });
+      doc.text('المستأجر', 110, yPosition, { align: 'right' });
+      doc.text('الاستحقاق', 75, yPosition, { align: 'right' });
+      doc.text('المبلغ', 45, yPosition, { align: 'right' });
+      doc.text('الحالة', 20, yPosition, { align: 'right' });
+      
+      // Table content
+      yPosition += 10;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(9);
+      
+      filteredPayments.forEach((payment, index) => {
+        // Check if we need a new page
+        if (yPosition > 270) {
+          doc.addPage();
+          yPosition = 20;
+        }
+        
+        const status = getPaymentStatus(payment);
+        const statusLabels = {
+          'overdue': 'متأخر',
+          'due': 'مستحق',
+          'future': 'قادم'
+        };
+        
+        // Alternate row background
+        if (index % 2 === 0) {
+          doc.setFillColor(250, 250, 250);
+          doc.rect(15, yPosition - 4, 180, 7, 'F');
+        }
+        
+        // Set status color
+        const statusColors = {
+          'overdue': [220, 38, 38],
+          'due': [234, 179, 8],
+          'future': [37, 99, 235]
+        };
+        
+        doc.text(payment.contract?.unit?.property?.name || 'غير محدد', 175, yPosition, { align: 'right', maxWidth: 30 });
+        doc.text(String(payment.contract?.unit?.position?.number || payment.contract?.unit?.name || 'غير محدد'), 140, yPosition, { align: 'right' });
+        doc.text(payment.contract?.client || 'غير محدد', 110, yPosition, { align: 'right', maxWidth: 25 });
+        
+        const dueDate = new Date(payment.due.date);
+        doc.text(`${dueDate.getDate()}/${dueDate.getMonth() + 1}/${dueDate.getFullYear()}`, 75, yPosition, { align: 'right' });
+        doc.text(`${FMT.money.format(payment.due.amount)}`, 45, yPosition, { align: 'right' });
+        
+        doc.setTextColor(...statusColors[status]);
+        doc.text(statusLabels[status], 20, yPosition, { align: 'right' });
+        doc.setTextColor(0);
+        
+        yPosition += 7;
+      });
+      
+      // Footer
+      doc.setFontSize(8);
+      doc.setTextColor(150);
+      const pageCount = doc.internal.getNumberOfPages();
+      for (let i = 1; i <= pageCount; i++) {
+        doc.setPage(i);
+        doc.text(`صفحة ${i} من ${pageCount}`, 105, 285, { align: 'center' });
+        doc.text('نظام مرتب', 105, 290, { align: 'center' });
+      }
 
-    shareText += `${'─'.repeat(40)}\n`;
-    shareText += `تم إنشاء هذا التقرير بواسطة نظام مرتب`;
+      // Generate PDF as blob
+      const pdfBlob = doc.output('blob');
+      const fileName = `تقرير-المدفوعات-${new Date().getTime()}.pdf`;
 
-    // Check if Web Share API is supported
-    if (navigator.share) {
-      try {
+      // Try to share using Web Share API
+      if (navigator.canShare && navigator.canShare({ files: [new File([pdfBlob], fileName, { type: 'application/pdf' })] })) {
+        const file = new File([pdfBlob], fileName, { type: 'application/pdf' });
         await navigator.share({
           title: `تقرير المدفوعات - ${sectionTitle}`,
-          text: shareText,
+          text: `تقرير المدفوعات - ${currentDate}`,
+          files: [file]
         });
-      } catch (error) {
-        // User cancelled share or error occurred
-        if (error.name !== 'AbortError') {
-          console.error('Error sharing:', error);
-          // Fallback to copying to clipboard
-          fallbackShare(shareText);
-        }
+      } else {
+        // Fallback: Download the PDF
+        const url = URL.createObjectURL(pdfBlob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = fileName;
+        link.click();
+        URL.revokeObjectURL(url);
+        
+        alert('تم تنزيل ملف PDF. يمكنك الآن مشاركته من مجلد التنزيلات.');
       }
-    } else {
-      // Fallback for browsers that don't support Web Share API
-      fallbackShare(shareText);
-    }
-  };
-
-  // Fallback share function - copies to clipboard
-  const fallbackShare = (text) => {
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(text).then(() => {
-        alert('تم نسخ التقرير! يمكنك الآن لصقه في أي تطبيق للمشاركة.');
-      }).catch(err => {
-        console.error('Failed to copy:', err);
-        // Final fallback - show text in a modal/alert
-        const shouldCopy = window.confirm('لا يمكن النسخ تلقائياً. هل تريد عرض النص للنسخ يدوياً؟');
-        if (shouldCopy) {
-          prompt('انسخ هذا النص:', text);
-        }
-      });
-    } else {
-      // Very old browser - show in prompt
-      prompt('انسخ هذا النص للمشاركة:', text);
+    } catch (error) {
+      console.error('Error sharing PDF:', error);
+      alert('حدث خطأ أثناء إنشاء ملف PDF. يرجى المحاولة مرة أخرى.');
     }
   };
 
