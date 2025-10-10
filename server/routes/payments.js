@@ -161,8 +161,8 @@ paymentsRouter.get('/this-month', async (req, res) => {
     const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
     startOfMonth.setHours(0, 0, 0, 0);
     
-    const endOfMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0);
-    endOfMonth.setHours(23, 59, 59, 999);
+    const endOfMonth = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+    endOfMonth.setHours(0, 0, 0, 0);
 
     // Get purpose filter from query params
     const purposeFilter = req.query.purpose;
@@ -170,7 +170,7 @@ paymentsRouter.get('/this-month', async (req, res) => {
     const matchStage = {
         'due.date': { 
             $gte: startOfMonth,
-            $lte: endOfMonth,
+            $lt: endOfMonth, // Changed from $lte to $lt to exclude next month's first day
         },
     };
 
