@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { Types } from 'mongoose';
-import { hash } from 'bcrypt';
+import { hash, compare } from 'bcrypt';
+import jwt from 'jsonwebtoken';
 
 import { 
     User,
@@ -8,6 +9,150 @@ import {
 } from '../models/index.js';
 
 const usersRouter = Router();
+const JWT_SECRET = process.env.JWT_SECRET ?? 'moratab';
+
+// Login endpoint
+usersRouter.post('/login', async (req, res) => {
+    try {
+        const { username, password } = req.body;
+
+        // Find user and include password field
+        const user = await User.findOne({ username }).select('+password');
+        
+        if (!user) {
+            return res.status(401).json({
+                status: 'fail',
+                message: 'اسم المستخدم أو كلمة المرور غير صحيحة',
+                data: null,
+            });
+        }
+
+        // Check if user is revoked
+        if (user.authority === 0) {
+            return res.status(403).json({
+                status: 'fail',
+                message: 'تم إلغاء تفعيل هذا الحساب',
+                data: null,
+            });
+        }
+
+        // Verify password
+        const isPasswordValid = await compare(password, user.password);
+        
+        if (!isPasswordValid) {
+            return res.status(401).json({
+                status: 'fail',
+                message: 'اسم المستخدم أو كلمة المرور غير صحيحة',
+                data: null,
+            });
+        }
+
+        // Generate JWT token
+        const token = jwt.sign(
+            { 
+                id: user._id, 
+                username: user.username,
+                authority: user.authority,
+            },
+            JWT_SECRET,
+            { expiresIn: '7d' }
+        );
+
+        res.status(200).json({
+            status: 'success',
+            message: 'تم تسجيل الدخول بنجاح',
+            data: { 
+                token,
+                user: {
+                    id: user._id,
+                    username: user.username,
+                    name: user.name,
+                    email: user.email,
+                    phone: user.phone,
+                    authority: user.authority,
+                },
+            },
+        });
+    } catch (error) {
+        res.status(500).json({
+            status: 'error',
+            message: 'حدث خطأ في الخادم',
+            data: null,
+        });
+    }
+});
+
+// Signup endpoint
+usersRouter.post('/signup', async (req, res) => {
+    try {
+        const { username, password, name, email, phone } = req.body;
+
+        // Check if user already exists
+        const existingUser = await User.findOne({ username });
+        
+        if (existingUser) {
+            return res.status(409).json({
+                status: 'fail',
+                message: 'اسم المستخدم مستخدم بالفعل',
+                data: null,
+            });
+        }
+
+        // Hash password
+        const hashedPassword = await hash(password, 10);
+
+        // Create new user
+        const newUser = await User.create({
+            username,
+            password: hashedPassword,
+            name: name || username,
+            email: email || undefined,
+            phone: phone || undefined,
+            authority: 1, // Default user
+        });
+
+        // Generate JWT token
+        const token = jwt.sign(
+            { 
+                id: newUser._id, 
+                username: newUser.username,
+                authority: newUser.authority,
+            },
+            JWT_SECRET,
+            { expiresIn: '7d' }
+        );
+
+        res.status(201).json({
+            status: 'success',
+            message: 'تم إنشاء الحساب بنجاح',
+            data: { 
+                token,
+                user: {
+                    id: newUser._id,
+                    username: newUser.username,
+                    name: newUser.name,
+                    email: newUser.email,
+                    phone: newUser.phone,
+                    authority: newUser.authority,
+                },
+            },
+        });
+    } catch (error) {
+        if (error.name === 'ValidationError') {
+            return res.status(400).json({
+                status: 'fail',
+                message: 'البيانات المدخلة غير صحيحة',
+                data: error.errors,
+            });
+        }
+
+        res.status(500).json({
+            status: 'error',
+            message: 'حدث خطأ في الخادم',
+            data: null,
+        });
+    }
+});
 
 usersRouter.get('/', async (req, res) => {
     const users = await User.find({}, {}, {

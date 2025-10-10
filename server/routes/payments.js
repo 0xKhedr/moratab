@@ -288,6 +288,10 @@ paymentsRouter.patch('/:paymentId', async (req, res) => {
     // Convert date strings to Date objects if present
     const updateData = { ...req.body };
     
+    // Handle $unset separately
+    const unsetFields = updateData.$unset;
+    delete updateData.$unset;
+    
     if (updateData.due?.date) {
         updateData.due.date = new Date(updateData.due.date);
     }
@@ -305,11 +309,18 @@ paymentsRouter.patch('/:paymentId', async (req, res) => {
         delete updateData.paid;
     }
     
+    // Build the update query
+    const updateQuery = {};
+    if (Object.keys(updateData).length > 0) {
+        updateQuery.$set = updateData;
+    }
+    if (unsetFields) {
+        updateQuery.$unset = unsetFields;
+    }
+    
     const paymentUpdate = await Payment.updateOne({
         _id: req.params.paymentId,
-    }, {
-        $set: updateData,
-    });
+    }, updateQuery);
 
     res.status(200).json({
         status: 'success',

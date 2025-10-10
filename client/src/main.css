@@ -282,3 +282,10 @@ input[type="checkbox"] {
 } @keyframes spin-slow {
     to { transform: rotate(360deg); }
 }
+
+
+.money::before {
+    content: "EGP";
+    text-transform: uppercase;
+    font-size: 50%;
+}

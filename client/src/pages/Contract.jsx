@@ -93,6 +93,7 @@ export default function Contract() {
         },
         onSuccess: () => {
             queryClient.invalidateQueries(['contract', contractId]);
+            queryClient.invalidateQueries(['payments']); // Invalidate all payment queries
             setIsEditing(false);
         }
     });
@@ -103,7 +104,7 @@ export default function Contract() {
             await server.post('payments', paymentData);
         },
         onSuccess: () => {
-            queryClient.invalidateQueries(['payments', contractId]);
+            queryClient.invalidateQueries(['payments']); // Invalidate all payment queries
             setIsAddPaymentModalOpen(false);
             setPaymentForm({
                 dueDate: '',
@@ -120,7 +121,7 @@ export default function Contract() {
             await server.patch(`payments/${paymentId}`, paymentData);
         },
         onSuccess: () => {
-            queryClient.invalidateQueries(['payments', contractId]);
+            queryClient.invalidateQueries(['payments']); // Invalidate all payment queries
         }
     });
 
@@ -130,7 +131,7 @@ export default function Contract() {
             await server.patch(`payments/${paymentId}`, paymentData);
         },
         onSuccess: () => {
-            queryClient.invalidateQueries(['payments', contractId]);
+            queryClient.invalidateQueries(['payments']); // Invalidate all payment queries
             setIsEditPaymentModalOpen(false);
             setEditingPaymentId(null);
             setPaymentForm({
@@ -148,7 +149,7 @@ export default function Contract() {
             await server.patch(`payments/${paymentId}`, { $unset: { actual: "" } });
         },
         onSuccess: () => {
-            queryClient.invalidateQueries(['payments', contractId]);
+            queryClient.invalidateQueries(['payments']); // Invalidate all payment queries
         }
     });
 

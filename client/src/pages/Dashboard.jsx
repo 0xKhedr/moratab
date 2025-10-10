@@ -8,6 +8,7 @@ import { useQuery } from '@tanstack/react-query';
 //- Globals
 import {
   server,
+  isAdmin,
 } from '@lib/index.js';
 
 //- Assets & Styles
@@ -39,6 +40,13 @@ const PURP = {
 
 
 export function StatsOverview() {
+  const userIsAdmin = isAdmin();
+
+  // Don't show stats if user is not an admin
+  if (!userIsAdmin) {
+    return null;
+  }
+
   const statsQuery = useQuery({
     queryKey: ['dashboard-stats'],
     queryFn: async () => {
@@ -129,6 +137,7 @@ export function StatsOverview() {
 
 export function Properties() {
   const addPropertyModalRef = useRef();
+  const userIsAdmin = isAdmin();
 
   const propsQuery = useQuery({
     queryKey: ['0', 'properties'],
@@ -138,6 +147,14 @@ export function Properties() {
       return properties;
     },
   });
+
+  // Calculate property stats
+  const propertyStats = propsQuery.data ? {
+    totalProperties: propsQuery.data.length,
+    totalUnits: propsQuery.data.reduce((sum, p) => sum + p.units.count, 0),
+    totalContracts: propsQuery.data.reduce((sum, p) => sum + p.units.contracts.count, 0),
+    totalMonthlyIncome: propsQuery.data.reduce((sum, p) => sum + p.units.contracts.income, 0),
+  } : null;
 
   const handleSubmit = async function(e) {
     e.preventDefault();
@@ -156,13 +173,44 @@ export function Properties() {
     <>
       <section id="properties">
         <div className="section-header">
-            <div className="section-header-content"> {/* Should be grid? */}
+            <div className="section-header-content">
                 <Building2 className="section-icon" size={28} strokeWidth={1} />
                 <div>
                     <h2 className="section-title">العقارات</h2>
                     <p className="section-subtitle">ادر محفظة العقارات الخاصة بك</p>
                 </div>
             </div>
+
+            {/* Property Statistics - Only visible for admin users */}
+            {userIsAdmin && propertyStats && (
+              <div className="property-quick-stats">
+                <div className="quick-stat">
+                  <Building2 size={16} strokeWidth={2} />
+                  <span className="quick-stat-value">{propertyStats.totalProperties}</span>
+                  <span className="quick-stat-label">عقار</span>
+                </div>
+                <div className="stat-divider"></div>
+                <div className="quick-stat">
+                  <Home size={16} strokeWidth={2} />
+                  <span className="quick-stat-value">{propertyStats.totalUnits}</span>
+                  <span className="quick-stat-label">وحدة</span>
+                </div>
+                <div className="stat-divider"></div>
+                <div className="quick-stat">
+                  <FileText size={16} strokeWidth={2} />
+                  <span className="quick-stat-value">{propertyStats.totalContracts}</span>
+                  <span className="quick-stat-label">عقد</span>
+                </div>
+                <div className="stat-divider"></div>
+                <div className="quick-stat income-stat">
+                  <DollarSign size={16} strokeWidth={2} />
+                  <span className="quick-stat-value">
+                    {FMT.money.format(propertyStats.totalMonthlyIncome)}
+                  </span>
+                  <span className="quick-stat-label">ج.م / شهر</span>
+                </div>
+              </div>
+            )}
 
             <button disabled={propsQuery.isLoading} className="add-property-btn" onClick={() => { addPropertyModalRef.current.showModal() }}>
                 <Plus size={18} strokeWidth={2} />
@@ -194,16 +242,18 @@ export function Properties() {
                           <span className="stat-label">وحدات</span>
                       </div>
 
-                      <div className="stat-item" style={{ gridRow: "span 2", backgroundColor: "#dcefff" }}>
-                          <span className="stat-value main-stat">
-                            {FMT.money.format(property.units.contracts.income)}
-                            <span className="currency-eg small">
-                              <span className="currency-line">جنــيــه</span>
-                              <span className="currency-line">مصري</span>
+                      {userIsAdmin && (
+                        <div className="stat-item" style={{ gridRow: "span 2", backgroundColor: "#dcefff" }}>
+                            <span className="stat-value main-stat money">
+                              {FMT.money.format(property.units.contracts.income)}
+                              <span className="currency-eg small">
+                                <span className="currency-line">جنــيــه</span>
+                                <span className="currency-line">مصري</span>
+                              </span>
                             </span>
-                          </span>
-                          <span className="stat-label">دخل الشهري</span>
-                      </div>
+                            <span className="stat-label">دخل الشهري</span>
+                        </div>
+                      )}
                       
                       <div className="stat-item">
                           <span className="stat-value">{property.units.contracts.count}</span>
@@ -245,7 +295,6 @@ export function Properties() {
 export default function Dashboard() {
   return (
     <div className="dashboard-page">
-      <StatsOverview />
       <Properties />
     </div>
   )

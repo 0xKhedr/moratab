@@ -3,10 +3,10 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 
 //- TanStack Query
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 //- Globals
-import { server } from '@lib/index.js';
+import { server, isAdmin } from '@lib/index.js';
 
 //- Assets & Styles
 import './Payments.css';
@@ -19,6 +19,8 @@ import {
   Building2,
   Home,
   Filter,
+  RefreshCw,
+  Trash2,
 } from 'lucide-react';
 
 //- Constants
@@ -58,10 +60,74 @@ export default function Payments() {
   const [selectedSection, setSelectedSection] = useState('schedule'); // 'schedule' or 'thisMonth'
   const [scheduleFilter, setScheduleFilter] = useState('all'); // 'all', 'overdue', 'due', 'future'
   const [purposeFilter, setPurposeFilter] = useState('medical'); // for thisMonth section
+  const [propertyFilter, setPropertyFilter] = useState('all'); // for thisMonth section - property filter
+  const userIsAdmin = isAdmin();
+  const queryClient = useQueryClient();
+
+  // Revise mutation - fixes all contract payments
+  const reviseMutation = useMutation({
+    mutationFn: async () => {
+      const response = await server.post('contracts/revise');
+      return response.data;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries(['payments']);
+      const summary = data.data.summary;
+      alert(
+        `تمت مراجعة المدفوعات بنجاح!\n\n` +
+        `العقود المعالجة: ${summary.contractsProcessed}\n` +
+        `مدفوعات مضافة: ${summary.paymentsAdded}\n` +
+        `مدفوعات محدثة: ${summary.paymentsUpdated}\n` +
+        `مدفوعات محذوفة: ${summary.paymentsDeleted}\n` +
+        (summary.errors.length > 0 ? `\nأخطاء: ${summary.errors.length}` : '')
+      );
+    },
+    onError: (error) => {
+      alert('فشلت عملية المراجعة: ' + (error.response?.data?.message || error.message));
+    },
+  });
+
+  // Delete payment mutation
+  const deletePaymentMutation = useMutation({
+    mutationFn: async (paymentId) => {
+      const response = await server.delete(`payments/${paymentId}`);
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries(['payments']);
+    },
+    onError: (error) => {
+      alert('فشل حذف المدفوع: ' + (error.response?.data?.message || error.message));
+    },
+  });
+
+  const handleRevise = () => {
+    if (window.confirm('هل أنت متأكد من مراجعة جميع المدفوعات؟\nسيتم إضافة/تحديث/حذف المدفوعات حسب الحاجة.')) {
+      reviseMutation.mutate();
+    }
+  };
+
+  const handleDeletePayment = (paymentId) => {
+    if (window.confirm('هل أنت متأكد من حذف هذا المدفوع؟')) {
+      deletePaymentMutation.mutate(paymentId);
+    }
+  };
+
+  // Fetch properties for the filter dropdown
+  const { data: propertiesData } = useQuery({
+    queryKey: ['properties-list'],
+    queryFn: async () => {
+      const response = await server.get('users/0/properties');
+      return response.data.data.properties;
+    },
+    enabled: selectedSection === 'thisMonth', // Only fetch when on thisMonth section
+  });
+
+  const properties = propertiesData || [];
 
   // Fetch payments based on selected section
   const { data: paymentsData, isLoading } = useQuery({
-    queryKey: ['payments', selectedSection, purposeFilter],
+    queryKey: ['payments', selectedSection, purposeFilter, propertyFilter],
     queryFn: async () => {
       if (selectedSection === 'schedule') {
         // Fetch scheduled payments (overdue, due, and future up to 3 days)
@@ -107,6 +173,12 @@ export default function Payments() {
       }
     }
     
+    // For thisMonth section: apply property filter
+    if (selectedSection === 'thisMonth' && propertyFilter !== 'all') {
+      const paymentPropertyId = payment.contract?.unit?.property?._id;
+      if (paymentPropertyId !== propertyFilter) return false;
+    }
+    
     return true;
   });
 
@@ -144,6 +216,17 @@ export default function Payments() {
           <h1>المدفوعات</h1>
           <p>متابعة ومعالجة المدفوعات المستحقة لكل عقود الإيجار.</p>
         </div>
+        {userIsAdmin && (
+          <button 
+            className="revise-btn"
+            onClick={handleRevise}
+            disabled={reviseMutation.isPending}
+            title="مراجعة وإصلاح جميع المدفوعات"
+          >
+            <RefreshCw size={18} strokeWidth={1.5} className={reviseMutation.isPending ? 'spinning' : ''} />
+            {reviseMutation.isPending ? 'جاري المراجعة...' : 'مراجعة المدفوعات'}
+          </button>
+        )}
       </header>
 
       {/* Section Selection */}
@@ -182,87 +265,107 @@ export default function Payments() {
             </select>
           </div>
         ) : (
-          <div className="filter-group">
-            <Filter size={16} strokeWidth={1.5} />
-            <label>الغرض:</label>
-            <select 
-              value={purposeFilter} 
-              onChange={(e) => setPurposeFilter(e.target.value)}
-              className="filter-select"
-            >
-              {purposeOptions.map(option => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          <>
+            <div className="filter-group">
+              <Filter size={16} strokeWidth={1.5} />
+              <label>الغرض:</label>
+              <select 
+                value={purposeFilter} 
+                onChange={(e) => setPurposeFilter(e.target.value)}
+                className="filter-select"
+              >
+                {purposeOptions.map(option => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="filter-group">
+              <Building2 size={16} strokeWidth={1.5} />
+              <label>العقار:</label>
+              <select 
+                value={propertyFilter} 
+                onChange={(e) => setPropertyFilter(e.target.value)}
+                className="filter-select"
+              >
+                <option value="all">جميع العقارات</option>
+                {properties.map(property => (
+                  <option key={property._id} value={property._id}>
+                    {property.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </>
         )}
       </div>
 
-      {/* Summary Cards */}
-      <section className="summary-grid">
-        <article className="summary-card">
-          <div className="summary-icon neutral">
-            <CreditCard strokeWidth={1.5} />
-          </div>
-          <div>
-            <h2>
-              {FMT.money.format(summary.total)} 
-              <span className="currency-eg">
-                <span className="currency-line">جنيه</span>
-                <span className="currency-line">مصري</span>
-              </span>
-            </h2>
-            <p>إجمالي المدفوعات</p>
-          </div>
-        </article>
-        <article className="summary-card">
-          <div className="summary-icon warning">
-            <AlertCircle strokeWidth={1.5} />
-          </div>
-          <div>
-            <h2>
-              {FMT.money.format(summary.overdue)} 
-              <span className="currency-eg">
-                <span className="currency-line">جنيه</span>
-                <span className="currency-line">مصري</span>
-              </span>
-            </h2>
-            <p>المدفوعات المتأخرة</p>
-          </div>
-        </article>
-        <article className="summary-card">
-          <div className="summary-icon info">
-            <Clock strokeWidth={1.5} />
-          </div>
-          <div>
-            <h2>
-              {FMT.money.format(summary.due)} 
-              <span className="currency-eg">
-                <span className="currency-line">جنيه</span>
-                <span className="currency-line">مصري</span>
-              </span>
-            </h2>
-            <p>المستحقة اليوم</p>
-          </div>
-        </article>
-        <article className="summary-card">
-          <div className="summary-icon success">
-            <Calendar strokeWidth={1.5} />
-          </div>
-          <div>
-            <h2>
-              {FMT.money.format(summary.future)} 
-              <span className="currency-eg">
-                <span className="currency-line">جنيه</span>
-                <span className="currency-line">مصري</span>
-              </span>
-            </h2>
-            <p>المدفوعات القادمة</p>
-          </div>
-        </article>
-      </section>
+      {/* Summary Cards - Only visible for admin users */}
+      {userIsAdmin && (
+        <section className="summary-grid">
+          <article className="summary-card">
+            <div className="summary-icon neutral">
+              <CreditCard strokeWidth={1.5} />
+            </div>
+            <div>
+              <h2>
+                {FMT.money.format(summary.total)} 
+                <span className="currency-eg">
+                  <span className="currency-line">جنيه</span>
+                  <span className="currency-line">مصري</span>
+                </span>
+              </h2>
+              <p>إجمالي المدفوعات</p>
+            </div>
+          </article>
+          <article className="summary-card">
+            <div className="summary-icon warning">
+              <AlertCircle strokeWidth={1.5} />
+            </div>
+            <div>
+              <h2>
+                {FMT.money.format(summary.overdue)} 
+                <span className="currency-eg">
+                  <span className="currency-line">جنيه</span>
+                  <span className="currency-line">مصري</span>
+                </span>
+              </h2>
+              <p>المدفوعات المتأخرة</p>
+            </div>
+          </article>
+          <article className="summary-card">
+            <div className="summary-icon info">
+              <Clock strokeWidth={1.5} />
+            </div>
+            <div>
+              <h2>
+                {FMT.money.format(summary.due)} 
+                <span className="currency-eg">
+                  <span className="currency-line">جنيه</span>
+                  <span className="currency-line">مصري</span>
+                </span>
+              </h2>
+              <p>المستحقة اليوم</p>
+            </div>
+          </article>
+          <article className="summary-card">
+            <div className="summary-icon success">
+              <Calendar strokeWidth={1.5} />
+            </div>
+            <div>
+              <h2>
+                {FMT.money.format(summary.future)} 
+                <span className="currency-eg">
+                  <span className="currency-line">جنيه</span>
+                  <span className="currency-line">مصري</span>
+                </span>
+              </h2>
+              <p>المدفوعات القادمة</p>
+            </div>
+          </article>
+        </section>
+      )}
 
       {/* Payments Table */}
       <section className="payments-table">
@@ -315,6 +418,14 @@ export default function Payments() {
                     </Link>
                     <button type="button" className="primary-button">
                       تسجيل الدفع
+                    </button>
+                    <button 
+                      type="button" 
+                      className="danger-button"
+                      onClick={() => handleDeletePayment(payment._id)}
+                      title="حذف المدفوع"
+                    >
+                      <Trash2 size={16} strokeWidth={1.5} />
                     </button>
                   </span>
                 </div>

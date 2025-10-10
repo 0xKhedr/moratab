@@ -9,6 +9,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import './main.css';
 
 import {
+  Auth,
   Contract,
   Frame,
   Dashboard,
@@ -16,6 +17,8 @@ import {
   Property,
   Unit,
 } from '@pages/index.js';
+
+import ProtectedRoute from './components/ProtectedRoute.jsx';
 
 
 
@@ -30,7 +33,15 @@ const queryClient = new QueryClient({
 
 const router = createBrowserRouter([
   {
-    element: <Frame />,
+    path: '/auth',
+    element: <Auth />,
+  },
+  {
+    element: (
+      <ProtectedRoute>
+        <Frame />
+      </ProtectedRoute>
+    ),
     children: [
       { 
         path: '/',

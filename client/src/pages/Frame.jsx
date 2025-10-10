@@ -1,11 +1,14 @@
 //- React Ecosystem
-import { NavLink, Outlet, } from 'react-router';
+import { NavLink, Outlet, useNavigate } from 'react-router';
+
+//- Globals
+import Cookies from 'js-cookie';
 
 //- Assets & Styles
 import './Frame.css';
 import {
-    Loader, Home, ClockAlert, Calendar,
-    User,
+    Loader, Home, ClockAlert,
+    LogOut,
 } from 'lucide-react';
 
 //- Constants
@@ -25,6 +28,13 @@ const NAV = [
 
 
 function Header() {
+    const navigate = useNavigate();
+
+    const handleLogout = () => {
+        Cookies.remove('jwt');
+        navigate('/auth');
+    };
+
     return (
         <header className="main-header">
             <h1 className="header-title">مُرَتّب</h1>
@@ -44,8 +54,8 @@ function Header() {
                 ))}
             </nav>
 
-            <button className="header-link">
-                <User strokeWidth={1.5} />
+            <button className="header-link" onClick={handleLogout} title="تسجيل الخروج">
+                <LogOut strokeWidth={1.5} />
             </button>
         </header>
     );
