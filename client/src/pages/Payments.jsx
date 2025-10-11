@@ -107,6 +107,25 @@ export default function Payments() {
     },
   });
 
+  // Mark payment as paid mutation
+  const markPaidMutation = useMutation({
+    mutationFn: async ({ paymentId, amount, date }) => {
+      const response = await server.patch(`payments/${paymentId}`, {
+        actual: {
+          amount: amount,
+          date: date || new Date().toISOString()
+        }
+      });
+      return response.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries(['payments']);
+    },
+    onError: (error) => {
+      alert('فشل تسجيل الدفع: ' + (error.response?.data?.message || error.message));
+    },
+  });
+
   const handleRevise = () => {
     if (window.confirm('هل أنت متأكد من مراجعة جميع المدفوعات؟\nسيتم إضافة/تحديث/حذف المدفوعات حسب الحاجة.')) {
       reviseMutation.mutate();
@@ -116,6 +135,17 @@ export default function Payments() {
   const handleDeletePayment = (paymentId) => {
     if (window.confirm('هل أنت متأكد من حذف هذا المدفوع؟')) {
       deletePaymentMutation.mutate(paymentId);
+    }
+  };
+
+  const handleMarkPaid = (payment) => {
+    const amount = payment.due.amount;
+    if (window.confirm(`هل تريد تسجيل دفع بقيمة ${FMT.money.format(amount)} ج.م؟`)) {
+      markPaidMutation.mutate({
+        paymentId: payment._id,
+        amount: amount,
+        date: new Date().toISOString()
+      });
     }
   };
 
@@ -656,10 +686,18 @@ export default function Payments() {
                     {meta.label}
                   </span>
                   <span className="actions">
-                    <Link to={`/contracts/${payment.contract?._id}`} className="text-button">
+                    <Link 
+                      to={`/properties/${payment.contract?.unit?.property?._id}/units/${payment.contract?.unit?._id}/contracts/${payment.contract?._id}`} 
+                      className="text-button"
+                    >
                       تفاصيل العقد
                     </Link>
-                    <button type="button" className="primary-button">
+                    <button 
+                      type="button" 
+                      className="primary-button"
+                      onClick={() => handleMarkPaid(payment)}
+                      disabled={markPaidMutation.isPending}
+                    >
                       تسجيل الدفع
                     </button>
                     <button 
