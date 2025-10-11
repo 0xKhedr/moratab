@@ -36,6 +36,11 @@ const FMT = {
 };
 
 const statusMap = {
+  paid: {
+    label: 'مدفوع',
+    icon: CheckCircle,
+    className: 'paid',
+  },
   overdue: {
     label: 'متأخر',
     icon: AlertCircle,
@@ -408,6 +413,9 @@ export default function Payments() {
 
   // Filter payments based on section and filters
   const filteredPayments = payments.filter(payment => {
+    // Filter out paid payments from both sections
+    if (payment.actual) return false;
+
     // Filter out specific property for non-admin users
     if (!userIsAdmin) {
       const paymentPropertyId = payment.contract?.unit?.property?._id;
@@ -416,12 +424,8 @@ export default function Payments() {
       }
     }
 
-    // For schedule section: only show unpaid payments
+    // For schedule section: apply schedule filter (overdue, due, future)
     if (selectedSection === 'schedule') {
-      // Filter out paid payments
-      if (payment.actual) return false;
-      
-      // Apply schedule filter (overdue, due, future)
       if (scheduleFilter !== 'all') {
         const status = getPaymentStatus(payment);
         if (status !== scheduleFilter) return false;
