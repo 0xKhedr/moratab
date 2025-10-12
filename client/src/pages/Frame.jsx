@@ -7,7 +7,7 @@ import Cookies from 'js-cookie';
 //- Assets & Styles
 import './Frame.css';
 import {
-    Loader, Home, ClockAlert,
+    Loader, Home, ClockAlert, Bell,
     LogOut,
 } from 'lucide-react';
 
@@ -22,6 +22,11 @@ const NAV = [
         path: 'payments',
         label: 'المدفوعات',
         icon: ClockAlert,
+    },
+    {
+        path: 'notifications',
+        label: 'الإشعارات',
+        icon: Bell,
     },
 ];
 

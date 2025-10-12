@@ -221,8 +221,8 @@ paymentsRouter.get('/this-month', async (req, res) => {
         { $set: {
             contract: { $arrayElemAt: ['$contract', 0], },
         }},
-        // Filter by purpose if specified
-        ...(purposeFilter ? [
+        // Filter by purpose if specified and not 'all'
+        ...(purposeFilter && purposeFilter !== 'all' ? [
             { $match: {
                 $or: [
                     { 'contract.purpose': purposeFilter },
@@ -237,6 +237,92 @@ paymentsRouter.get('/this-month', async (req, res) => {
     res.status(200).json({
         status: 'success',
         message: `Fetched ${payments.length} payment(s) for this month`,
+        data: { payments, },
+    });
+});
+
+// Get ALL payments for this month (including paid ones)
+paymentsRouter.get('/this-month-all', async (req, res) => {
+    const today = new Date();
+    const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+    startOfMonth.setHours(0, 0, 0, 0);
+    
+    const endOfMonth = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+    endOfMonth.setHours(0, 0, 0, 0);
+
+    // Get purpose filter from query params
+    const purposeFilter = req.query.purpose;
+
+    const matchStage = {
+        'due.date': { 
+            $gte: startOfMonth,
+            $lt: endOfMonth,
+        },
+    };
+
+    const payments = await Payment.aggregate([
+        { $match: matchStage },
+        { $lookup: {
+            from: 'contracts',
+            localField: 'contract',
+            foreignField: '_id',
+            pipeline: [
+                { $lookup: {
+                    from: 'units',
+                    localField: 'unit',
+                    foreignField: '_id',
+                    pipeline: [
+                        { $lookup: {
+                            from: 'properties',
+                            localField: 'property',
+                            foreignField: '_id',
+                            pipeline: [
+                                { $limit: 1, },
+                                { $project: {
+                                    name: 1,
+                                    purpose: 1,
+                                }},
+                            ],
+                            as: 'property',
+                        }},
+                        { $limit: 1, },
+                        { $project: {
+                            name: 1,
+                            position: 1,
+                            purpose: 1,
+                            property: { $arrayElemAt: ['$property', 0], },
+                        }},
+                    ],
+                    as: 'unit',
+                }},
+                { $limit: 1, },
+                { $project: {
+                    client: 1,
+                    purpose: 1,
+                    unit: { $arrayElemAt: ['$unit', 0], },
+                }},
+            ],
+            as: 'contract',
+        }},
+        { $set: {
+            contract: { $arrayElemAt: ['$contract', 0], },
+        }},
+        // Filter by purpose if specified and not 'all'
+        ...(purposeFilter && purposeFilter !== 'all' ? [
+            { $match: {
+                $or: [
+                    { 'contract.purpose': purposeFilter },
+                    { 'contract.unit.purpose': purposeFilter },
+                    { 'contract.unit.property.purpose': purposeFilter },
+                ],
+            }},
+        ] : []),
+        { $sort: { 'due.date': 1 } },
+    ]);
+
+    res.status(200).json({
+        status: 'success',
+        message: `Fetched ${payments.length} payment(s) for this month (including paid)`,
         data: { payments, },
     });
 });

@@ -26,7 +26,6 @@ import {
   RefreshCw,
   Trash2,
   FileDown,
-  Share2,
 } from 'lucide-react';
 
 //- Constants
@@ -68,10 +67,10 @@ const purposeOptions = [
 ];
 
 export default function Payments() {
-  const [selectedSection, setSelectedSection] = useState('schedule'); // 'schedule' or 'thisMonth'
+  const [selectedSection, setSelectedSection] = useState('required'); // 'schedule', 'required', or 'total'
   const [scheduleFilter, setScheduleFilter] = useState('all'); // 'all', 'overdue', 'due', 'future'
-  const [purposeFilter, setPurposeFilter] = useState('medical'); // for thisMonth section
-  const [propertyFilter, setPropertyFilter] = useState('all'); // for thisMonth section - property filter
+  const [purposeFilter, setPurposeFilter] = useState('all'); // for required/total sections
+  const [propertyFilter, setPropertyFilter] = useState('all'); // for required/total sections
   const userIsAdmin = isAdmin();
   const queryClient = useQueryClient();
 
@@ -159,7 +158,12 @@ export default function Payments() {
     // Create a printable version
     const printWindow = window.open('', '_blank');
     const currentDate = new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
-    const sectionTitle = selectedSection === 'schedule' ? 'الجدول الزمني' : 'هذا الشهر';
+    const sectionTitles = {
+      'schedule': 'الجدول الزمني',
+      'required': 'المطلوب هذا الشهر',
+      'total': 'الإجمالي هذا الشهر'
+    };
+    const sectionTitle = sectionTitles[selectedSection];
     
     // Build filter description
     let filterDescription = '';
@@ -170,9 +174,11 @@ export default function Payments() {
         'future': 'القادمة'
       };
       filterDescription = ` - ${filterLabels[scheduleFilter]}`;
-    } else if (selectedSection === 'thisMonth') {
-      const purposeLabel = purposeOptions.find(opt => opt.value === purposeFilter)?.label || '';
-      filterDescription = ` - ${purposeLabel}`;
+    } else if (selectedSection === 'required' || selectedSection === 'total') {
+      if (purposeFilter !== 'all') {
+        const purposeLabel = purposeOptions.find(opt => opt.value === purposeFilter)?.label || '';
+        filterDescription = ` - ${purposeLabel}`;
+      }
       
       if (propertyFilter !== 'all') {
         const propertyName = properties.find(p => p._id === propertyFilter)?.name || '';
@@ -354,12 +360,6 @@ export default function Payments() {
     printWindow.document.close();
   };
 
-  // Share function - generates PDF and shares it
-  const handleShare = async () => {
-    // Just open the same printable version and let user share from there
-    handleExportPDF();
-  };
-
   // Fetch properties for the filter dropdown
   const { data: propertiesData } = useQuery({
     queryKey: ['properties-list'],
@@ -367,15 +367,19 @@ export default function Payments() {
       const response = await server.get('users/0/properties');
       return response.data.data.properties;
     },
-    enabled: selectedSection === 'thisMonth', // Only fetch when on thisMonth section
+    enabled: selectedSection === 'required' || selectedSection === 'total', // Fetch for both new sections
   });
 
-  // Filter out specific property for non-admin users
-  const properties = propertiesData 
+  // Filter properties by purpose if a purpose is selected
+  const allProperties = propertiesData 
     ? userIsAdmin 
       ? propertiesData 
       : propertiesData.filter(p => p._id !== '68e12428f9907514fecb6229')
     : [];
+
+  const properties = purposeFilter !== 'all'
+    ? allProperties.filter(p => p.purpose === purposeFilter)
+    : allProperties;
 
   // Fetch payments based on selected section
   const { data: paymentsData, isLoading } = useQuery({
@@ -385,9 +389,13 @@ export default function Payments() {
         // Fetch scheduled payments (overdue, due, and future up to 3 days)
         const response = await server.get('payments/schedule');
         return response.data.data.payments;
-      } else {
-        // Fetch this month's payments filtered by purpose
+      } else if (selectedSection === 'required') {
+        // Fetch this month's UNPAID payments filtered by purpose
         const response = await server.get(`payments/this-month?purpose=${purposeFilter}`);
+        return response.data.data.payments;
+      } else {
+        // Fetch this month's ALL payments (paid and unpaid) filtered by purpose
+        const response = await server.get(`payments/this-month-all?purpose=${purposeFilter}`);
         return response.data.data.payments;
       }
     },
@@ -413,8 +421,9 @@ export default function Payments() {
 
   // Filter payments based on section and filters
   const filteredPayments = payments.filter(payment => {
-    // Filter out paid payments from both sections
-    if (payment.actual) return false;
+    // For 'total' section, show all payments (paid and unpaid)
+    // For other sections, filter out paid payments
+    if (selectedSection !== 'total' && payment.actual) return false;
 
     // Filter out specific property for non-admin users
     if (!userIsAdmin) {
@@ -432,8 +441,8 @@ export default function Payments() {
       }
     }
     
-    // For thisMonth section: apply property filter
-    if (selectedSection === 'thisMonth' && propertyFilter !== 'all') {
+    // For required/total sections: apply property filter
+    if ((selectedSection === 'required' || selectedSection === 'total') && propertyFilter !== 'all') {
       const paymentPropertyId = payment.contract?.unit?.property?._id;
       if (paymentPropertyId !== propertyFilter) return false;
     }
@@ -450,11 +459,21 @@ export default function Payments() {
       if (status === 'overdue') acc.overdue += amount;
       if (status === 'due') acc.due += amount;
       if (status === 'future') acc.future += amount;
+      
+      // For total section, track paid vs unpaid
+      if (selectedSection === 'total') {
+        if (payment.actual) {
+          acc.paid += payment.actual.amount || amount;
+        } else {
+          acc.unpaid += amount;
+        }
+      }
+      
       acc.total += amount;
       
       return acc;
     },
-    { total: 0, overdue: 0, due: 0, future: 0 }
+    { total: 0, overdue: 0, due: 0, future: 0, paid: 0, unpaid: 0 }
   );
 
   if (isLoading) {
@@ -476,14 +495,6 @@ export default function Payments() {
           <p>متابعة ومعالجة المدفوعات المستحقة لكل عقود الإيجار.</p>
         </div>
         <div className="header-actions">
-          <button 
-            className="share-btn"
-            onClick={handleShare}
-            title="مشاركة التقرير"
-          >
-            <Share2 size={18} strokeWidth={1.5} />
-            مشاركة
-          </button>
           <button 
             className="export-btn"
             onClick={handleExportPDF}
@@ -516,11 +527,18 @@ export default function Payments() {
           الجدول الزمني
         </button>
         <button
-          className={`section-btn ${selectedSection === 'thisMonth' ? 'active' : ''}`}
-          onClick={() => setSelectedSection('thisMonth')}
+          className={`section-btn ${selectedSection === 'required' ? 'active' : ''}`}
+          onClick={() => setSelectedSection('required')}
         >
           <Clock size={18} strokeWidth={1.5} />
-          هذا الشهر
+          المطلوب هذا الشهر
+        </button>
+        <button
+          className={`section-btn ${selectedSection === 'total' ? 'active' : ''}`}
+          onClick={() => setSelectedSection('total')}
+        >
+          <CreditCard size={18} strokeWidth={1.5} />
+          الإجمالي هذا الشهر
         </button>
       </div>
 
@@ -548,9 +566,13 @@ export default function Payments() {
               <label>الغرض:</label>
               <select 
                 value={purposeFilter} 
-                onChange={(e) => setPurposeFilter(e.target.value)}
+                onChange={(e) => {
+                  setPurposeFilter(e.target.value);
+                  setPropertyFilter('all'); // Reset property filter when purpose changes
+                }}
                 className="filter-select"
               >
+                <option value="all">جميع الأغراض</option>
                 {purposeOptions.map(option => (
                   <option key={option.value} value={option.value}>
                     {option.label}
@@ -581,66 +603,131 @@ export default function Payments() {
       {/* Summary Cards - Only visible for admin users */}
       {userIsAdmin && (
         <section className="summary-grid">
-          <article className="summary-card">
-            <div className="summary-icon neutral">
-              <CreditCard strokeWidth={1.5} />
-            </div>
-            <div>
-              <h2>
-                {FMT.money.format(summary.total)} 
-                <span className="currency-eg">
-                  <span className="currency-line">جنيه</span>
-                  <span className="currency-line">مصري</span>
-                </span>
-              </h2>
-              <p>إجمالي المدفوعات</p>
-            </div>
-          </article>
-          <article className="summary-card">
-            <div className="summary-icon warning">
-              <AlertCircle strokeWidth={1.5} />
-            </div>
-            <div>
-              <h2>
-                {FMT.money.format(summary.overdue)} 
-                <span className="currency-eg">
-                  <span className="currency-line">جنيه</span>
-                  <span className="currency-line">مصري</span>
-                </span>
-              </h2>
-              <p>المدفوعات المتأخرة</p>
-            </div>
-          </article>
-          <article className="summary-card">
-            <div className="summary-icon info">
-              <Clock strokeWidth={1.5} />
-            </div>
-            <div>
-              <h2>
-                {FMT.money.format(summary.due)} 
-                <span className="currency-eg">
-                  <span className="currency-line">جنيه</span>
-                  <span className="currency-line">مصري</span>
-                </span>
-              </h2>
-              <p>المستحقة اليوم</p>
-            </div>
-          </article>
-          <article className="summary-card">
-            <div className="summary-icon success">
-              <Calendar strokeWidth={1.5} />
-            </div>
-            <div>
-              <h2>
-                {FMT.money.format(summary.future)} 
-                <span className="currency-eg">
-                  <span className="currency-line">جنيه</span>
-                  <span className="currency-line">مصري</span>
-                </span>
-              </h2>
-              <p>المدفوعات القادمة</p>
-            </div>
-          </article>
+          {selectedSection === 'total' ? (
+            // Stats for "Total This Month" section
+            <>
+              <article className="summary-card">
+                <div className="summary-icon neutral">
+                  <CreditCard strokeWidth={1.5} />
+                </div>
+                <div>
+                  <h2>
+                    {FMT.money.format(summary.total)} 
+                    <span className="currency-eg">
+                      <span className="currency-line">جنيه</span>
+                      <span className="currency-line">مصري</span>
+                    </span>
+                  </h2>
+                  <p>إجمالي المدفوعات</p>
+                </div>
+              </article>
+              <article className="summary-card">
+                <div className="summary-icon success">
+                  <CheckCircle strokeWidth={1.5} />
+                </div>
+                <div>
+                  <h2>
+                    {FMT.money.format(summary.paid)} 
+                    <span className="currency-eg">
+                      <span className="currency-line">جنيه</span>
+                      <span className="currency-line">مصري</span>
+                    </span>
+                  </h2>
+                  <p>المدفوعات المحصلة</p>
+                </div>
+              </article>
+              <article className="summary-card">
+                <div className="summary-icon warning">
+                  <AlertCircle strokeWidth={1.5} />
+                </div>
+                <div>
+                  <h2>
+                    {FMT.money.format(summary.unpaid)} 
+                    <span className="currency-eg">
+                      <span className="currency-line">جنيه</span>
+                      <span className="currency-line">مصري</span>
+                    </span>
+                  </h2>
+                  <p>المدفوعات المستحقة</p>
+                </div>
+              </article>
+              <article className="summary-card">
+                <div className="summary-icon info">
+                  <Calendar strokeWidth={1.5} />
+                </div>
+                <div>
+                  <h2>
+                    {summary.paid > 0 ? Math.round((summary.paid / summary.total) * 100) : 0}%
+                  </h2>
+                  <p>نسبة التحصيل</p>
+                </div>
+              </article>
+            </>
+          ) : (
+            // Stats for "Schedule" and "Required This Month" sections
+            <>
+              <article className="summary-card">
+                <div className="summary-icon neutral">
+                  <CreditCard strokeWidth={1.5} />
+                </div>
+                <div>
+                  <h2>
+                    {FMT.money.format(summary.total)} 
+                    <span className="currency-eg">
+                      <span className="currency-line">جنيه</span>
+                      <span className="currency-line">مصري</span>
+                    </span>
+                  </h2>
+                  <p>إجمالي المدفوعات</p>
+                </div>
+              </article>
+              <article className="summary-card">
+                <div className="summary-icon warning">
+                  <AlertCircle strokeWidth={1.5} />
+                </div>
+                <div>
+                  <h2>
+                    {FMT.money.format(summary.overdue)} 
+                    <span className="currency-eg">
+                      <span className="currency-line">جنيه</span>
+                      <span className="currency-line">مصري</span>
+                    </span>
+                  </h2>
+                  <p>المدفوعات المتأخرة</p>
+                </div>
+              </article>
+              <article className="summary-card">
+                <div className="summary-icon info">
+                  <Clock strokeWidth={1.5} />
+                </div>
+                <div>
+                  <h2>
+                    {FMT.money.format(summary.due)} 
+                    <span className="currency-eg">
+                      <span className="currency-line">جنيه</span>
+                      <span className="currency-line">مصري</span>
+                    </span>
+                  </h2>
+                  <p>المستحقة اليوم</p>
+                </div>
+              </article>
+              <article className="summary-card">
+                <div className="summary-icon success">
+                  <Calendar strokeWidth={1.5} />
+                </div>
+                <div>
+                  <h2>
+                    {FMT.money.format(summary.future)} 
+                    <span className="currency-eg">
+                      <span className="currency-line">جنيه</span>
+                      <span className="currency-line">مصري</span>
+                    </span>
+                  </h2>
+                  <p>المدفوعات القادمة</p>
+                </div>
+              </article>
+            </>
+          )}
         </section>
       )}
 
@@ -674,7 +761,13 @@ export default function Payments() {
                     {payment.contract?.unit?.property?.name || 'غير محدد'}
                     <span className="unit-separator">•</span>
                     <Home size={14} strokeWidth={1.5} />
-                    وحدة {payment.contract?.unit?.position?.number || payment.contract?.unit?.name || 'غير محدد'}
+                    وحدة {
+                      payment.contract?.unit?.position?.number 
+                        ? (typeof payment.contract.unit.position === 'object' 
+                            ? `${payment.contract.unit.position.number} - دور ${payment.contract.unit.position.floor}`
+                            : payment.contract.unit.position.number)
+                        : payment.contract?.unit?.name || 'غير محدد'
+                    }
                   </span>
                   <span>{payment.contract?.client || 'غير محدد'}</span>
                   <span>{FMT.date.format(new Date(payment.due.date))}</span>

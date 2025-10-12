@@ -8,6 +8,68 @@ import {
 
 const contractsRouter = Router();
 
+// Get expiring contracts (contracts expiring within a specified number of days, default 30)
+contractsRouter.get('/expiring', async (req, res) => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    const daysAhead = parseInt(req.query.days) || 30;
+    const futureDate = new Date(today);
+    futureDate.setDate(futureDate.getDate() + daysAhead);
+
+    const contracts = await Contract.aggregate([
+        { $match: {
+            end: { 
+                $gt: today,  // Not expired yet
+                $lte: futureDate  // Expires within the timeframe
+            },
+        }},
+        { $lookup: {
+            from: 'units',
+            localField: 'unit',
+            foreignField: '_id',
+            pipeline: [
+                { $limit: 1, },
+                { $lookup: {
+                    from: 'properties',
+                    localField: 'property',
+                    foreignField: '_id',
+                    pipeline: [
+                        { $limit: 1, },
+                        { $project: {
+                            _id: 1,
+                            name: 1,
+                        }},
+                    ],
+                    as: 'property',
+                }},
+                { $set: {
+                    property: { $arrayElemAt: ['$property', 0], },
+                }},
+                { $project: {
+                    _id: 1,
+                    name: 1,
+                    position: 1,
+                    property: 1,
+                }},
+            ],
+            as: 'unit',
+        }},
+        { $set: {
+            unit: { $arrayElemAt: ['$unit', 0], },
+        }},
+        { $sort: {
+            end: 1,  // Sort by end date, soonest first
+        }},
+    ]);
+
+    res.status(200).json({
+        status: 'success',
+        message: `Fetched ${contracts.length} expiring contracts`,
+        data: { contracts, },
+    });
+});
+
 contractsRouter.get('/', async (req, res) => {
     const contracts = await Contract.find({}, {}, {
         lean: true,

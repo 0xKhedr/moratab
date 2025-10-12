@@ -1,0 +1,339 @@
+/* Notifications Page */
+.notifications-page {
+  padding: 2rem;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.notifications-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.notifications-count {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.5rem;
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: white;
+  border-radius: 50px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+}
+
+.notifications-loading,
+.notifications-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  padding: 4rem 2rem;
+  text-align: center;
+  color: #6b7280;
+}
+
+.notifications-error {
+  color: #ef4444;
+}
+
+/* Expiring Contracts Section */
+.expiring-contracts-section {
+  background: white;
+  border-radius: 16px;
+  padding: 2rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.section-header {
+  margin-bottom: 2rem;
+  border-bottom: 2px solid #f3f4f6;
+  padding-bottom: 1.5rem;
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+  color: #1f2937;
+}
+
+.section-title h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.section-description {
+  color: #6b7280;
+  font-size: 0.95rem;
+  margin: 0;
+  padding-right: 2.25rem;
+}
+
+/* No Notifications State */
+.no-notifications {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 4rem 2rem;
+  text-align: center;
+  color: #9ca3af;
+}
+
+.no-notifications h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #6b7280;
+  margin: 0;
+}
+
+.no-notifications p {
+  font-size: 0.95rem;
+  margin: 0;
+}
+
+/* Contracts List */
+.contracts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+/* Contract Notification Card */
+.contract-notification-card {
+  display: flex;
+  align-items: stretch;
+  background: white;
+  border-radius: 12px;
+  border: 2px solid #e5e7eb;
+  overflow: hidden;
+  transition: all 0.2s ease;
+  text-decoration: none;
+  color: inherit;
+}
+
+.contract-notification-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+  border-color: #d1d5db;
+}
+
+/* Urgency Indicator */
+.card-urgency-indicator {
+  width: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.contract-notification-card.critical .card-urgency-indicator {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+}
+
+.contract-notification-card.warning .card-urgency-indicator {
+  background: linear-gradient(135deg, #eab308 0%, #ca8a04 100%);
+}
+
+.contract-notification-card.info .card-urgency-indicator {
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+}
+
+.card-urgency-indicator svg {
+  color: white;
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+
+/* Card Content */
+.card-content {
+  flex: 1;
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.contract-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.contract-client {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #1f2937;
+  margin: 0 0 0.5rem 0;
+}
+
+.contract-location {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #6b7280;
+  font-size: 0.9rem;
+  flex-wrap: wrap;
+}
+
+.contract-location .separator {
+  color: #d1d5db;
+}
+
+.unit-position {
+  font-weight: 500;
+  color: #4b5563;
+}
+
+/* Days Remaining Badge */
+.days-remaining {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 1.25rem;
+  border-radius: 10px;
+  min-width: 120px;
+  text-align: center;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.days-remaining.critical {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  color: #d97706;
+  border: 2px solid #fde68a;
+}
+
+.days-remaining.warning {
+  background: linear-gradient(135deg, #fefce8 0%, #fef9c3 100%);
+  color: #ca8a04;
+  border: 2px solid #fef08a;
+}
+
+.days-remaining.info {
+  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+  color: #2563eb;
+  border: 2px solid #bfdbfe;
+}
+
+.days-label {
+  font-size: 0.75rem;
+  opacity: 0.8;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.days-value {
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1;
+  margin: 0.25rem 0;
+}
+
+.days-unit {
+  font-size: 0.85rem;
+  opacity: 0.9;
+}
+
+/* Card Footer */
+.card-footer {
+  border-top: 1px solid #f3f4f6;
+  padding-top: 1rem;
+}
+
+.contract-dates {
+  display: flex;
+  gap: 2rem;
+  flex-wrap: wrap;
+}
+
+.date-item {
+  display: flex;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.date-label {
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.date-value {
+  color: #1f2937;
+  font-weight: 600;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .notifications-page {
+    padding: 1rem;
+  }
+
+  .notifications-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .expiring-contracts-section {
+    padding: 1.5rem;
+  }
+
+  .section-title h2 {
+    font-size: 1.25rem;
+  }
+
+  .contract-notification-card {
+    flex-direction: column;
+  }
+
+  .card-urgency-indicator {
+    width: 100%;
+    height: 50px;
+  }
+
+  .card-header {
+    flex-direction: column-reverse;
+  }
+
+  .days-remaining {
+    width: 100%;
+    flex-direction: row;
+    gap: 0.5rem;
+  }
+
+  .days-value {
+    font-size: 1.5rem;
+    margin: 0;
+  }
+
+  .contract-dates {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+}

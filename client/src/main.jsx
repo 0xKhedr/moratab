@@ -13,6 +13,7 @@ import {
   Contract,
   Frame,
   Dashboard,
+  Notifications,
   Payments,
   Property,
   Unit,
@@ -50,6 +51,10 @@ const router = createBrowserRouter([
       { 
         path: 'dashboard',
         element: <Dashboard />,
+      },
+      { 
+        path: 'notifications',
+        element: <Notifications />,
       },
       {
         path: 'payments',
