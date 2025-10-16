@@ -1,0 +1,11 @@
+CREATE TABLE IF NOT EXISTS units (
+    id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    property    INTEGER REFERENCES properties(id) ON DELETE CASCADE ON UPDATE CASCADE,
+    name        VARCHAR(60),
+    description VARCHAR(1024),
+    number      INTEGER NOT NULL,
+    floor       INTEGER,
+    purpose     purpose,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+)
