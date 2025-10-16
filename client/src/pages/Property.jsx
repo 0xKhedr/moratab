@@ -8,6 +8,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 //- Globals
 import {
     server,
+    isAdmin,
 } from '@lib/index.js';
 
 //- Assets & Styles
@@ -44,6 +45,7 @@ export default function Property() {
     const navigate = useNavigate();
     const queryClient = useQueryClient();
     const addUnitModalRef = useRef();
+    const userIsAdmin = isAdmin();
     
     const [unitForm, setUnitForm] = useState({ name: '', number: '', purpose: 'سكني' });
     const [isEditingProperty, setIsEditingProperty] = useState(false);
@@ -262,10 +264,13 @@ export default function Property() {
                                     <span className="stat-label">عقود</span>
                                 </div>
 
-                                <div className="stat-item" style={{ backgroundColor: "#dcefff" }}>
-                                    <span className="stat-value">${FMT.money.format(unit.contracts.income)}</span> {/* Add prefix unit */}
-                                    <span className="stat-label">دخل الشهري</span>
-                                </div>
+                                {/* Show income only if user is admin OR if there are multiple units */}
+                                {(userIsAdmin || units.length > 1) && (
+                                    <div className="stat-item" style={{ backgroundColor: "#dcefff" }}>
+                                        <span className="stat-value">${FMT.money.format(unit.contracts.income)}</span> {/* Add prefix unit */}
+                                        <span className="stat-label">دخل الشهري</span>
+                                    </div>
+                                )}
                             </div>
                         </div>
                     ))}

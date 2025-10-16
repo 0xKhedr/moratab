@@ -6,7 +6,7 @@ import { useParams, useNavigate, Link } from 'react-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 //- Icons
-import { Home, Edit3, Trash2, Plus, Save, X, Building2, Calendar, DollarSign, Clock, User, FileText, CheckCircle2, AlertCircle, XCircle } from 'lucide-react';
+import { Home, Edit3, Trash2, Plus, Save, X, Building2, Calendar, DollarSign, Clock, User, FileText, CheckCircle2, AlertCircle, XCircle, TrendingUp } from 'lucide-react';
 
 //- Globals
 import {
@@ -172,7 +172,8 @@ export default function Contract() {
                 fee: contractQuery.data.fee || '',
                 interval: contractQuery.data.interval || '',
                 purpose: contractQuery.data.purpose || 'residential',
-                isMonthly: contractQuery.data.isMonthly !== undefined ? contractQuery.data.isMonthly : true
+                isMonthly: contractQuery.data.isMonthly !== undefined ? contractQuery.data.isMonthly : true,
+                inflationRate: contractQuery.data.inflationRate || 0
             });
             setIsEditing(true);
         }
@@ -423,6 +424,34 @@ export default function Contract() {
                                 </div>
                                 <div className="detail-row">
                                     <div className="detail-group">
+                                        <label className="detail-label">معدل التضخم السنوي (%)</label>
+                                        <input
+                                            type="number"
+                                            name="inflationRate"
+                                            value={editForm.inflationRate}
+                                            onChange={handleFormChange}
+                                            className="detail-input"
+                                            placeholder="0"
+                                            min="0"
+                                            max="100"
+                                            step="0.1"
+                                        />
+                                        <small className="detail-hint">سيتم زيادة الإيجار بهذه النسبة كل سنة</small>
+                                    </div>
+                                    <div className="detail-group">
+                                        <label className="checkbox-label">
+                                            <input
+                                                type="checkbox"
+                                                name="isMonthly"
+                                                checked={editForm.isMonthly}
+                                                onChange={handleFormChange}
+                                            />
+                                            <span>دفع شهري</span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <div className="detail-row">
+                                    <div className="detail-group">
                                         <label className="detail-label">نوع العقد</label>
                                         <select
                                             name="purpose"
@@ -436,17 +465,6 @@ export default function Contract() {
                                                 </option>
                                             ))}
                                         </select>
-                                    </div>
-                                    <div className="detail-group">
-                                        <label className="checkbox-label">
-                                            <input
-                                                type="checkbox"
-                                                name="isMonthly"
-                                                checked={editForm.isMonthly}
-                                                onChange={handleFormChange}
-                                            />
-                                            <span>دفع شهري</span>
-                                        </label>
                                     </div>
                                 </div>
                             </div>
@@ -486,6 +504,12 @@ export default function Contract() {
                                         {' '}كل {contract.interval} {contract.isMonthly ? 'شهر' : 'يوم'}
                                     </span>
                                 </div>
+                                {contract.inflationRate > 0 && (
+                                    <div className="contract-detail">
+                                        <TrendingUp size={16} strokeWidth={1.5} />
+                                        <span>زيادة سنوية بنسبة {contract.inflationRate}%</span>
+                                    </div>
+                                )}
                                 <div className="contract-detail">
                                     <FileText size={16} strokeWidth={1.5} />
                                     <span>{PURP[contract.purpose] || contract.purpose || 'غير محدد'}</span>

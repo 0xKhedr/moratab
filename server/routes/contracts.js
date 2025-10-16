@@ -8,6 +8,28 @@ import {
 
 const contractsRouter = Router();
 
+// Utility function to calculate fee with compound inflation
+function calculateFeeWithInflation(baseFee, inflationRate, contractStartDate, paymentDate) {
+    if (!inflationRate || inflationRate === 0) {
+        return baseFee;
+    }
+    
+    // Calculate years elapsed from contract start to payment date
+    const startDate = new Date(contractStartDate);
+    const dueDate = new Date(paymentDate);
+    
+    const yearsElapsed = (dueDate.getFullYear() - startDate.getFullYear()) + 
+                        (dueDate.getMonth() - startDate.getMonth()) / 12;
+    
+    // Apply compound interest formula: baseFee × (1 + rate/100)^years
+    // Use Math.floor for years to only apply increase on full year anniversaries
+    const fullYears = Math.floor(yearsElapsed);
+    const adjustedFee = baseFee * Math.pow(1 + (inflationRate / 100), fullYears);
+    
+    return Math.round(adjustedFee * 100) / 100; // Round to 2 decimal places
+}
+
+
 // Get expiring contracts (contracts expiring within a specified number of days, default 30)
 contractsRouter.get('/expiring', async (req, res) => {
     const today = new Date();
@@ -172,11 +194,19 @@ contractsRouter.patch('/:contractId', async (req, res) => {
         endDate.setHours(0, 0, 0, 0);
 
         while (currentDate <= endDate) {
+            // Calculate fee with inflation based on years from contract start
+            const adjustedFee = calculateFeeWithInflation(
+                updatedContract.fee,
+                updatedContract.inflationRate || 0,
+                updatedContract.start,
+                currentDate
+            );
+            
             payments.push({
                 contract: req.params.contractId,
                 due: {
                     date: new Date(currentDate),
-                    amount: updatedContract.fee
+                    amount: adjustedFee
                 },
                 purpose: updatedContract.purpose
             });
@@ -192,31 +222,37 @@ contractsRouter.patch('/:contractId', async (req, res) => {
         if (payments.length > 0) {
             await Payment.insertMany(payments);
         }
-    } else if (updateData.fee !== undefined || updateData.interval !== undefined || updateData.purpose !== undefined) {
-        // If only fee, interval, or purpose changed, update existing unpaid payments
+    } else if (updateData.fee !== undefined || updateData.interval !== undefined || updateData.purpose !== undefined || updateData.inflationRate !== undefined) {
+        // If fee, interval, purpose, or inflation rate changed, we need to recalculate all unpaid payments
         const today = new Date();
         today.setHours(0, 0, 0, 0);
 
-        const paymentUpdate = {};
-        
-        if (updateData.fee !== undefined) {
-            paymentUpdate['due.amount'] = updateData.fee;
-        }
-        
-        if (updateData.purpose !== undefined) {
-            paymentUpdate.purpose = updateData.purpose;
-        }
+        // Get all future unpaid payments
+        const futurePayments = await Payment.find({
+            contract: req.params.contractId,
+            'due.date': { $gte: today },
+            actual: { $exists: false }
+        }).sort({ 'due.date': 1 });
 
-        await Payment.updateMany(
-            {
-                contract: req.params.contractId,
-                'due.date': { $gte: today },
-                actual: { $exists: false }
-            },
-            {
-                $set: paymentUpdate
-            }
-        );
+        // Update each payment individually with recalculated fee
+        for (const payment of futurePayments) {
+            const adjustedFee = calculateFeeWithInflation(
+                updatedContract.fee,
+                updatedContract.inflationRate || 0,
+                updatedContract.start,
+                payment.due.date
+            );
+
+            await Payment.updateOne(
+                { _id: payment._id },
+                {
+                    $set: {
+                        'due.amount': adjustedFee,
+                        purpose: updatedContract.purpose
+                    }
+                }
+            );
+        }
     }
 
     res.status(200).json({
@@ -326,9 +362,17 @@ contractsRouter.post('/revise', async (req, res) => {
                 endDate.setHours(0, 0, 0, 0);
 
                 while (currentDate <= endDate) {
+                    // Calculate fee with inflation based on years from contract start
+                    const adjustedFee = calculateFeeWithInflation(
+                        contract.fee,
+                        contract.inflationRate || 0,
+                        contract.start,
+                        currentDate
+                    );
+                    
                     expectedPayments.push({
                         date: new Date(currentDate),
-                        amount: contract.fee,
+                        amount: adjustedFee,
                         purpose: contract.purpose
                     });
                     

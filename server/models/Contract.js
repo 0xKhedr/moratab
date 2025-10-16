@@ -43,6 +43,13 @@ const contractSchema = new Schema({
         required: true,
         min: 0,
     },
+    inflationRate: {
+        type: Number,
+        required: false,
+        default: 0,
+        min: 0,
+        max: 100, // Max 100% inflation per year
+    },
     document: {
         type: {
             _id: false,
