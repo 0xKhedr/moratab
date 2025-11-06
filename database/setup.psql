@@ -1,0 +1,13 @@
+BEGIN;
+
+\ir schema/index.sql
+\ir schema/complexes.sql
+\ir schema/users.sql
+\ir schema/units.sql
+\ir schema/clients.sql
+\ir schema/contracts.sql
+\ir schema/payments.sql
+\ir schema/permits.sql
+\ir schema/notifications.sql
+
+COMMIT;
