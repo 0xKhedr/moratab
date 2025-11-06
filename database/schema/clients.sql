@@ -1,7 +1,7 @@
 CREATE TABLE IF NOT EXISTS clients (
     id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name        VARCHAR(60) NOT NULL,
-    phone       VARCHAR(30) CHECK (char_length(phone) >= 1 AND phone ~ '^\d*$'),
+    phone       VARCHAR(30) CHECK (char_length(phone) >= 1 AND phone ~ "^\d*$"),
     created_at  TIMESTAMPTZ(0) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at  TIMESTAMPTZ(0) NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

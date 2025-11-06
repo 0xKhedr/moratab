@@ -38,7 +38,7 @@ $$ LANGUAGE plpgsql;
 
 CREATE OR REPLACE TRIGGER t_insert_payments AFTER INSERT ON contracts
 FOR EACH ROW
-WHEN (NEW.payment_interval <> INTERVAL '0')
+WHEN (NEW.payment_interval <> INTERVAL "0")
 EXECUTE FUNCTION contracts_tfn_insert_payments();
 
 CREATE OR REPLACE TRIGGER t_update_timestamp AFTER UPDATE ON contracts

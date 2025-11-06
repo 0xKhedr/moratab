@@ -1,7 +1,7 @@
 DO $$
     BEGIN
-        IF to_regtype('permits_authority') IS NULL THEN
-            CREATE TYPE permits_authority AS ENUM ('absent', 'default', 'sovereign');
+        IF to_regtype("permits_authority") IS NULL THEN
+            CREATE TYPE permits_authority AS ENUM ("absent", "default", "sovereign");
         END IF;
     END
 $$;
@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS permits (
     id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     holder      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE ON UPDATE CASCADE,
     subject     INTEGER NOT NULL,
-    authority   permits_authority NOT NULL DEFAULT 'default',
+    authority   permits_authority NOT NULL DEFAULT "default",
     is_active   BOOLEAN NOT NULL DEFAULT FALSE,
     created_at  TIMESTAMPTZ(0) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at  TIMESTAMPTZ(0) NOT NULL DEFAULT CURRENT_TIMESTAMP,
