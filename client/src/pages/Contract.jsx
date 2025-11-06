@@ -173,7 +173,8 @@ export default function Contract() {
                 interval: contractQuery.data.interval || '',
                 purpose: contractQuery.data.purpose || 'residential',
                 isMonthly: contractQuery.data.isMonthly !== undefined ? contractQuery.data.isMonthly : true,
-                inflationRate: contractQuery.data.inflationRate || 0
+                inflationRate: contractQuery.data.inflationRate || 0,
+                tax: contractQuery.data.tax || 0
             });
             setIsEditing(true);
         }
@@ -439,6 +440,23 @@ export default function Contract() {
                                         <small className="detail-hint">سيتم زيادة الإيجار بهذه النسبة كل سنة</small>
                                     </div>
                                     <div className="detail-group">
+                                        <label className="detail-label">نسبة الضريبة (%)</label>
+                                        <input
+                                            type="number"
+                                            name="tax"
+                                            value={editForm.tax}
+                                            onChange={handleFormChange}
+                                            className="detail-input"
+                                            placeholder="0"
+                                            min="0"
+                                            max="100"
+                                            step="0.1"
+                                        />
+                                        <small className="detail-hint">نسبة الضريبة المضافة على الإيجار</small>
+                                    </div>
+                                </div>
+                                <div className="detail-row">
+                                    <div className="detail-group">
                                         <label className="checkbox-label">
                                             <input
                                                 type="checkbox"
@@ -481,9 +499,14 @@ export default function Contract() {
                         </form>
                     ) : (
                         <>
-                            <h1 className="contract-title">
-                                عقد مع {contract.client || 'عميل غير محدد'}
-                            </h1>
+                            <div className="contract-header-row">
+                                <h1 className="contract-title">
+                                    عقد مع {contract.client || 'عميل غير محدد'}
+                                </h1>
+                                {contract.tax > 0 && (
+                                    <span className="contract-badge tax-badge">ضريبي</span>
+                                )}
+                            </div>
                             <div className="contract-details">
                                 <div className="contract-detail">
                                     <Building2 size={16} strokeWidth={1.5} />
@@ -508,6 +531,12 @@ export default function Contract() {
                                     <div className="contract-detail">
                                         <TrendingUp size={16} strokeWidth={1.5} />
                                         <span>زيادة سنوية بنسبة {contract.inflationRate}%</span>
+                                    </div>
+                                )}
+                                {contract.tax > 0 && (
+                                    <div className="contract-detail">
+                                        <FileText size={16} strokeWidth={1.5} />
+                                        <span>ضريبة {contract.tax}%</span>
                                     </div>
                                 )}
                                 <div className="contract-detail">

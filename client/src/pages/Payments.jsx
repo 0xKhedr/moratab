@@ -67,10 +67,18 @@ const purposeOptions = [
 ];
 
 export default function Payments() {
-  const [selectedSection, setSelectedSection] = useState('required'); // 'schedule', 'required', or 'total'
+  const [selectedSection, setSelectedSection] = useState('schedule'); // 'schedule' or 'total'
   const [scheduleFilter, setScheduleFilter] = useState('all'); // 'all', 'overdue', 'due', 'future'
-  const [purposeFilter, setPurposeFilter] = useState('all'); // for required/total sections
-  const [propertyFilter, setPropertyFilter] = useState('all'); // for required/total sections
+  const [purposeFilter, setPurposeFilter] = useState('all'); // for total section
+  const [propertyFilter, setPropertyFilter] = useState('all'); // for total section
+  
+  // Date range filter for total section
+  const today = new Date();
+  const firstDayOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+  const lastDayOfMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+  const [startDate, setStartDate] = useState(firstDayOfMonth.toISOString().split('T')[0]);
+  const [endDate, setEndDate] = useState(lastDayOfMonth.toISOString().split('T')[0]);
+  
   const userIsAdmin = isAdmin();
   const queryClient = useQueryClient();
 
@@ -159,9 +167,8 @@ export default function Payments() {
     const printWindow = window.open('', '_blank');
     const currentDate = new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
     const sectionTitles = {
-      'schedule': 'الجدول الزمني',
-      'required': 'المطلوب هذا الشهر',
-      'total': 'الإجمالي هذا الشهر'
+      'schedule': 'المدفوعات المطلوبة',
+      'total': 'المدفوعات العامة'
     };
     const sectionTitle = sectionTitles[selectedSection];
     
@@ -174,7 +181,7 @@ export default function Payments() {
         'future': 'القادمة'
       };
       filterDescription = ` - ${filterLabels[scheduleFilter]}`;
-    } else if (selectedSection === 'required' || selectedSection === 'total') {
+    } else if (selectedSection === 'total') {
       if (purposeFilter !== 'all') {
         const purposeLabel = purposeOptions.find(opt => opt.value === purposeFilter)?.label || '';
         filterDescription = ` - ${purposeLabel}`;
@@ -367,7 +374,7 @@ export default function Payments() {
       const response = await server.get('users/0/properties');
       return response.data.data.properties;
     },
-    enabled: selectedSection === 'required' || selectedSection === 'total', // Fetch for both new sections
+    enabled: selectedSection === 'total', // Only fetch for total section
   });
 
   // Filter properties by purpose if a purpose is selected
@@ -383,19 +390,15 @@ export default function Payments() {
 
   // Fetch payments based on selected section
   const { data: paymentsData, isLoading } = useQuery({
-    queryKey: ['payments', selectedSection, purposeFilter, propertyFilter],
+    queryKey: ['payments', selectedSection, purposeFilter, propertyFilter, startDate, endDate],
     queryFn: async () => {
       if (selectedSection === 'schedule') {
         // Fetch scheduled payments (overdue, due, and future up to 3 days)
         const response = await server.get('payments/schedule');
         return response.data.data.payments;
-      } else if (selectedSection === 'required') {
-        // Fetch this month's UNPAID payments filtered by purpose
-        const response = await server.get(`payments/this-month?purpose=${purposeFilter}`);
-        return response.data.data.payments;
       } else {
-        // Fetch this month's ALL payments (paid and unpaid) filtered by purpose
-        const response = await server.get(`payments/this-month-all?purpose=${purposeFilter}`);
+        // Fetch payments based on date range
+        const response = await server.get(`payments/date-range?purpose=${purposeFilter}&startDate=${startDate}&endDate=${endDate}`);
         return response.data.data.payments;
       }
     },
@@ -441,8 +444,8 @@ export default function Payments() {
       }
     }
     
-    // For required/total sections: apply property filter
-    if ((selectedSection === 'required' || selectedSection === 'total') && propertyFilter !== 'all') {
+    // For total section: apply property filter
+    if (selectedSection === 'total' && propertyFilter !== 'all') {
       const paymentPropertyId = payment.contract?.unit?.property?._id;
       if (paymentPropertyId !== propertyFilter) return false;
     }
@@ -517,96 +520,142 @@ export default function Payments() {
         </div>
       </header>
 
-      {/* Section Selection */}
-      <div className="section-selector">
-        <button
-          className={`section-btn ${selectedSection === 'schedule' ? 'active' : ''}`}
-          onClick={() => setSelectedSection('schedule')}
-        >
-          <Calendar size={18} strokeWidth={1.5} />
-          الجدول الزمني
-        </button>
-        <button
-          className={`section-btn ${selectedSection === 'required' ? 'active' : ''}`}
-          onClick={() => setSelectedSection('required')}
-        >
-          <Clock size={18} strokeWidth={1.5} />
-          المطلوب هذا الشهر
-        </button>
-        <button
-          className={`section-btn ${selectedSection === 'total' ? 'active' : ''}`}
-          onClick={() => setSelectedSection('total')}
-        >
-          <CreditCard size={18} strokeWidth={1.5} />
-          الإجمالي هذا الشهر
-        </button>
-      </div>
+      {/* Selector Group - Section and Filters */}
+      <div className="selector-group">
+        {/* Section Selection */}
+        <div className="section-selector">
+          <button
+            className={`section-btn ${selectedSection === 'schedule' ? 'active' : ''}`}
+            onClick={() => setSelectedSection('schedule')}
+          >
+            <Calendar size={18} strokeWidth={1.5} />
+            المدفوعات المطلوبة
+          </button>
+          <button
+            className={`section-btn ${selectedSection === 'total' ? 'active' : ''}`}
+            onClick={() => setSelectedSection('total')}
+          >
+            <CreditCard size={18} strokeWidth={1.5} />
+            المدفوعات العامة
+          </button>
+        </div>
 
-      {/* Filters */}
-      <div className="filters-container">
-        {selectedSection === 'schedule' ? (
-          <div className="filter-group">
-            <Filter size={16} strokeWidth={1.5} />
-            <label>عرض:</label>
-            <select 
-              value={scheduleFilter} 
-              onChange={(e) => setScheduleFilter(e.target.value)}
-              className="filter-select"
+        {/* Filters */}
+        <div className="filters-container">
+          {selectedSection === 'schedule' ? (
+            <div className="filter-selector">
+              <button
+                className={`filter-btn ${scheduleFilter === 'all' ? 'active neutral' : ''}`}
+                onClick={() => setScheduleFilter('all')}
+              >
+              الكل
+            </button>
+            <button
+              className={`filter-btn ${scheduleFilter === 'overdue' ? 'active overdue' : ''}`}
+              onClick={() => setScheduleFilter('overdue')}
             >
-              <option value="all">الكل</option>
-              <option value="overdue">المتأخرة</option>
-              <option value="due">المستحقة</option>
-              <option value="future">القادمة</option>
-            </select>
+              <AlertCircle size={16} strokeWidth={1.5} />
+              المتأخرة
+            </button>
+            <button
+              className={`filter-btn ${scheduleFilter === 'due' ? 'active due' : ''}`}
+              onClick={() => setScheduleFilter('due')}
+            >
+              <Clock size={16} strokeWidth={1.5} />
+              المستحقة
+            </button>
+            <button
+              className={`filter-btn ${scheduleFilter === 'future' ? 'active future' : ''}`}
+              onClick={() => setScheduleFilter('future')}
+            >
+              <Calendar size={16} strokeWidth={1.5} />
+              القادمة
+            </button>
           </div>
         ) : (
-          <>
-            <div className="filter-group">
-              <Filter size={16} strokeWidth={1.5} />
-              <label>الغرض:</label>
-              <select 
-                value={purposeFilter} 
-                onChange={(e) => {
-                  setPurposeFilter(e.target.value);
-                  setPropertyFilter('all'); // Reset property filter when purpose changes
+          <div className="multi-filter-container">
+            <div className="filter-selector date-range-selector">
+              <div className="date-input-group">
+                <label htmlFor="start-date">من تاريخ:</label>
+                <input
+                  id="start-date"
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  className="date-input"
+                />
+              </div>
+              <div className="date-input-group">
+                <label htmlFor="end-date">إلى تاريخ:</label>
+                <input
+                  id="end-date"
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  className="date-input"
+                />
+              </div>
+            </div>
+            
+            <div className="filter-selector">
+              <button
+                className={`filter-btn ${purposeFilter === 'all' ? 'active neutral' : ''}`}
+                onClick={() => {
+                  setPurposeFilter('all');
+                  setPropertyFilter('all');
                 }}
-                className="filter-select"
               >
-                <option value="all">جميع الأغراض</option>
-                {purposeOptions.map(option => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+                <Filter size={16} strokeWidth={1.5} />
+                الكل
+              </button>
+              {purposeOptions.map(option => (
+                <button
+                  key={option.value}
+                  className={`filter-btn ${purposeFilter === option.value ? 'active purpose' : ''}`}
+                  onClick={() => {
+                    setPurposeFilter(option.value);
+                    setPropertyFilter('all');
+                  }}
+                >
+                  {option.label}
+                </button>
+              ))}
             </div>
-            <div className="filter-group">
-              <Building2 size={16} strokeWidth={1.5} />
-              <label>العقار:</label>
-              <select 
-                value={propertyFilter} 
-                onChange={(e) => setPropertyFilter(e.target.value)}
-                className="filter-select"
-              >
-                <option value="all">جميع العقارات</option>
+            
+            {properties.length > 0 && (
+              <div className="filter-selector">
+                <button
+                  className={`filter-btn ${propertyFilter === 'all' ? 'active neutral' : ''}`}
+                  onClick={() => setPropertyFilter('all')}
+                >
+                  <Building2 size={16} strokeWidth={1.5} />
+                  الكل
+                </button>
                 {properties.map(property => (
-                  <option key={property._id} value={property._id}>
+                  <button
+                    key={property._id}
+                    className={`filter-btn ${propertyFilter === property._id ? 'active property' : ''}`}
+                    onClick={() => setPropertyFilter(property._id)}
+                  >
                     {property.name}
-                  </option>
+                  </button>
                 ))}
-              </select>
-            </div>
-          </>
+              </div>
+            )}
+          </div>
         )}
       </div>
+      </div>
 
-      {/* Summary Cards - Only visible for admin users */}
-      {userIsAdmin && (
-        <section className="summary-grid">
-          {selectedSection === 'total' ? (
-            // Stats for "Total This Month" section
-            <>
-              <article className="summary-card">
+      {/* Data Display Group - Stats and Table */}
+      <div className="data-display-group">
+        {/* Summary Cards - Only visible for admin users */}
+        {userIsAdmin && (
+          <section className="summary-grid">
+            {selectedSection === 'total' ? (
+              // Stats for "Total This Month" section
+              <>
+                <article className="summary-card">
                 <div className="summary-icon neutral">
                   <CreditCard strokeWidth={1.5} />
                 </div>
@@ -812,6 +861,7 @@ export default function Payments() {
           )}
         </div>
       </section>
+      </div>
     </section>
   );
 }

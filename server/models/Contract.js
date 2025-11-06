@@ -50,6 +50,13 @@ const contractSchema = new Schema({
         min: 0,
         max: 100, // Max 100% inflation per year
     },
+    tax: {
+        type: Number,
+        required: false,
+        default: 0,
+        min: 0,
+        max: 100, // Max 100% tax
+    },
     document: {
         type: {
             _id: false,
