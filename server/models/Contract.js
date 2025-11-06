@@ -57,6 +57,25 @@ const contractSchema = new Schema({
         min: 0,
         max: 100, // Max 100% tax
     },
+    extras: {
+        type: [{
+            _id: false,
+            name: {
+                type: String,
+                required: true,
+                trim: true,
+                minLength: 1,
+                maxLength: 100,
+            },
+            amount: {
+                type: Number,
+                required: true,
+                min: 0,
+            },
+        }],
+        required: false,
+        default: [],
+    },
     document: {
         type: {
             _id: false,

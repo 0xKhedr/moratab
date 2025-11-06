@@ -50,11 +50,14 @@ export default function Contract() {
     const [isAddPaymentModalOpen, setIsAddPaymentModalOpen] = useState(false);
     const [isEditPaymentModalOpen, setIsEditPaymentModalOpen] = useState(false);
     const [editingPaymentId, setEditingPaymentId] = useState(null);
+    const [isManagingExtras, setIsManagingExtras] = useState(false);
+    const [extrasForm, setExtrasForm] = useState([]);
     const [paymentForm, setPaymentForm] = useState({
         dueDate: '',
         dueAmount: '',
         paidDate: '',
-        paidAmount: ''
+        paidAmount: '',
+        extras: []
     });
 
     // Fetch contract data
@@ -174,7 +177,8 @@ export default function Contract() {
                 purpose: contractQuery.data.purpose || 'residential',
                 isMonthly: contractQuery.data.isMonthly !== undefined ? contractQuery.data.isMonthly : true,
                 inflationRate: contractQuery.data.inflationRate || 0,
-                tax: contractQuery.data.tax || 0
+                tax: contractQuery.data.tax || 0,
+                extras: Array.isArray(contractQuery.data.extras) ? contractQuery.data.extras : []
             });
             setIsEditing(true);
         }
@@ -187,7 +191,10 @@ export default function Contract() {
             start: new Date(editForm.start),
             end: new Date(editForm.end),
             fee: parseFloat(editForm.fee),
-            interval: parseInt(editForm.interval)
+            interval: parseInt(editForm.interval),
+            inflationRate: parseFloat(editForm.inflationRate) || 0,
+            tax: parseFloat(editForm.tax) || 0,
+            extras: Array.isArray(editForm.extras) ? editForm.extras.filter(e => e.name && e.name.trim()) : []
         };
         updateContractMutation.mutate(updatedData);
     }, [editForm, updateContractMutation]);
@@ -211,6 +218,39 @@ export default function Contract() {
         }));
     }, []);
 
+    const handleAddExtra = useCallback(() => {
+        setEditForm(prev => {
+            const currentExtras = Array.isArray(prev.extras) ? prev.extras : [];
+            const newExtras = [...currentExtras, { name: '', amount: 0 }];
+            return {
+                ...prev,
+                extras: newExtras
+            };
+        });
+    }, []);
+
+    const handleRemoveExtra = useCallback((index) => {
+        setEditForm(prev => {
+            const currentExtras = Array.isArray(prev.extras) ? prev.extras : [];
+            return {
+                ...prev,
+                extras: currentExtras.filter((_, i) => i !== index)
+            };
+        });
+    }, []);
+
+    const handleExtraChange = useCallback((index, field, value) => {
+        setEditForm(prev => {
+            const currentExtras = Array.isArray(prev.extras) ? prev.extras : [];
+            return {
+                ...prev,
+                extras: currentExtras.map((extra, i) => 
+                    i === index ? { ...extra, [field]: value } : extra
+                )
+            };
+        });
+    }, []);
+
     const handlePaymentFormChange = useCallback((e) => {
         const { name, value } = e.target;
         setPaymentForm(prev => ({ ...prev, [name]: value }));
@@ -226,7 +266,8 @@ export default function Contract() {
             dueDate: '',
             dueAmount: '',
             paidDate: '',
-            paidAmount: ''
+            paidAmount: '',
+            extras: []
         });
     }, []);
 
@@ -241,7 +282,8 @@ export default function Contract() {
             due: {
                 date: new Date(paymentForm.dueDate),
                 amount: parseFloat(paymentForm.dueAmount)
-            }
+            },
+            extras: Array.isArray(paymentForm.extras) ? paymentForm.extras.filter(e => e.name && e.name.trim()) : []
         };
 
         if (paymentForm.paidDate && paymentForm.paidAmount) {
@@ -270,7 +312,8 @@ export default function Contract() {
             dueDate: new Date(payment.due.date).toISOString().split('T')[0],
             dueAmount: payment.due.amount.toString(),
             paidDate: payment.actual ? new Date(payment.actual.date).toISOString().split('T')[0] : '',
-            paidAmount: payment.actual ? payment.actual.amount.toString() : ''
+            paidAmount: payment.actual ? payment.actual.amount.toString() : '',
+            extras: Array.isArray(payment.extras) ? [...payment.extras] : []
         });
         setIsEditPaymentModalOpen(true);
     }, []);
@@ -285,7 +328,8 @@ export default function Contract() {
             due: {
                 date: new Date(paymentForm.dueDate),
                 amount: parseFloat(paymentForm.dueAmount)
-            }
+            },
+            extras: Array.isArray(paymentForm.extras) ? paymentForm.extras.filter(e => e.name && e.name.trim()) : []
         };
 
         if (paymentForm.paidDate && paymentForm.paidAmount) {
@@ -307,8 +351,33 @@ export default function Contract() {
             dueDate: '',
             dueAmount: '',
             paidDate: '',
-            paidAmount: ''
+            paidAmount: '',
+            extras: []
         });
+    }, []);
+
+    // Payment extras handlers
+    const handleAddPaymentExtra = useCallback(() => {
+        setPaymentForm(prev => ({
+            ...prev,
+            extras: [...(prev.extras || []), { name: '', amount: 0 }]
+        }));
+    }, []);
+
+    const handleRemovePaymentExtra = useCallback((index) => {
+        setPaymentForm(prev => ({
+            ...prev,
+            extras: (prev.extras || []).filter((_, i) => i !== index)
+        }));
+    }, []);
+
+    const handlePaymentExtraChange = useCallback((index, field, value) => {
+        setPaymentForm(prev => ({
+            ...prev,
+            extras: (prev.extras || []).map((extra, i) => 
+                i === index ? { ...extra, [field]: value } : extra
+            )
+        }));
     }, []);
 
     const handleUnpayPayment = useCallback((paymentId) => {
@@ -322,6 +391,39 @@ export default function Contract() {
             deletePaymentMutation.mutate(paymentId);
         }
     }, [deletePaymentMutation]);
+
+    // Extras management handlers
+    const handleManageExtras = useCallback(() => {
+        if (contractQuery.data) {
+            setExtrasForm(Array.isArray(contractQuery.data.extras) ? [...contractQuery.data.extras] : []);
+            setIsManagingExtras(true);
+        }
+    }, [contractQuery.data]);
+
+    const handleAddExtraQuick = useCallback(() => {
+        setExtrasForm(prev => [...prev, { name: '', amount: 0 }]);
+    }, []);
+
+    const handleRemoveExtraQuick = useCallback((index) => {
+        setExtrasForm(prev => prev.filter((_, i) => i !== index));
+    }, []);
+
+    const handleExtraChangeQuick = useCallback((index, field, value) => {
+        setExtrasForm(prev => prev.map((extra, i) => 
+            i === index ? { ...extra, [field]: value } : extra
+        ));
+    }, []);
+
+    const handleSaveExtras = useCallback(() => {
+        const filteredExtras = extrasForm.filter(e => e.name && e.name.trim());
+        updateContractMutation.mutate({ extras: filteredExtras });
+        setIsManagingExtras(false);
+    }, [extrasForm, updateContractMutation]);
+
+    const handleCancelExtras = useCallback(() => {
+        setIsManagingExtras(false);
+        setExtrasForm([]);
+    }, []);
 
     if (contractQuery.isLoading) {
         return (
@@ -349,9 +451,20 @@ export default function Contract() {
     const contract = contractQuery.data;
     const payments = paymentsQuery.data || [];
 
-    // Calculate payment summary
-    const totalDue = payments.reduce((sum, payment) => sum + (payment.due?.amount || 0), 0);
-    const totalPaid = payments.reduce((sum, payment) => sum + (payment.actual?.amount || 0), 0);
+    // Calculate payment summary including extras
+    const totalDue = payments.reduce((sum, payment) => {
+        const baseAmount = payment.due?.amount || 0;
+        const extrasTotal = payment.extras ? payment.extras.reduce((s, e) => s + (e.amount || 0), 0) : 0;
+        return sum + baseAmount + extrasTotal;
+    }, 0);
+    
+    const totalPaid = payments.reduce((sum, payment) => {
+        if (!payment.actual) return sum;
+        const baseAmount = payment.actual?.amount || 0;
+        const extrasTotal = payment.extras ? payment.extras.reduce((s, e) => s + (e.amount || 0), 0) : 0;
+        return sum + baseAmount + extrasTotal;
+    }, 0);
+    
     const remaining = totalDue - totalPaid;
 
     return (
@@ -485,6 +598,49 @@ export default function Contract() {
                                         </select>
                                     </div>
                                 </div>
+                                <div className="extras-section">
+                                    <div className="extras-header">
+                                        <label className="detail-label">إضافات</label>
+                                        <button type="button" className="action-btn small primary" onClick={handleAddExtra}>
+                                            <Plus size={14} strokeWidth={1.5} />
+                                            إضافة
+                                        </button>
+                                    </div>
+                                    {editForm.extras && editForm.extras.length > 0 ? (
+                                        <div className="extras-list">
+                                            {editForm.extras.map((extra, index) => (
+                                                <div key={index} className="extra-item">
+                                                    <input
+                                                        type="text"
+                                                        value={extra.name}
+                                                        onChange={(e) => handleExtraChange(index, 'name', e.target.value)}
+                                                        className="detail-input"
+                                                        placeholder="اسم الإضافة"
+                                                        maxLength={100}
+                                                    />
+                                                    <input
+                                                        type="number"
+                                                        value={extra.amount}
+                                                        onChange={(e) => handleExtraChange(index, 'amount', parseFloat(e.target.value) || 0)}
+                                                        className="detail-input"
+                                                        placeholder="المبلغ"
+                                                        min="0"
+                                                        step="0.01"
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        className="action-btn small danger"
+                                                        onClick={() => handleRemoveExtra(index)}
+                                                    >
+                                                        <X size={14} strokeWidth={1.5} />
+                                                    </button>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <p className="no-extras">لا توجد إضافات</p>
+                                    )}
+                                </div>
                             </div>
                             <div className="edit-actions">
                                 <button type="submit" className="action-btn success">
@@ -543,6 +699,35 @@ export default function Contract() {
                                     <FileText size={16} strokeWidth={1.5} />
                                     <span>{PURP[contract.purpose] || contract.purpose || 'غير محدد'}</span>
                                 </div>
+                            </div>
+                            
+                            {/* Extras Section with Quick Manage */}
+                            <div className="contract-extras-section">
+                                <div className="extras-section-header">
+                                    <h4 className="extras-section-title">
+                                        <Plus size={18} strokeWidth={1.5} />
+                                        الإضافات
+                                    </h4>
+                                    <button className="action-btn small primary" onClick={handleManageExtras}>
+                                        <Plus size={14} strokeWidth={1.5} />
+                                        إدارة الإضافات
+                                    </button>
+                                </div>
+                                {contract.extras && contract.extras.length > 0 ? (
+                                    <div className="extras-items">
+                                        {contract.extras.map((extra, index) => (
+                                            <div key={index} className="extra-display">
+                                                <span className="extra-name">{extra.name}</span>
+                                                <span className="extra-amount">
+                                                    {format.money.format(extra.amount)} 
+                                                    <span className="currency-eg-small">جنيه</span>
+                                                </span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <p className="no-extras-message">لا توجد إضافات</p>
+                                )}
                             </div>
                         </>
                     )}
@@ -612,6 +797,7 @@ export default function Contract() {
                             <tr>
                                 <th>تاريخ الاستحقاق</th>
                                 <th>المبلغ المستحق</th>
+                                <th>الإضافات</th>
                                 <th>تاريخ الدفع</th>
                                 <th>المبلغ المدفوع والحالة</th>
                                 <th>إجراءات</th>
@@ -627,6 +813,19 @@ export default function Contract() {
                                             <span className="currency-line">جنيه</span>
                                             <span className="currency-line">مصري</span>
                                         </span>
+                                    </td>
+                                    <td>
+                                        {payment.extras && payment.extras.length > 0 ? (
+                                            <div className="payment-extras-cell">
+                                                {payment.extras.map((extra, idx) => (
+                                                    <span key={idx} className="payment-extra-tag">
+                                                        {extra.name}: {format.money.format(extra.amount)}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <span className="no-extras-indicator">-</span>
+                                        )}
                                     </td>
                                     <td>{payment.actual ? format.date.format(new Date(payment.actual.date)) : '-'}</td>
                                     <td>
@@ -777,6 +976,54 @@ export default function Contract() {
                                 </div>
                             </div>
 
+                            <div className="form-separator">
+                                <span>الإضافات (اختياري)</span>
+                            </div>
+
+                            <div className="extras-section">
+                                {paymentForm.extras && paymentForm.extras.length > 0 && (
+                                    <div className="extras-list">
+                                        {paymentForm.extras.map((extra, index) => (
+                                            <div key={index} className="extra-item">
+                                                <input
+                                                    type="text"
+                                                    className="form-input"
+                                                    placeholder="اسم الإضافة"
+                                                    value={extra.name}
+                                                    onChange={(e) => handlePaymentExtraChange(index, 'name', e.target.value)}
+                                                    maxLength={100}
+                                                />
+                                                <input
+                                                    type="number"
+                                                    className="form-input"
+                                                    placeholder="المبلغ"
+                                                    value={extra.amount}
+                                                    onChange={(e) => handlePaymentExtraChange(index, 'amount', parseFloat(e.target.value) || 0)}
+                                                    min="0"
+                                                    step="0.01"
+                                                />
+                                                <button
+                                                    type="button"
+                                                    className="btn-icon-danger"
+                                                    onClick={() => handleRemovePaymentExtra(index)}
+                                                    title="إزالة"
+                                                >
+                                                    <Trash2 size={16} strokeWidth={1.5} />
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                                <button
+                                    type="button"
+                                    className="btn-secondary"
+                                    onClick={handleAddPaymentExtra}
+                                >
+                                    <Plus size={16} strokeWidth={1.5} />
+                                    إضافة عنصر جديد
+                                </button>
+                            </div>
+
                             <div className="modal-actions">
                                 <button type="button" className="btn-secondary" onClick={handleClosePaymentModal}>
                                     إلغاء
@@ -879,6 +1126,54 @@ export default function Contract() {
                                 </div>
                             </div>
 
+                            <div className="form-separator">
+                                <span>الإضافات (اختياري)</span>
+                            </div>
+
+                            <div className="extras-section">
+                                {paymentForm.extras && paymentForm.extras.length > 0 && (
+                                    <div className="extras-list">
+                                        {paymentForm.extras.map((extra, index) => (
+                                            <div key={index} className="extra-item">
+                                                <input
+                                                    type="text"
+                                                    className="form-input"
+                                                    placeholder="اسم الإضافة"
+                                                    value={extra.name}
+                                                    onChange={(e) => handlePaymentExtraChange(index, 'name', e.target.value)}
+                                                    maxLength={100}
+                                                />
+                                                <input
+                                                    type="number"
+                                                    className="form-input"
+                                                    placeholder="المبلغ"
+                                                    value={extra.amount}
+                                                    onChange={(e) => handlePaymentExtraChange(index, 'amount', parseFloat(e.target.value) || 0)}
+                                                    min="0"
+                                                    step="0.01"
+                                                />
+                                                <button
+                                                    type="button"
+                                                    className="btn-icon-danger"
+                                                    onClick={() => handleRemovePaymentExtra(index)}
+                                                    title="إزالة"
+                                                >
+                                                    <Trash2 size={16} strokeWidth={1.5} />
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                                <button
+                                    type="button"
+                                    className="btn-secondary"
+                                    onClick={handleAddPaymentExtra}
+                                >
+                                    <Plus size={16} strokeWidth={1.5} />
+                                    إضافة عنصر جديد
+                                </button>
+                            </div>
+
                             <div className="modal-actions">
                                 <button type="button" className="btn-secondary" onClick={handleCloseEditPaymentModal}>
                                     إلغاء
@@ -893,6 +1188,75 @@ export default function Contract() {
                                 </button>
                             </div>
                         </form>
+                    </div>
+                </div>
+            )}
+
+            {/* Manage Extras Modal */}
+            {isManagingExtras && (
+                <div className="modal-overlay" onClick={handleCancelExtras}>
+                    <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+                        <div className="modal-header">
+                            <h3 className="modal-title">إدارة الإضافات</h3>
+                            <button className="modal-close" onClick={handleCancelExtras}>
+                                <X size={20} strokeWidth={1.5} />
+                            </button>
+                        </div>
+                        
+                        <div className="modal-form">
+                            <div className="extras-modal-header">
+                                <p className="extras-modal-description">أضف الرسوم الإضافية التي سيتم إضافتها لكل دفعة</p>
+                                <button type="button" className="action-btn small primary" onClick={handleAddExtraQuick}>
+                                    <Plus size={14} strokeWidth={1.5} />
+                                    إضافة
+                                </button>
+                            </div>
+
+                            {extrasForm.length > 0 ? (
+                                <div className="extras-list">
+                                    {extrasForm.map((extra, index) => (
+                                        <div key={index} className="extra-item">
+                                            <input
+                                                type="text"
+                                                value={extra.name}
+                                                onChange={(e) => handleExtraChangeQuick(index, 'name', e.target.value)}
+                                                className="form-input"
+                                                placeholder="اسم الإضافة (مثال: رسوم صيانة)"
+                                                maxLength={100}
+                                            />
+                                            <input
+                                                type="number"
+                                                value={extra.amount}
+                                                onChange={(e) => handleExtraChangeQuick(index, 'amount', parseFloat(e.target.value) || 0)}
+                                                className="form-input"
+                                                placeholder="المبلغ"
+                                                min="0"
+                                                step="0.01"
+                                            />
+                                            <button
+                                                type="button"
+                                                className="action-btn small danger"
+                                                onClick={() => handleRemoveExtraQuick(index)}
+                                            >
+                                                <X size={14} strokeWidth={1.5} />
+                                            </button>
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <p className="no-extras">لا توجد إضافات. اضغط على زر "إضافة" لإضافة رسوم إضافية.</p>
+                            )}
+
+                            <div className="modal-actions">
+                                <button type="button" className="btn-secondary" onClick={handleCancelExtras}>
+                                    إلغاء
+                                </button>
+                                <button type="button" className="btn-primary" onClick={handleSaveExtras}>
+                                    <Save size={16} strokeWidth={1.5} />
+                                    حفظ الإضافات
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
             )}

@@ -244,7 +244,19 @@ usersRouter.get('/:userId/properties', async (req, res) => {
                         }},
                         { $project: {
                             _id: 0,
-                            income: { $divide: ['$fee', '$interval'], },
+                            baseIncome: { $divide: ['$fee', '$interval'] },
+                            extrasTotal: {
+                                $sum: {
+                                    $map: {
+                                        input: { $ifNull: ['$extras', []] },
+                                        as: 'extra',
+                                        in: '$$extra.amount'
+                                    }
+                                }
+                            }
+                        }},
+                        { $project: {
+                            income: { $add: ['$baseIncome', '$extrasTotal'] }
                         }},
                     ],
                     as: 'contracts',

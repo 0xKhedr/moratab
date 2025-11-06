@@ -146,6 +146,15 @@ paymentsRouter.get('/schedule', async (req, res) => {
             contract: { $arrayElemAt: ['$contract', 0], },
         }},
         { $sort: { 'due.date': 1 } },
+        { $project: {
+            contract: 1,
+            due: 1,
+            actual: 1,
+            purpose: 1,
+            extras: 1,
+            note: 1,
+            order: 1,
+        }},
     ]);
 
     res.status(200).json({
@@ -403,6 +412,15 @@ paymentsRouter.get('/date-range', async (req, res) => {
             }},
         ] : []),
         { $sort: { 'due.date': 1 } },
+        { $project: {
+            contract: 1,
+            due: 1,
+            actual: 1,
+            purpose: 1,
+            extras: 1,
+            note: 1,
+            order: 1,
+        }},
     ]);
 
     res.status(200).json({

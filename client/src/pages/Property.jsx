@@ -268,7 +268,7 @@ export default function Property() {
                                 {(userIsAdmin || units.length > 1) && (
                                     <div className="stat-item" style={{ backgroundColor: "#dcefff" }}>
                                         <span className="stat-value">${FMT.money.format(unit.contracts.income)}</span> {/* Add prefix unit */}
-                                        <span className="stat-label">دخل الشهري</span>
+                                        <span className="stat-label">دخل شهري (مع إضافات)</span>
                                     </div>
                                 )}
                             </div>

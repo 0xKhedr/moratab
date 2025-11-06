@@ -208,7 +208,8 @@ contractsRouter.patch('/:contractId', async (req, res) => {
                     date: new Date(currentDate),
                     amount: adjustedFee
                 },
-                purpose: updatedContract.purpose
+                purpose: updatedContract.purpose,
+                extras: updatedContract.extras || []
             });
 
             // Add interval (in months or days based on isMonthly flag)
@@ -222,8 +223,8 @@ contractsRouter.patch('/:contractId', async (req, res) => {
         if (payments.length > 0) {
             await Payment.insertMany(payments);
         }
-    } else if (updateData.fee !== undefined || updateData.interval !== undefined || updateData.purpose !== undefined || updateData.inflationRate !== undefined) {
-        // If fee, interval, purpose, or inflation rate changed, we need to recalculate all unpaid payments
+    } else if (updateData.fee !== undefined || updateData.interval !== undefined || updateData.purpose !== undefined || updateData.inflationRate !== undefined || updateData.extras !== undefined) {
+        // If fee, interval, purpose, inflation rate, or extras changed, we need to recalculate all unpaid payments
         const today = new Date();
         today.setHours(0, 0, 0, 0);
 
@@ -248,7 +249,8 @@ contractsRouter.patch('/:contractId', async (req, res) => {
                 {
                     $set: {
                         'due.amount': adjustedFee,
-                        purpose: updatedContract.purpose
+                        purpose: updatedContract.purpose,
+                        extras: updatedContract.extras || []
                     }
                 }
             );
@@ -276,6 +278,15 @@ contractsRouter.get('/:contractId/payments', async (req, res) => {
     const payments = await Payment.aggregate([
         { $match: {
             contract: { $eq: new Types.ObjectId(req.params.contractId), },
+        }},
+        { $project: {
+            contract: 1,
+            due: 1,
+            actual: 1,
+            purpose: 1,
+            extras: 1,
+            note: 1,
+            order: 1,
         }},
     ]);
 
@@ -373,7 +384,8 @@ contractsRouter.post('/revise', async (req, res) => {
                     expectedPayments.push({
                         date: new Date(currentDate),
                         amount: adjustedFee,
-                        purpose: contract.purpose
+                        purpose: contract.purpose,
+                        extras: contract.extras || []
                     });
                     
                     // Add interval (in months or days based on isMonthly flag)
@@ -425,7 +437,8 @@ contractsRouter.post('/revise', async (req, res) => {
                                     date: expectedPayment.date,
                                     amount: expectedPayment.amount
                                 },
-                                purpose: expectedPayment.purpose
+                                purpose: expectedPayment.purpose,
+                                extras: expectedPayment.extras || []
                             });
                             summary.paymentsAdded++;
                         }

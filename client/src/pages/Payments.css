@@ -491,6 +491,57 @@
   font-weight: 600;
 }
 
+/* Amount Cell with Extras Indicator */
+.amount-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  position: relative;
+}
+
+.amount-main {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.extras-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.extra-item-small {
+  display: inline-block;
+  padding: 0.125rem 0.375rem;
+  background: #dbeafe;
+  color: #1e40af;
+  font-size: 0.7rem;
+  font-weight: 600;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+
+.extras-indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  background: #3b82f6;
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 700;
+  border-radius: 50%;
+  cursor: help;
+  transition: all 0.2s ease;
+}
+
+.extras-indicator:hover {
+  background: #2563eb;
+  transform: scale(1.1);
+}
+
 .table-row.status-overdue .status-cell {
   color: #b91c1c;
 }

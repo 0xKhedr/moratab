@@ -86,6 +86,31 @@ const paymentSchema = new Schema({
         trim: true,
         minLength: 1, maxLength: 1024,
     },
+    extras: {
+        type: [{
+            _id: false,
+            name: {
+                type: String,
+                required: true,
+                trim: true,
+                minLength: 1,
+                maxLength: 100,
+            },
+            amount: {
+                type: Number,
+                required: true,
+                min: 0,
+            },
+        }],
+        required: false,
+        default: [],
+    },
+    purpose: {
+        type: String,
+        required: false,
+        trim: true, lowercase: true,
+        minLength: 1, maxLength: 30,
+    },
 }, { timestamps: true });
 
 const Payment = model('Payment', paymentSchema);

@@ -339,7 +339,9 @@ export default function Payments() {
                   <td>${payment.contract?.unit?.property?.name || 'غير محدد'} - وحدة ${payment.contract?.unit?.position?.number || payment.contract?.unit?.name || 'غير محدد'}</td>
                   <td>${payment.contract?.client || 'غير محدد'}</td>
                   <td>${FMT.date.format(new Date(payment.due.date))}</td>
-                  <td>${FMT.money.format(payment.due.amount)} ج.م</td>
+                  <td>${FMT.money.format(
+                    payment.due.amount + (payment.extras?.reduce((sum, e) => sum + (e.amount || 0), 0) || 0)
+                  )} ج.م</td>
                   <td><span class="status-badge status-${status}">${statusLabels[status]}</span></td>
                 </tr>
               `;
@@ -456,7 +458,9 @@ export default function Payments() {
   // Calculate summary based on filtered payments
   const summary = filteredPayments.reduce(
     (acc, payment) => {
-      const amount = payment.due?.amount || 0;
+      const baseAmount = payment.due?.amount || 0;
+      const extrasTotal = payment.extras ? payment.extras.reduce((sum, extra) => sum + (extra.amount || 0), 0) : 0;
+      const amount = baseAmount + extrasTotal;
       const status = getPaymentStatus(payment);
       
       if (status === 'overdue') acc.overdue += amount;
@@ -466,7 +470,7 @@ export default function Payments() {
       // For total section, track paid vs unpaid
       if (selectedSection === 'total') {
         if (payment.actual) {
-          acc.paid += payment.actual.amount || amount;
+          acc.paid += (payment.actual.amount || amount) + extrasTotal;
         } else {
           acc.unpaid += amount;
         }
@@ -820,12 +824,25 @@ export default function Payments() {
                   </span>
                   <span>{payment.contract?.client || 'غير محدد'}</span>
                   <span>{FMT.date.format(new Date(payment.due.date))}</span>
-                  <span>
-                    {FMT.money.format(payment.due.amount)} 
-                    <span className="currency-eg">
-                      <span className="currency-line">جنيه</span>
-                      <span className="currency-line">مصري</span>
-                    </span>
+                  <span className="amount-cell">
+                    <div className="amount-main">
+                      {FMT.money.format(
+                        payment.due.amount + (payment.extras?.reduce((sum, e) => sum + (e.amount || 0), 0) || 0)
+                      )} 
+                      <span className="currency-eg">
+                        <span className="currency-line">جنيه</span>
+                        <span className="currency-line">مصري</span>
+                      </span>
+                    </div>
+                    {payment.extras && payment.extras.length > 0 && (
+                      <div className="extras-breakdown">
+                        {payment.extras.map((extra, idx) => (
+                          <span key={idx} className="extra-item-small">
+                            {extra.name}: {FMT.money.format(extra.amount)}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </span>
                   <span className="status-cell">
                     <StatusIcon strokeWidth={1.5} />
