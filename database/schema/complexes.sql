@@ -1,6 +1,6 @@
 CREATE TABLE IF NOT EXISTS complexes (
     id          INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    complex     INTEGER REFERENCES complexes(id) ON DELETE CASCADE ON UPDATE CASCADE,
+    user        INTEGER REFERENCES users(id) ON DELETE CASCADE ON UPDATE CASCADE,
     name        VARCHAR(60) NOT NULL CHECK (char_length(name) >= 3),
     stake       REAL DEFAULT 1 CHECK (stake BETWEEN 0 AND 1),
     purpose     purpose,
@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS complexes (
     created_at  TIMESTAMPTZ(0) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at  TIMESTAMPTZ(0) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    UNIQUE (complex, name)
+    UNIQUE (user, name)
 );
 
 CREATE OR REPLACE TRIGGER t_update_timestamp AFTER UPDATE ON complexes
