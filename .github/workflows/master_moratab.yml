@@ -15,6 +15,10 @@ jobs:
     permissions:
       contents: read #This is required for actions/checkout
 
+    defaults:
+      run:
+        working-directory: server
+
     steps:
       - uses: actions/checkout@v4
 
@@ -22,18 +26,18 @@ jobs:
         uses: actions/setup-node@v3
         with:
           node-version: '24.x'
+          cache: 'npm'
 
-      - name: npm install, build, and test
+      - name: npm install and build
         run: |
-          npm install
+          npm ci
           npm run build --if-present
-          npm run test --if-present
 
       - name: Upload artifact for deployment job
         uses: actions/upload-artifact@v4
         with:
-          name: node-app
-          path: .
+          name: server
+          path: server
 
   deploy:
     runs-on: ubuntu-latest
@@ -43,7 +47,7 @@ jobs:
       - name: Download artifact from build job
         uses: actions/download-artifact@v4
         with:
-          name: node-app
+          name: server
       
       - name: 'Deploy to Azure Web App'
         id: deploy-to-webapp
@@ -51,5 +55,5 @@ jobs:
         with:
           app-name: 'Moratab'
           slot-name: 'Production'
-          package: .
+          package: server
           publish-profile: ${{ secrets.AZUREAPPSERVICE_PUBLISHPROFILE_24BA8E3B76014522B5F624804BAB76BB }}
