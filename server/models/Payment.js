@@ -9,13 +9,7 @@ const paymentSchema = new Schema({
     due: {
         date: {
             type: Date,
-            required: true, default: function () {
-                return new Date();
-            },
-            set: function (date) {
-                date.setHours(0, 0, 0, 0);
-                return date;
-            },
+            required: true, default: function () { return new Date(); },
         },
         amount: {
             type: Number,
@@ -27,13 +21,7 @@ const paymentSchema = new Schema({
             _id: false,
             date: {
                 type: Date,
-                required: true, default: function () {
-                    return new Date();
-                },
-                set: function (date) {
-                    date.setHours(0, 0, 0, 0);
-                    return date;
-                },
+                required: true, default: function () { return new Date(); },
             },
             amount: {
                 type: Number,
@@ -67,13 +55,7 @@ const paymentSchema = new Schema({
     order: {
         date: {
             type: Date,
-            required: true, default: function () {
-                return new Date();
-            },
-            set: function (date) {
-                date.setHours(0, 0, 0, 0);
-                return date;
-            },
+            required: true, default: function () { return new Date(); },
         },
         postponements: {
             type: Number,

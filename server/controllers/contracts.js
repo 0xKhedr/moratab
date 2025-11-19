@@ -56,5 +56,5 @@ export class Schedule {
     }
 }
 
-const schedule = new Schedule({ start: "2025-10-31", end: "2026-10-31", interval: 0.5 });
-for (let slot = 0; slot <= schedule.tail; slot++) console.log(schedule.slot_to_date(slot));
+// const schedule = new Schedule({ start: "2025-10-31", end: "2026-10-31", interval: 0.5 });
+// for (let slot = 0; slot <= schedule.tail; slot++) console.log(schedule.slot_to_date(slot));

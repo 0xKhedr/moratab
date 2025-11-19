@@ -6,6 +6,7 @@ import {
     Contract,
     Payment,
 } from '../models/index.js';
+import { Schedule } from '../controllers/contracts.js';
 
 const unitsRouter = Router();
 
@@ -101,49 +102,41 @@ unitsRouter.get('/:unitId/contracts', async (req, res) => {
     });
 });
 
+// Refactored (19/11)
 unitsRouter.post('/:unitId/contracts', async (req, res) => {
     const contractsAttributes = req.body instanceof Array ? req.body : [req.body];
     for (const contractAttributes of contractsAttributes) {
         contractAttributes.unit = req.params.unitId;
-        contractAttributes.start = new Date(contractAttributes.start);
-        contractAttributes.end = new Date(contractAttributes.end);
     }
 
-    const contractsInsertions = await Contract.insertMany(contractsAttributes);
-    const contracts = [];
+    const contractsInsertions = await Contract.insertMany(contractsAttributes, {
+        lean: true,
+    });
 
     const paymentsAttributes = [];
-    const payments = []; 
     for (const contractInsertion of contractsInsertions) {
-        contracts.push(contractInsertion._id);
-        payments[contractInsertion._id] = [];
-
-        for (let duration = 0; true; duration += contractInsertion.interval) {
-            const date = new Date(contractInsertion.start);
-            if (contractInsertion.isMonthly) date.setMonth(date.getMonth() + duration);
-            else date.setDate(date.getDate() + duration);
-            if (date > contractInsertion.end) break;
-
+        const schedule = new Schedule(contractInsertion);
+        for (let slot = 0; slot <= schedule.tail; slot++) {
+            const date = schedule.slot_to_date(slot)
+            const amount = contractInsertion.fee * (1 + contractInsertion.inflationRate / 100) ** Math.floor(slot / 12) * (1 + contractInsertion.tax / 100);
+        
             paymentsAttributes.push({
                 contract: contractInsertion._id,
-                due: {
-                    date,
-                    amount: contractInsertion.fee,
-                },
-                order: {
-                    date,
-                },
+                due: { date, amount },
+                extras: contractInsertion.extras,
+                order: { date }
             });
         }
     }
 
-    const paymentsInsertions = await Payment.insertMany(paymentsAttributes);
-    for (const paymentInsertion of paymentsInsertions) payments[paymentInsertion.contract].push(paymentInsertion._id);
+    const paymentsInsertions = await Payment.insertMany(paymentsAttributes, {
+        lean: true,
+    });
 
     res.status(200).json({
         status: 'success',
-        message: `Created ${contractsInsertions.length} contracts(s), Created ${paymentsInsertions.length} payments`,
-        data: { contracts, payments, },
+        message: `Inserted ${contractsInsertions.length} contract(s), Inserted ${paymentsInsertions.length} payments`,
+        data: null
     });
 });
 

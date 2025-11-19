@@ -13,21 +13,11 @@ const contractSchema = new Schema({
     },
     start: {
         type: Date,
-        required: true, default: function () {
-            return new Date();
-        },
-        set: function (date) {
-            date.setHours(0, 0, 0, 0);
-            return date;
-        },
+        required: true, default: function () { return new Date(); },
     },
     end: {
         type: Date,
         required: true,
-        set: function (date) {
-            date.setHours(0, 0, 0, 0);
-            return date;
-        },
     },
     interval: {
         type: Number,
