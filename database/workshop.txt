@@ -1,0 +1,28 @@
+-- Path validation is absent.
+-- Composite types' (ex: extras) attributes can't be NOT NULL.
+
+-- Scope triggers should guard against recurison? How's the performance like?
+-- System triggers should be SECURITY DEFINER? How's the performance like?
+-- Centralized id sequence, effects on concurreny?
+-- Triple SELECT inside RLS policy checks, re-evaluated every call or opitimized?
+-- No RLS restrictions on the resulting row from UPDATE.
+
+-- UNNEST extras into array-tables.
+-- Sovereign users should not be subject to RLS.
+-- Index or virtually store last path element instead of parent?
+-- UNIQUE index composite last path element combinations instead of parent?
+
+-- Utilizy NULL-able authority value.
+-- Documentation via COMMENT.
+-- Turn scoped attributes (ex: stake) into scoped tables (ex: permits).
+-- Images, original documents and proofs file storage.
+-- Materialized Path -> Referenced Materialized Path (depreciates scope update and delete triggers) -> Adjasceny List -> Closure Table.
+
+-- https://pganalyze.com/blog/5mins-postgres-performance-in-vs-any
+
+-- Test recursion errors on update posterity for complexes.
+-- Test recursion errors on scope delete and update.
+-- Test recursion errors on the fixed location approach.
+-- Optimize permit check with a select?
+-- Turn permit check and other functions from plpgsql to sql where possible?
+-- Configure CAST options and decide on IMPLICIT.

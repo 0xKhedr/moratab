@@ -1,59 +1,64 @@
 BEGIN;
 
-ALTER TABLE users ALTER COLUMN id RESTART;
-INSERT INTO users (username, password, name, email, phone, authority)
-SELECT
-    "user_" || id,
-    MD5(RANDOM()::TEXT),
-    "Synthetic User #" || id,
-    "user_" || id || "@synthetic.com",
-    (900000000000 + FLOOR(RANDOM() * 100000000000))::BIGINT::TEXT,
-    (enum_range(NULL::users_authority))[floor(random() * array_length(enum_range(NULL::users_authority), 1)) + 1]
-FROM generate_series(1, 1000) AS id;
+INSERT INTO public.profiles ("user")
+SELECT id
+FROM auth.users;
 
-ALTER TABLE complexes ALTER COLUMN id RESTART;
-INSERT INTO complexes (complex, name, purpose, stake, description, location)
+INSERT INTO public.complexes (path, name, purpose, description, location)
 SELECT
-    (RANDOM() * 1000 + 1)::INT,
-    "Synthetic Complex #" || id,
-    (enum_range(NULL::purpose))[floor(RANDOM() * array_length(enum_range(NULL::purpose), 1)) + 1],
-    RANDOM(),
-    "Synthetic descrtiption.",
-    POINT(RANDOM() * 180 - 90, RANDOM() * 360 - 180)
-FROM generate_series(1, 1000) AS id;
+    path || id,
+    'Synthetic Complex #' || id,
+    (enum_range(NULL::public.purpose))[FLOOR(RANDOM() * array_length(enum_range(NULL::public.purpose), 1)) + 1],
+    'Synthetic complex description.',
+    POINT((RANDOM() * 180) - 90, (RANDOM() * 360) - 180)
+FROM public.complexes;
 
-ALTER TABLE units ALTER COLUMN id RESTART;
-INSERT INTO units (complex, name, number, floor, stake, purpose, description)
+INSERT INTO public.units (path, name, number, floor, stake, purpose, description)
 SELECT
-    (RANDOM() * 1000 + 1)::INT,
-    "Synthetic Unit #" || id,
-    id,
-    FLOOR(RANDOM() * 10) + 1,
-    RANDOM(),
-    (enum_range(NULL::purpose))[FLOOR(RANDOM() * array_length(enum_range(NULL::purpose), 1)) + 1],
-    "Synthetic description."
-FROM generate_series(1, 1000) AS id;
+    path || id,
+    'Synthetic Unit #' || id,
+    id % 100,
+    (RANDOM() * 10)::INT,
+    stake,
+    purpose,
+    'Synthetic unit description.'
+FROM public.complexes;
 
-ALTER TABLE clients ALTER COLUMN id RESTART;
-INSERT INTO clients (name, phone)
+INSERT INTO public.contracts (path, start_date, end_date, payment_amount, payment_interval, inflation_rate, inflation_interval, taxation_rate, stake, purpose, note)
 SELECT
-    "Syntehtic Client #" || id,
+    path || id,
+    NOW(),
+    NOW() + RANDOM() * INTERVAL '1 year' + INTERVAL '1 year',
+    RANDOM() * 3000 + 1000,
+    INTERVAL '1 month',
+    RANDOM() * 0.1,
+    INTERVAL '1 year',
+    0.1,
+    stake,
+    purpose,
+    'Synthetic contract note.'
+FROM public.units;
+
+INSERT INTO public.clients (path, name, phone)
+SELECT
+    path || id,
+    'Synthetic Client #' || id,
     (900000000000 + (RANDOM() * 100000000000))::BIGINT::TEXT
-FROM generate_series(1, 1000) AS id;
+FROM public.contracts;
 
-ALTER TABLE contracts ALTER COLUMN id RESTART;
-INSERT INTO contracts (unit, client, start_date, end_date, payment_amount, payment_interval, inflation_rate, inflation_interval, purpose, note)
+INSERT INTO public.permits (holder, subject, authority, is_active)
 SELECT
-    (RANDOM() * 1000 + 1)::INT,
-    (RANDOM() * 1000 + 1)::INT,
-    NOW() - (RANDOM() * INTERVAL "365 days"),
-    NOW() + INTERVAL "1 year" + (RANDOM() * INTERVAL "4 years"),
-    (RANDOM() * 4500 + 500),
-    INTERVAL "1 month",
-    random() * 0.15,
-    INTERVAL "1 year",
-    (enum_range(NULL::purpose))[FLOOR(RANDOM() * array_length(enum_range(NULL::purpose), 1)) + 1],
-    "Synthetic note."
-FROM generate_series(1, 100) AS id;
+    holder,
+    subject,
+    (enum_range(NULL::public.permits_authority))[FLOOR(RANDOM() * array_length(enum_range(NULL::public.permits_authority), 1)) + 1],
+    TRUE
+FROM (SELECT
+      path || id AS subject,
+      (SELECT id
+       FROM public.profiles
+       WHERE public.profiles.id <> path[1]     
+       ORDER BY RANDOM()
+       LIMIT 1) AS holder
+      FROM public.units)
 
 COMMIT;

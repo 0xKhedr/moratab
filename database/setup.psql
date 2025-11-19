@@ -1,13 +1,14 @@
 BEGIN;
 
 \ir schema/index.sql
+\ir schema/profiles.sql
 \ir schema/complexes.sql
-\ir schema/users.sql
 \ir schema/units.sql
-\ir schema/clients.sql
 \ir schema/contracts.sql
+\ir schema/clients.sql
 \ir schema/payments.sql
 \ir schema/permits.sql
 \ir schema/notifications.sql
+\ir schema/logs.sql
 
 COMMIT;
