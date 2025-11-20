@@ -376,7 +376,6 @@ export default function Payments() {
       const response = await server.get('users/0/properties');
       return response.data.data.properties;
     },
-    enabled: selectedSection === 'total', // Only fetch for total section
   });
 
   // Filter properties by purpose if a purpose is selected
@@ -438,18 +437,22 @@ export default function Payments() {
       }
     }
 
-    // For schedule section: apply schedule filter (overdue, due, future)
-    if (selectedSection === 'schedule') {
-      if (scheduleFilter !== 'all') {
-        const status = getPaymentStatus(payment);
-        if (status !== scheduleFilter) return false;
-      }
+    // Apply schedule filter (overdue, due, future)
+    if (selectedSection === 'schedule' && scheduleFilter !== 'all') {
+      const status = getPaymentStatus(payment);
+      if (status !== scheduleFilter) return false;
     }
     
-    // For total section: apply property filter
-    if (selectedSection === 'total' && propertyFilter !== 'all') {
+    // Apply property filter (for both sections)
+    if (propertyFilter !== 'all') {
       const paymentPropertyId = payment.contract?.unit?.property?._id;
       if (paymentPropertyId !== propertyFilter) return false;
+    }
+
+    // Apply purpose filter (for both sections)
+    if (purposeFilter !== 'all') {
+      const paymentPurpose = payment.purpose;
+      if (paymentPurpose !== purposeFilter) return false;
     }
     
     return true;
@@ -547,34 +550,82 @@ export default function Payments() {
         {/* Filters */}
         <div className="filters-container">
           {selectedSection === 'schedule' ? (
+            <div className="multi-filter-container">
+              <div className="filter-selector">
+                <button
+                  className={`filter-btn ${scheduleFilter === 'all' ? 'active neutral' : ''}`}
+                  onClick={() => setScheduleFilter('all')}
+                >
+                الكل
+              </button>
+              <button
+                className={`filter-btn ${scheduleFilter === 'overdue' ? 'active overdue' : ''}`}
+                onClick={() => setScheduleFilter('overdue')}
+              >
+                <AlertCircle size={16} strokeWidth={1.5} />
+                المتأخرة
+              </button>
+              <button
+                className={`filter-btn ${scheduleFilter === 'due' ? 'active due' : ''}`}
+                onClick={() => setScheduleFilter('due')}
+              >
+                <Clock size={16} strokeWidth={1.5} />
+                المستحقة
+              </button>
+              <button
+                className={`filter-btn ${scheduleFilter === 'future' ? 'active future' : ''}`}
+                onClick={() => setScheduleFilter('future')}
+              >
+                <Calendar size={16} strokeWidth={1.5} />
+                القادمة
+              </button>
+            </div>
+            
             <div className="filter-selector">
               <button
-                className={`filter-btn ${scheduleFilter === 'all' ? 'active neutral' : ''}`}
-                onClick={() => setScheduleFilter('all')}
+                className={`filter-btn ${purposeFilter === 'all' ? 'active neutral' : ''}`}
+                onClick={() => {
+                  setPurposeFilter('all');
+                  setPropertyFilter('all');
+                }}
               >
-              الكل
-            </button>
-            <button
-              className={`filter-btn ${scheduleFilter === 'overdue' ? 'active overdue' : ''}`}
-              onClick={() => setScheduleFilter('overdue')}
-            >
-              <AlertCircle size={16} strokeWidth={1.5} />
-              المتأخرة
-            </button>
-            <button
-              className={`filter-btn ${scheduleFilter === 'due' ? 'active due' : ''}`}
-              onClick={() => setScheduleFilter('due')}
-            >
-              <Clock size={16} strokeWidth={1.5} />
-              المستحقة
-            </button>
-            <button
-              className={`filter-btn ${scheduleFilter === 'future' ? 'active future' : ''}`}
-              onClick={() => setScheduleFilter('future')}
-            >
-              <Calendar size={16} strokeWidth={1.5} />
-              القادمة
-            </button>
+                <Filter size={16} strokeWidth={1.5} />
+                الكل
+              </button>
+              {purposeOptions.map(option => (
+                <button
+                  key={option.value}
+                  className={`filter-btn ${purposeFilter === option.value ? 'active purpose' : ''}`}
+                  onClick={() => {
+                    setPurposeFilter(option.value);
+                    setPropertyFilter('all');
+                  }}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            
+            {properties.length > 0 && (
+              <div className="filter-selector">
+                <button
+                  className={`filter-btn ${propertyFilter === 'all' ? 'active neutral' : ''}`}
+                  onClick={() => setPropertyFilter('all')}
+                >
+                  <Building2 size={16} strokeWidth={1.5} />
+                  الكل
+                </button>
+                {properties.map(property => (
+                  <button
+                    key={property._id}
+                    className={`filter-btn ${propertyFilter === property._id ? 'active property' : ''}`}
+                    onClick={() => setPropertyFilter(property._id)}
+                  >
+                    {property.name}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         ) : (
           <div className="multi-filter-container">
@@ -875,6 +926,26 @@ export default function Payments() {
                 </div>
               );
             })
+          )}
+          {filteredPayments.length > 0 && (
+            <div className="table-row totals-row">
+              <span><strong>الإجمالي</strong></span>
+              <span></span>
+              <span></span>
+              <span className="amount-cell">
+                <div className="amount-main">
+                  <strong>
+                    {FMT.money.format(summary.total)} 
+                    <span className="currency-eg">
+                      <span className="currency-line">جنيه</span>
+                      <span className="currency-line">مصري</span>
+                    </span>
+                  </strong>
+                </div>
+              </span>
+              <span></span>
+              <span></span>
+            </div>
           )}
         </div>
       </section>

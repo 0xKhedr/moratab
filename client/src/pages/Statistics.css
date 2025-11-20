@@ -1,0 +1,208 @@
+.statistics-page {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  color: var(--color-text-strong);
+}
+
+/* Currency Display - Matching Payments */
+.currency-eg {
+  display: inline-flex;
+  flex-direction: column;
+  font-size: 0.5rem;
+  font-weight: 600;
+  color: #64748b;
+  line-height: 1;
+  gap: 1px;
+  margin-right: 0.25rem;
+  vertical-align: middle;
+}
+
+.currency-line {
+  display: block;
+}
+
+.statistics-section {
+  background: white;
+  border-radius: var(--radius-md);
+  padding: 2rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.section-header {
+  margin-bottom: 2rem;
+}
+
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--color-text-strong);
+  margin: 0;
+}
+
+.loading-message,
+.error-message {
+  text-align: center;
+  padding: 3rem;
+  font-size: 1.1rem;
+  color: var(--color-text-muted);
+}
+
+.error-message {
+  color: #dc2626;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem 2rem;
+  color: #9ca3af;
+  text-align: center;
+}
+
+.empty-state svg {
+  margin-bottom: 1rem;
+  opacity: 0.5;
+}
+
+.empty-state p {
+  font-size: 1.1rem;
+  margin: 0;
+}
+
+/* A/R Aging Table */
+.ar-aging-table-container {
+  overflow-x: auto;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+}
+
+.ar-aging-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.ar-aging-table thead {
+  background: var(--color-background-muted);
+  border-bottom: 2px solid var(--color-border);
+}
+
+.ar-aging-table th {
+  padding: 1rem;
+  text-align: right;
+  font-weight: 600;
+  color: var(--color-text-strong);
+  white-space: nowrap;
+}
+
+.ar-aging-table tbody tr {
+  border-bottom: 1px solid var(--color-border);
+  transition: background-color 0.15s;
+}
+
+.ar-aging-table tbody tr:hover:not(.totals-row) {
+  background: var(--color-background-muted);
+}
+
+.ar-aging-table tbody tr.totals-row {
+  background: #f3f4f6;
+  border-top: 2px solid var(--color-border);
+  font-weight: 600;
+}
+
+.ar-aging-table tbody tr.property-group-header {
+  background: #e5e7eb;
+  font-weight: 600;
+}
+
+.ar-aging-table tbody tr.property-group-header:hover {
+  background: #e5e7eb;
+}
+
+.ar-aging-table td.property-name {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  color: var(--color-text-strong);
+  font-size: 0.95rem;
+}
+
+.ar-aging-table tr.unit-row {
+  background: white;
+}
+
+.ar-aging-table td {
+  padding: 1rem;
+  text-align: right;
+  color: var(--color-text);
+}
+
+.ar-aging-table td.unit-info {
+  font-weight: 400;
+  color: var(--color-text);
+  padding-right: 2rem;
+}
+
+.ar-aging-table td.unit-info .unit-label {
+  font-weight: 500;
+  color: var(--color-text-strong);
+}
+
+.ar-aging-table td.unit-info .client-label {
+  color: var(--color-text-muted);
+}
+
+.ar-aging-table td.amount {
+  text-align: left;
+  direction: ltr;
+  font-weight: 500;
+}
+
+.ar-aging-table td.total-amount {
+  font-weight: 600;
+  color: var(--color-text-strong);
+  background: #fafafa;
+}
+
+/* Responsive Design */
+@media (max-width: 1024px) {
+  .statistics-section {
+    padding: 1.5rem;
+  }
+
+  .ar-aging-table {
+    font-size: 0.875rem;
+  }
+
+  .ar-aging-table th,
+  .ar-aging-table td {
+    padding: 0.75rem 0.5rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .section-title {
+    font-size: 1.25rem;
+  }
+
+  .ar-aging-table-container {
+    font-size: 0.8rem;
+  }
+
+  .ar-aging-table th,
+  .ar-aging-table td {
+    padding: 0.5rem 0.25rem;
+    font-size: 0.75rem;
+  }
+  
+  .currency-eg {
+    font-size: 0.4rem;
+  }
+}

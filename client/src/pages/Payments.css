@@ -483,6 +483,12 @@
   background: #fafbfc;
 }
 
+.table-row.totals-row {
+  background: #f3f4f6;
+  border-top: 2px solid var(--color-border);
+  font-weight: 600;
+}
+
 .status-cell {
   display: inline-flex;
   align-items: center;

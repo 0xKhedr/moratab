@@ -183,7 +183,7 @@ input[type="checkbox"] {
         margin: 0 0 0.5rem 0;
     }
 
-    .form-row {
+    /* .form-row {
         display: grid;
         grid-template-columns: 3fr 1fr;
         gap: 1rem;
@@ -221,7 +221,7 @@ input[type="checkbox"] {
             appearance: none;
             text-align: center;
         }
-    }
+    } */
 
     .modal-actions {
         display: flex;

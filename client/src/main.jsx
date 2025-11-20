@@ -16,6 +16,7 @@ import {
   Notifications,
   Payments,
   Property,
+  Statistics,
   Unit,
 } from '@pages/index.js';
 
@@ -59,6 +60,10 @@ const router = createBrowserRouter([
       {
         path: 'payments',
         element: <Payments />,
+      },
+      {
+        path: 'statistics',
+        element: <Statistics />,
       },
       {
         path: 'properties/:propertyId',

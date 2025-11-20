@@ -467,6 +467,79 @@ export default function Contract() {
     
     const remaining = totalDue - totalPaid;
 
+    // Calculate payment latency score using EWMA
+    let latencyScore = 0;
+    const paidPayments = payments.filter(p => p.actual && p.actual.date)
+        .sort((a, b) => new Date(a.due.date) - new Date(b.due.date)); // Sort chronologically
+    
+    if (paidPayments.length > 0) {
+        const max_n = 36;
+        const n = paidPayments.length;
+        
+        // Transform raw lateness to score
+        const transformLateness = (days) => {
+            if (days <= 3) return 0.3;
+            if (days <= 10) return 1;
+            return 2 + 0.05 * (days - 10);
+        };
+        
+        // Initialize EWMA values
+        let shortEWMA = 0;
+        let longEWMA = 0;
+        
+        // Process payments incrementally
+        for (let i = 0; i < paidPayments.length; i++) {
+            const payment = paidPayments[i];
+            const dueDate = new Date(payment.due.date);
+            const actualDate = new Date(payment.actual.date);
+            
+            const diffTime = actualDate.getTime() - dueDate.getTime();
+            const diffDays = diffTime / (1000 * 60 * 60 * 24);
+            const latenessDays = Math.max(0, diffDays); // Only count positive lateness
+            
+            // Transform lateness to score
+            const transformedScore = transformLateness(latenessDays);
+            
+            // Update EWMAs
+            const alpha_short = 0.35;
+            const current_n = i + 1;
+            const alpha_long = 1.2 / Math.min(current_n, max_n);
+            
+            if (i === 0) {
+                // First payment initializes both EWMAs
+                shortEWMA = transformedScore;
+                longEWMA = transformedScore;
+            } else {
+                // Incremental EWMA update
+                shortEWMA = alpha_short * transformedScore + (1 - alpha_short) * shortEWMA;
+                longEWMA = alpha_long * transformedScore + (1 - alpha_long) * longEWMA;
+            }
+        }
+        
+        // Calculate final weighted score
+        const w = 0.25 + 0.45 * Math.pow(n / max_n, 1.5);
+        const ewmaScore = w * shortEWMA + (1 - w) * longEWMA;
+        
+        // Convert EWMA score back to approximate days
+        // Inverse transformation: score -> days estimate
+        if (ewmaScore <= 0.3) {
+            latencyScore = ewmaScore / 0.1; // 0-3 days range
+        } else if (ewmaScore <= 1) {
+            latencyScore = 3 + (ewmaScore - 0.3) * (7 / 0.7); // 3-10 days range
+        } else {
+            latencyScore = 10 + (ewmaScore - 1) / 0.05; // >10 days
+        }
+        
+        console.log('Payment Latency Analysis:', {
+            totalPayments: n,
+            shortEWMA: shortEWMA.toFixed(3),
+            longEWMA: longEWMA.toFixed(3),
+            weight: w.toFixed(3),
+            ewmaScore: ewmaScore.toFixed(3),
+            estimatedDays: latencyScore.toFixed(2)
+        });
+    }
+
     return (
         <div className="contract-page">
             {/* Contract Header */}
@@ -786,6 +859,18 @@ export default function Contract() {
                                 <span className="currency-line">جنيه</span>
                                 <span className="currency-line">مصري</span>
                             </span>
+                        </span>
+                    </div>
+                    <div className="summary-item">
+                        <span className="summary-label">متوسط التأخير (EWMA):</span>
+                        <span className="summary-value">
+                            {paidPayments.length > 0 ? (
+                                <>
+                                    {latencyScore.toFixed(1)} يوم
+                                </>
+                            ) : (
+                                'لا توجد دفعات'
+                            )}
                         </span>
                     </div>
                 </div>

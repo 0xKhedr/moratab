@@ -19,6 +19,161 @@ paymentsRouter.get('/', async (req, res) => {
     });
 });
 
+// Get A/R Aging Report by Unit
+paymentsRouter.get('/ar-aging', async (req, res) => {
+    try {
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        const arAging = await Payment.aggregate([
+            // Match unpaid payments only
+            { $match: {
+                actual: { $exists: false },
+            }},
+            // Lookup contract to get client name and unit
+            { $lookup: {
+                from: 'contracts',
+                localField: 'contract',
+                foreignField: '_id',
+                pipeline: [
+                    { $limit: 1 },
+                    { $lookup: {
+                        from: 'units',
+                        localField: 'unit',
+                        foreignField: '_id',
+                        pipeline: [
+                            { $limit: 1 },
+                            { $lookup: {
+                                from: 'properties',
+                                localField: 'property',
+                                foreignField: '_id',
+                                pipeline: [
+                                    { $limit: 1 },
+                                    { $project: {
+                                        name: 1,
+                                    }},
+                                ],
+                                as: 'property',
+                            }},
+                            { $project: {
+                                name: 1,
+                                position: 1,
+                                property: { $arrayElemAt: ['$property', 0] },
+                            }},
+                        ],
+                        as: 'unit',
+                    }},
+                    { $project: {
+                        client: 1,
+                        unit: { $arrayElemAt: ['$unit', 0] },
+                    }},
+                ],
+                as: 'contract',
+            }},
+            { $set: {
+                contract: { $arrayElemAt: ['$contract', 0] },
+            }},
+            // Calculate days overdue
+            { $addFields: {
+                daysOverdue: {
+                    $divide: [
+                        { $subtract: [today, '$due.date'] },
+                        1000 * 60 * 60 * 24
+                    ]
+                },
+                clientName: '$contract.client',
+                unitId: '$contract.unit._id',
+                unitName: '$contract.unit.name',
+                unitNumber: '$contract.unit.position.number',
+                propertyName: '$contract.unit.property.name',
+            }},
+            // Group by unit and aging buckets
+            { $group: {
+                _id: {
+                    unitId: '$unitId',
+                    propertyName: '$propertyName',
+                    unitName: '$unitName',
+                    unitNumber: '$unitNumber',
+                    clientName: '$clientName',
+                },
+                days1_30: {
+                    $sum: {
+                        $cond: [
+                            { $and: [
+                                { $gte: ['$daysOverdue', 0] },
+                                { $lte: ['$daysOverdue', 30] }
+                            ]},
+                            '$due.amount',
+                            0
+                        ]
+                    }
+                },
+                days31_60: {
+                    $sum: {
+                        $cond: [
+                            { $and: [
+                                { $gte: ['$daysOverdue', 31] },
+                                { $lte: ['$daysOverdue', 60] }
+                            ]},
+                            '$due.amount',
+                            0
+                        ]
+                    }
+                },
+                days61_90: {
+                    $sum: {
+                        $cond: [
+                            { $and: [
+                                { $gte: ['$daysOverdue', 61] },
+                                { $lte: ['$daysOverdue', 90] }
+                            ]},
+                            '$due.amount',
+                            0
+                        ]
+                    }
+                },
+                days90Plus: {
+                    $sum: {
+                        $cond: [
+                            { $gt: ['$daysOverdue', 90] },
+                            '$due.amount',
+                            0
+                        ]
+                    }
+                },
+                total: { $sum: '$due.amount' },
+            }},
+            // Format output
+            { $project: {
+                _id: 0,
+                propertyName: '$_id.propertyName',
+                unitName: '$_id.unitName',
+                unitNumber: '$_id.unitNumber',
+                clientName: '$_id.clientName',
+                days1_30: 1,
+                days31_60: 1,
+                days61_90: 1,
+                days90Plus: 1,
+                total: 1,
+            }},
+            // Sort by property name, then unit
+            { $sort: { propertyName: 1, unitNumber: 1, unitName: 1 } },
+        ]);
+
+        res.status(200).json({
+            status: 'success',
+            message: `Fetched A/R Aging for ${arAging.length} unit(s)`,
+            data: { arAging },
+        });
+    } catch (error) {
+        console.error('A/R Aging Error:', error);
+        res.status(500).json({
+            status: 'error',
+            message: error.message,
+        });
+    }
+});
+
 paymentsRouter.get('/orders', async (req, res) => {
     const future = new Date();
     future.setHours(24 * 7, 0, 0, 0);
