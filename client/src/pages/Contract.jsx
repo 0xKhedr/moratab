@@ -186,18 +186,71 @@ export default function Contract() {
 
     const handleSave = useCallback((e) => {
         e.preventDefault();
-        const updatedData = {
-            ...editForm,
+        
+        // Build the full updated data with proper types
+        const fullUpdatedData = {
+            client: editForm.client,
             start: new Date(editForm.start),
             end: new Date(editForm.end),
             fee: parseFloat(editForm.fee),
             interval: parseInt(editForm.interval),
             inflationRate: parseFloat(editForm.inflationRate) || 0,
             tax: parseFloat(editForm.tax) || 0,
+            purpose: editForm.purpose,
+            isMonthly: editForm.isMonthly,
             extras: Array.isArray(editForm.extras) ? editForm.extras.filter(e => e.name && e.name.trim()) : []
         };
-        updateContractMutation.mutate(updatedData);
-    }, [editForm, updateContractMutation]);
+
+        // Compare with original data and only include changed fields
+        const changedData = {};
+        const original = contractQuery.data;
+
+        if (original) {
+            // Compare each field
+            if (fullUpdatedData.client !== original.client) {
+                changedData.client = fullUpdatedData.client;
+            }
+            if (fullUpdatedData.start.getTime() !== new Date(original.start).getTime()) {
+                changedData.start = fullUpdatedData.start;
+            }
+            if (fullUpdatedData.end.getTime() !== new Date(original.end).getTime()) {
+                changedData.end = fullUpdatedData.end;
+            }
+            if (fullUpdatedData.fee !== original.fee) {
+                changedData.fee = fullUpdatedData.fee;
+            }
+            if (fullUpdatedData.interval !== original.interval) {
+                changedData.interval = fullUpdatedData.interval;
+            }
+            if (fullUpdatedData.inflationRate !== (original.inflationRate || 0)) {
+                changedData.inflationRate = fullUpdatedData.inflationRate;
+            }
+            if (fullUpdatedData.tax !== (original.tax || 0)) {
+                changedData.tax = fullUpdatedData.tax;
+            }
+            if (fullUpdatedData.purpose !== original.purpose) {
+                changedData.purpose = fullUpdatedData.purpose;
+            }
+            if (fullUpdatedData.isMonthly !== original.isMonthly) {
+                changedData.isMonthly = fullUpdatedData.isMonthly;
+            }
+            
+            // Compare extras array
+            const originalExtras = Array.isArray(original.extras) ? original.extras : [];
+            const hasExtrasChanged = JSON.stringify(fullUpdatedData.extras) !== JSON.stringify(originalExtras);
+            if (hasExtrasChanged) {
+                changedData.extras = fullUpdatedData.extras;
+            }
+        }
+
+        // Only send request if there are actual changes
+        if (Object.keys(changedData).length > 0) {
+            updateContractMutation.mutate(changedData);
+        } else {
+            // No changes, just exit edit mode
+            setIsEditing(false);
+        }
+    }, [editForm, updateContractMutation, contractQuery.data]);
 
     const handleCancel = useCallback(() => {
         setIsEditing(false);
