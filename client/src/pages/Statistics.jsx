@@ -86,6 +86,9 @@ export function ARAgingReport() {
     days90Plus: 0,
   });
 
+  // Calculate grand total
+  const grandTotal = totals.days1_30 + totals.days31_60 + totals.days61_90 + totals.days90Plus;
+
   return (
     <section className="statistics-section">
       <div className="section-header">
@@ -112,13 +115,14 @@ export function ARAgingReport() {
                   <th>31-60 يوم</th>
                   <th>61-90 يوم</th>
                   <th>أكثر من 90 يوم</th>
+                  <th>الإجمالي</th>
                 </tr>
               </thead>
               <tbody>
                 {Object.entries(groupedByProperty).map(([propertyName, units]) => (
                   <React.Fragment key={`prop-${propertyName}`}>
                     <tr className="property-group-header">
-                      <td colSpan="5" className="property-name">
+                      <td colSpan="6" className="property-name">
                         <Building2 size={16} strokeWidth={1.5} />
                         {propertyName}
                       </td>
@@ -173,6 +177,20 @@ export function ARAgingReport() {
                             </>
                           ) : '-'}
                         </td>
+                        <td className="amount total-column">
+                          {(() => {
+                            const unitTotal = unit.days1_30 + unit.days31_60 + unit.days61_90 + unit.days90Plus;
+                            return unitTotal > 0 ? (
+                              <>
+                                <strong>{FMT.money.format(unitTotal)}</strong>
+                                <span className="currency-eg">
+                                  <span className="currency-line">جنيه</span>
+                                  <span className="currency-line">مصري</span>
+                                </span>
+                              </>
+                            ) : '-';
+                          })()}
+                        </td>
                       </tr>
                     ))}
                   </React.Fragment>
@@ -224,6 +242,19 @@ export function ARAgingReport() {
                       {totals.days90Plus > 0 ? (
                         <>
                           {FMT.money.format(totals.days90Plus)}
+                          <span className="currency-eg">
+                            <span className="currency-line">جنيه</span>
+                            <span className="currency-line">مصري</span>
+                          </span>
+                        </>
+                      ) : '-'}
+                    </strong>
+                  </td>
+                  <td className="amount total-column">
+                    <strong>
+                      {grandTotal > 0 ? (
+                        <>
+                          {FMT.money.format(grandTotal)}
                           <span className="currency-eg">
                             <span className="currency-line">جنيه</span>
                             <span className="currency-line">مصري</span>
