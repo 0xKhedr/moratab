@@ -16,6 +16,8 @@ import {
     contractsRouter,
     paymentsRouter,
     propertiesRouter,
+    statisticsRouter,
+    transactionsRouter,
     unitsRouter,
     usersRouter,
 } from './routes/index.js';
@@ -97,6 +99,8 @@ app.use(authenticate);
 app.use('/contracts', contractsRouter);
 app.use('/payments', paymentsRouter);
 app.use('/properties', propertiesRouter);
+app.use('/statistics', statisticsRouter);
+app.use('/transactions', transactionsRouter);
 app.use('/units', unitsRouter);
 app.use('/users', usersRouter);
 
