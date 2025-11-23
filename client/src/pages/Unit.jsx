@@ -407,15 +407,9 @@ export default function Unit() {
             const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
             const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
 
-            console.log('Generating invoice for unit:', unitId);
-            console.log('Month range:', monthStart, 'to', monthEnd);
-
             // Fetch all payments
             const response = await server.get(`payments`);
-            console.log('Fetched payments:', response.data);
-            
             const allPayments = response.data?.data?.payments || [];
-            console.log('All payments count:', allPayments.length);
 
             if (allPayments.length === 0) {
                 alert('لا توجد دفعات في النظام');
@@ -424,148 +418,300 @@ export default function Unit() {
 
             // Get contract IDs for this unit
             const unitContractIds = contracts.map(c => c._id);
-            console.log('Unit contract IDs:', unitContractIds);
 
             // Filter unpaid payments for this month for this unit
             const unpaidPayments = allPayments.filter(payment => {
-                try {
-                    const dueDate = new Date(payment.due?.date);
-                    const isThisMonth = dueDate >= monthStart && dueDate <= monthEnd;
-                    const isUnpaid = !payment.actual;
-                    
-                    // Check if payment belongs to this unit's contracts
-                    const paymentContractId = typeof payment.contract === 'string' 
-                        ? payment.contract 
-                        : payment.contract?._id;
-                    
-                    const belongsToUnit = unitContractIds.includes(paymentContractId);
-                    
-                    console.log('Payment check:', {
-                        paymentId: payment._id,
-                        dueDate,
-                        isThisMonth,
-                        isUnpaid,
-                        belongsToUnit,
-                        paymentContractId
-                    });
-                    
-                    return isThisMonth && isUnpaid && belongsToUnit;
-                } catch (err) {
-                    console.error('Error filtering payment:', err, payment);
-                    return false;
-                }
+                const dueDate = new Date(payment.due?.date);
+                const isThisMonth = dueDate >= monthStart && dueDate <= monthEnd;
+                const isUnpaid = !payment.actual;
+                const paymentContractId = typeof payment.contract === 'string' 
+                    ? payment.contract 
+                    : payment.contract?._id;
+                const belongsToUnit = unitContractIds.includes(paymentContractId);
+                return isThisMonth && isUnpaid && belongsToUnit;
             });
-
-            console.log('Unpaid payments filtered:', unpaidPayments.length);
 
             if (unpaidPayments.length === 0) {
                 alert('لا توجد دفعات غير مدفوعة لهذا الشهر');
                 return;
             }
 
-            // Create PDF
-            const doc = new jsPDF();
+            // Prepare data for invoices - generate one invoice per payment
+            const unitName = unit?.name || `وحدة ${unit?.position?.number || unitId}`;
+            const todayEn = new Date().toLocaleDateString('en-GB');
+            const currentDate = new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
             
-            // Title and header
-            doc.setFontSize(16);
-            doc.setFont('helvetica', 'bold');
-            doc.text('FACTURE / Invoice', 105, 15, { align: 'center' });
-            
-            // Invoice number
-            doc.setFontSize(10);
-            doc.setFont('helvetica', 'normal');
-            doc.text('No: 407', 15, 25);
-            
-            // Unit/Property info
-            const unitName = unit?.name || `Unit ${unit?.position?.number || unitId}`;
-            doc.text(`Unit: ${unitName}`, 15, 32);
-            doc.text(`Date: ${new Date().toLocaleDateString('en-GB')}`, 15, 39);
-
-            // Prepare table data
-            const tableData = [];
-            let totalAmount = 0;
-
-            for (const payment of unpaidPayments) {
-                try {
-                    // Find the contract for this payment
-                    const paymentContractId = typeof payment.contract === 'string' 
-                        ? payment.contract 
-                        : payment.contract?._id;
-                    
-                    const contract = contracts.find(c => c._id === paymentContractId);
-                    
-                    const clientName = contract?.client || 'N/A';
-                    const dueAmount = payment.due?.amount || 0;
-                    const extrasAmount = payment.extras?.reduce((sum, extra) => sum + (extra.amount || 0), 0) || 0;
-                    const totalRow = dueAmount + extrasAmount;
-                    
-                    totalAmount += totalRow;
-
-                    tableData.push([
-                        '', // Signature
-                        new Date(payment.due.date).toLocaleDateString('en-GB'),
-                        FMT.money.format(totalRow),
-                        clientName,
-                        payment.note || ''
-                    ]);
-                } catch (err) {
-                    console.error('Error processing payment for table:', err, payment);
+            // Build invoice receipts for each payment
+            const invoiceReceipts = unpaidPayments.map(payment => {
+                const paymentContractId = typeof payment.contract === 'string' 
+                    ? payment.contract 
+                    : payment.contract?._id;
+                const contract = contracts.find(c => c._id === paymentContractId);
+                
+                const clientName = contract?.client || 'غير محدد';
+                const dueAmount = payment.due?.amount || 0;
+                const extrasAmount = payment.extras?.reduce((sum, extra) => sum + (extra.amount || 0), 0) || 0;
+                const totalAmount = dueAmount + extrasAmount;
+                const interval = contract?.interval || 1;
+                const startMonth = new Date(payment.due.date).getMonth() + 1; // 1-12
+                
+                // Generate month numbers based on interval
+                const monthNumbers = [];
+                for (let i = 0; i < interval; i++) {
+                    const month = ((startMonth - 1 + i) % 12) + 1;
+                    monthNumbers.push(month);
                 }
-            }
-
-            if (tableData.length === 0) {
-                alert('خطأ في معالجة بيانات الدفعات');
-                return;
-            }
-
-            // Add table
-            autoTable(doc, {
-                startY: 45,
-                head: [['Signature', 'En Reglement de', 'La Somme de', 'Recu de Mr.', 'To']],
-                body: tableData,
-                styles: {
-                    font: 'helvetica',
-                    fontSize: 9,
-                    cellPadding: 4,
-                    lineColor: [200, 200, 200],
-                    lineWidth: 0.5,
-                },
-                headStyles: {
-                    fillColor: [255, 255, 200],
-                    textColor: 0,
-                    fontStyle: 'bold',
-                    halign: 'center',
-                },
-                columnStyles: {
-                    0: { cellWidth: 30 },
-                    1: { cellWidth: 35 },
-                    2: { cellWidth: 35 },
-                    3: { cellWidth: 50 },
-                    4: { cellWidth: 40 },
-                },
-                margin: { left: 10, right: 10 },
-                theme: 'grid',
+                const monthsDisplay = monthNumbers.join('، ');
+                
+                return { clientName, totalAmount, interval, monthsDisplay };
             });
+            
+            // Generate HTML invoice preview
+            const printWindow = window.open('', '_blank');
+            
+            const htmlContent = `
+                <!DOCTYPE html>
+                <html lang="ar" dir="rtl">
+                <head>
+                    <meta charset="UTF-8">
+                    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                    <title>إيصالات إستلام نقدية</title>
+                    <style>
+                        :root {
+                            --paper-color: #e6eac0;
+                            --ink-color: #1a2e40;
+                            --pen-color: #2b45a3;
+                        }
 
-            // Add total
-            const finalY = doc.lastAutoTable.finalY + 10;
-            doc.setFontSize(12);
-            doc.setFont('helvetica', 'bold');
-            doc.text(`TOTAL: ${FMT.money.format(totalAmount)} EGP`, 105, finalY, { align: 'center' });
+                        body {
+                            display: flex;
+                            flex-direction: column;
+                            align-items: center;
+                            margin: 0;
+                            padding: 0;
+                        }
 
-            // Add footer
-            const footerY = finalY + 20;
-            doc.setFontSize(9);
-            doc.setFont('helvetica', 'normal');
-            doc.text('Signature: _______________________', 15, footerY);
-            doc.text('Date: _______________________', 120, footerY);
+                        .receipt-container {
+                            width: 700px;
+                            background-color: var(--paper-color);
+                            padding: 30px;
+                            margin-bottom: 0;
+                            page-break-after: avoid;
+                        }
+                        
+                        .cut-line {
+                            width: 700px;
+                            border-top: 2px dashed #666;
+                            margin: 0;
+                            padding: 10px 0;
+                            text-align: center;
+                            font-size: 0.8rem;
+                            color: #666;
+                            page-break-after: always;
+                        }
+                        
+                        .receipt-title {
+                            text-align: center;
+                            margin: 0 0 20px 0;
+                        }
+                        
+                        .header-row {
+                            display: flex;
+                            justify-content: space-between;
+                            margin-bottom: 15px;
+                            width: 100%;
+                        }
+                        
+                        .data-combo {
+                            display: flex;
+                        }
+                        
+                        .data-label {
+                            font-weight: bold;
+                        }
+                        
+                        .data-field {
+                            min-width: 100px;
+                            flex: 1;
+                            display: inline-block;
+                            text-align: center;
+                            border-bottom: 1px dotted;
+                        }
+                        
+                        .shadow-field {
+                            flex: 1;
+                            text-align: center;
+                            background: #b2b598;
+                        }
 
-            // Open PDF in preview mode (new tab)
-            const pdfBlob = doc.output('blob');
-            const pdfUrl = URL.createObjectURL(pdfBlob);
-            window.open(pdfUrl, '_blank');
+                        .row {
+                            display: flex;
+                            margin-bottom: 18px;
+                        }
 
-            console.log('Invoice preview opened successfully');
+                        .money-box {
+                            display: flex;
+                            align-items: last baseline;
+                            margin-bottom: 1rem;
+                        }
+
+                        .money-col {
+                            min-width: 80px;
+                            display: flex;
+                            flex-direction: column;
+                            text-align: center;
+                            padding: 0 3px;
+                        }
+                        
+                        .money-header {
+                            font-size: 0.85rem;
+                            font-weight: bold;
+                        }
+
+                        .money-value {
+                            font-size: 1.4rem;
+                            background: #b2b598;
+                        }
+
+                        .signature-section {
+                            margin-top: 30px;
+                            display: flex;
+                            justify-content: space-between;
+                            padding: 0 40px;
+                        }
+
+                        .sig-block {
+                            width: 150px;
+                            display: flex;
+                            flex-direction: column;
+                            gap: 20px;
+                            text-align: center;
+                        }
+
+                        .action-buttons {
+                            text-align: center;
+                            margin: 2rem 0;
+                            position: sticky;
+                            top: 0;
+                            background: white;
+                            padding: 1rem;
+                            z-index: 100;
+                        }
+                        
+                        .btn {
+                            padding: 0.75rem 2rem;
+                            border: none;
+                            border-radius: 6px;
+                            font-size: 1rem;
+                            cursor: pointer;
+                            margin: 0 0.5rem;
+                        }
+                        
+                        .btn-print {
+                            background: #2563eb;
+                            color: white;
+                        }
+                        
+                        .btn-close {
+                            background: #64748b;
+                            color: white;
+                        }
+                        
+                        @media print {
+                            .action-buttons {
+                                display: none;
+                            }
+                            .cut-line {
+                                border-top: 2px dashed #999;
+                            }
+                        }
+                    </style>
+                </head>
+                <body>
+
+                <div class="action-buttons">
+                    <button class="btn btn-print" onclick="window.print()">
+                        طباعة / حفظ كـ PDF
+                    </button>
+                    <button class="btn btn-close" onclick="window.close()">
+                        إغلاق
+                    </button>
+                </div>
+
+                ${invoiceReceipts.map((receipt, index) => `
+                    <div class="receipt-container">
+                        <h1 class="receipt-title">إيصال إستلام نقدية</h1>
+                        
+                        <div class="header-row">
+                            <div class="data-combo">
+                                <span class="data-label">رقم :</span>
+                                <span class="data-field">407</span>
+                                <span class="data-label">:.No</span>
+                            </div>
+                            
+                            <div class="data-combo">
+                                <span class="data-label">تحريرا في :</span>
+                                <span class="data-field">${todayEn}</span>
+                                <span class="data-label">: To</span>
+                            </div>
+                        </div>
+
+                        <div class="money-box">
+                            <span class="data-label">مبلغ و قدره :</span>
+                            
+                            <div class="money-col" style="min-width: 40px;">
+                                <span class="money-header">قرش</span>
+                                <span class="money-value">-</span>
+                            </div>
+                            
+                            <div class="money-col">
+                                <span class="money-header">جنيــــــــه</span>
+                                <span class="money-value">${FMT.money.format(receipt.totalAmount)}</span>
+                            </div>
+                        </div>
+                                
+                        <div class="row">
+                            <span class="data-label">إستلمنا من السيد :</span>
+                            <span class="data-field">${receipt.clientName}</span>
+                            <span class="data-label">:.Reçu de Mr</span>
+                        </div>
+
+                        <div class="row">
+                            <span class="data-label">مبلغ وقدره :</span>
+                            <span class="shadow-field">${FMT.money.format(receipt.totalAmount)} جنيه مصري</span>
+                            <span class="data-label">:La Somme de</span>
+                        </div>
+
+                        <div class="row">
+                            <span class="data-label">وذلك :</span>
+                            <span class="data-field">ايجار ${unitName} عدد ${receipt.interval} شهور ${receipt.monthsDisplay}</span>
+                            <span class="data-label">:En reglement de</span>
+                        </div>
+
+                        <div class="row">
+                            <span class="data-field"></span>
+                        </div>
+
+                        <div class="signature-section">
+                            <div class="sig-block">
+                                <span class="data-label">الامضاء</span>
+                                <span class="data-field"></span>
+                            </div>
+                            
+                            <div class="sig-block">
+                                <span class="data-label">Signature</span>
+                                <span class="data-field"></span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    ${index < invoiceReceipts.length - 1 ? '<div class="cut-line">✂ قص هنا / Cut here ✂</div>' : ''}
+                `).join('')}
+
+                </body>
+                </html>
+            `;            printWindow.document.write(htmlContent);
+            printWindow.document.close();
 
         } catch (error) {
             console.error('Error generating invoice:', error);
