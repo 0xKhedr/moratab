@@ -6,7 +6,7 @@ import { Link } from 'react-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 //- Globals
-import { server, isAdmin } from '@lib/index.js';
+import { server, isAdmin, canPerformActions } from '@lib/index.js';
 
 //- PDF Generation
 import jsPDF from 'jspdf';
@@ -80,6 +80,7 @@ export default function Payments() {
   const [endDate, setEndDate] = useState(lastDayOfMonth.toISOString().split('T')[0]);
   
   const userIsAdmin = isAdmin();
+  const userCanAct = canPerformActions();
   const queryClient = useQueryClient();
 
   // Revise mutation - fixes all contract payments
@@ -906,22 +907,26 @@ export default function Payments() {
                     >
                       تفاصيل العقد
                     </Link>
-                    <button 
-                      type="button" 
-                      className="primary-button"
-                      onClick={() => handleMarkPaid(payment)}
-                      disabled={markPaidMutation.isPending}
-                    >
-                      تسجيل الدفع
-                    </button>
-                    <button 
-                      type="button" 
-                      className="danger-button"
-                      onClick={() => handleDeletePayment(payment._id)}
-                      title="حذف المدفوع"
-                    >
-                      <Trash2 size={16} strokeWidth={1.5} />
-                    </button>
+                    {userCanAct && (
+                      <>
+                        <button 
+                          type="button" 
+                          className="primary-button"
+                          onClick={() => handleMarkPaid(payment)}
+                          disabled={markPaidMutation.isPending}
+                        >
+                          تسجيل الدفع
+                        </button>
+                        <button 
+                          type="button" 
+                          className="danger-button"
+                          onClick={() => handleDeletePayment(payment._id)}
+                          title="حذف المدفوع"
+                        >
+                          <Trash2 size={16} strokeWidth={1.5} />
+                        </button>
+                      </>
+                    )}
                   </span>
                 </div>
               );

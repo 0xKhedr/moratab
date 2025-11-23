@@ -9,6 +9,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
     server,
     isAdmin,
+    canPerformActions,
 } from '@lib/index.js';
 
 //- Assets & Styles
@@ -46,6 +47,7 @@ export default function Property() {
     const queryClient = useQueryClient();
     const addUnitModalRef = useRef();
     const userIsAdmin = isAdmin();
+    const userCanAct = canPerformActions();
     
     const [unitForm, setUnitForm] = useState({ name: '', number: '', purpose: 'سكني' });
     const [isEditingProperty, setIsEditingProperty] = useState(false);
@@ -203,31 +205,33 @@ export default function Property() {
                     )}
                 </div>
                 
-                <div className="property-actions">
-                    {isEditingProperty ? (
-                        <>
-                            <button className="action-btn success" onClick={handleSaveProperty}>
-                                <Save size={16} strokeWidth={1.5} />
-                                حفظ
-                            </button>
-                            <button className="action-btn secondary" onClick={handleCancelEdit}>
-                                <X size={16} strokeWidth={1.5} />
-                                إلغاء
-                            </button>
-                        </>
-                    ) : (
-                        <>
-                            <button className="action-btn primary" onClick={handleEditProperty}>
-                                <Edit2 size={16} strokeWidth={1.5} />
-                                تعديل
-                            </button>
-                            <button className="action-btn danger" onClick={handleDeleteProperty}>
-                                <Trash2 size={16} strokeWidth={1.5} />
-                                حذف العقار
-                            </button>
-                        </>
-                    )}
-                </div>
+                {userCanAct && (
+                    <div className="property-actions">
+                        {isEditingProperty ? (
+                            <>
+                                <button className="action-btn success" onClick={handleSaveProperty}>
+                                    <Save size={16} strokeWidth={1.5} />
+                                    حفظ
+                                </button>
+                                <button className="action-btn secondary" onClick={handleCancelEdit}>
+                                    <X size={16} strokeWidth={1.5} />
+                                    إلغاء
+                                </button>
+                            </>
+                        ) : (
+                            <>
+                                <button className="action-btn primary" onClick={handleEditProperty}>
+                                    <Edit2 size={16} strokeWidth={1.5} />
+                                    تعديل
+                                </button>
+                                <button className="action-btn danger" onClick={handleDeleteProperty}>
+                                    <Trash2 size={16} strokeWidth={1.5} />
+                                    حذف العقار
+                                </button>
+                            </>
+                        )}
+                    </div>
+                )}
             </div>
 
             <div className="units-section">
@@ -240,10 +244,12 @@ export default function Property() {
                         </div>
                     </div>
                     
-                    <button className="action-btn primary" onClick={() => { addUnitModalRef.current.showModal() }}>
-                        <Plus size={18} strokeWidth={2} />
-                        إضافة وحدة
-                    </button>
+                    {userCanAct && (
+                        <button className="action-btn primary" onClick={() => { addUnitModalRef.current.showModal() }}>
+                            <Plus size={18} strokeWidth={2} />
+                            إضافة وحدة
+                        </button>
+                    )}
                 </div>
                 
                 <div className="units-grid">

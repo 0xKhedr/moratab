@@ -11,6 +11,7 @@ import { Home, Edit3, Trash2, Plus, Save, X, Building2, Calendar, DollarSign, Cl
 //- Globals
 import {
     server,
+    canPerformActions,
 } from '@lib/index.js';
 
 //- Assets & Styles
@@ -44,6 +45,7 @@ export default function Contract() {
     const { contractId } = useParams();
     const navigate = useNavigate();
     const queryClient = useQueryClient();
+    const userCanAct = canPerformActions();
     
     const [isEditing, setIsEditing] = useState(false);
     const [editForm, setEditForm] = useState({});
@@ -834,10 +836,12 @@ export default function Contract() {
                                         <Plus size={18} strokeWidth={1.5} />
                                         الإضافات
                                     </h4>
-                                    <button className="action-btn small primary" onClick={handleManageExtras}>
-                                        <Plus size={14} strokeWidth={1.5} />
-                                        إدارة الإضافات
-                                    </button>
+                                    {userCanAct && (
+                                        <button className="action-btn small primary" onClick={handleManageExtras}>
+                                            <Plus size={14} strokeWidth={1.5} />
+                                            إدارة الإضافات
+                                        </button>
+                                    )}
                                 </div>
                                 {contract.extras && contract.extras.length > 0 ? (
                                     <div className="extras-items">
@@ -859,7 +863,7 @@ export default function Contract() {
                     )}
                 </div>
                 
-                {!isEditing && (
+                {!isEditing && userCanAct && (
                     <div className="contract-actions">
                         <button className="action-btn primary" onClick={handleEdit}>
                             <Edit3 size={16} strokeWidth={1.5} />
@@ -877,9 +881,12 @@ export default function Contract() {
             <div className="payments-section">
                 <div className="payments-header">
                     <h3>المدفوعات</h3>
-                    <button className="add-payment-btn" onClick={handleAddPayment}>
-                        + إضافة دفعة
-                    </button>
+                    {userCanAct && (
+                        <button className="add-payment-btn" onClick={handleAddPayment}>
+                            <Plus size={16} strokeWidth={1.5} />
+                            إضافة مدفوع
+                        </button>
+                    )}
                 </div>
 
                 {/* Payment Summary */}
@@ -983,39 +990,41 @@ export default function Contract() {
                                         )}
                                     </td>
                                     <td>
-                                        <div className="payment-actions">
-                                            <button
-                                                className="payment-action-btn edit-btn"
-                                                onClick={() => handleEditPayment(payment)}
-                                                title="تعديل"
-                                            >
-                                                <Edit3 size={14} strokeWidth={1.5} />
-                                            </button>
-                                            {!payment.actual ? (
+                                        {userCanAct && (
+                                            <div className="payment-actions">
                                                 <button
-                                                    className="payment-action-btn paid-btn"
-                                                    onClick={() => handleMarkAsPaid(payment)}
-                                                    title="تم الدفع"
+                                                    className="payment-action-btn edit-btn"
+                                                    onClick={() => handleEditPayment(payment)}
+                                                    title="تعديل"
                                                 >
-                                                    <CheckCircle2 size={14} strokeWidth={1.5} />
+                                                    <Edit3 size={14} strokeWidth={1.5} />
                                                 </button>
-                                            ) : (
+                                                {!payment.actual ? (
+                                                    <button
+                                                        className="payment-action-btn paid-btn"
+                                                        onClick={() => handleMarkAsPaid(payment)}
+                                                        title="تم الدفع"
+                                                    >
+                                                        <CheckCircle2 size={14} strokeWidth={1.5} />
+                                                    </button>
+                                                ) : (
+                                                    <button
+                                                        className="payment-action-btn unpay-btn"
+                                                        onClick={() => handleUnpayPayment(payment._id)}
+                                                        title="إلغاء الدفع"
+                                                    >
+                                                        <XCircle size={14} strokeWidth={1.5} />
+                                                    </button>
+                                                )}
                                                 <button
-                                                    className="payment-action-btn unpay-btn"
-                                                    onClick={() => handleUnpayPayment(payment._id)}
-                                                    title="إلغاء الدفع"
+                                                    className="payment-action-btn delete-btn"
+                                                    onClick={() => handleDeletePayment(payment._id)}
+                                                    title="حذف الدفعة"
                                                 >
-                                                    <XCircle size={14} strokeWidth={1.5} />
+                                                    <Trash2 size={14} strokeWidth={1.5} />
                                                 </button>
-                                            )}
-                                            <button
-                                                className="payment-action-btn delete-btn"
-                                                onClick={() => handleDeletePayment(payment._id)}
-                                                title="حذف الدفعة"
-                                            >
-                                                <Trash2 size={14} strokeWidth={1.5} />
-                                            </button>
-                                        </div>
+                                            </div>
+                                        )}
                                     </td>
                                 </tr>
                             ))}

@@ -41,6 +41,7 @@ import autoTable from 'jspdf-autotable';
 //- Globals
 import {
     server,
+    canPerformActions,
 } from '@lib/index.js';
 
 //- Assets & Styles
@@ -101,6 +102,7 @@ export default function Unit() {
     const addContractModalRef = useRef();
     const editContractModalRef = useRef();
     const addTransactionModalRef = useRef();
+    const userCanAct = canPerformActions();
     
     // Initial state values
     const initialContractForm = { 
@@ -629,31 +631,33 @@ export default function Unit() {
                     </div>
                 )}
                 
-                <div className="unit-actions">
-                    {isEditingUnit ? (
-                        <>
-                            <button className="action-btn success" onClick={handleSaveUnit}>
-                                <Save size={16} strokeWidth={1.5} />
-                                حفظ
-                            </button>
-                            <button className="action-btn secondary" onClick={handleCancelEdit}>
-                                <X size={16} strokeWidth={1.5} />
-                                إلغاء
-                            </button>
-                        </>
-                    ) : (
-                        <>
-                            <button className="action-btn secondary" onClick={handleEditUnit}>
-                                <Edit2 size={16} strokeWidth={1.5} />
-                                تعديل
-                            </button>
-                            <button className="action-btn danger" onClick={handleDeleteUnit}>
-                                <Trash2 size={16} strokeWidth={1.5} />
-                                حذف الوحدة
-                            </button>
-                        </>
-                    )}
-                </div>
+                {userCanAct && (
+                    <div className="unit-actions">
+                        {isEditingUnit ? (
+                            <>
+                                <button className="action-btn success" onClick={handleSaveUnit}>
+                                    <Save size={16} strokeWidth={1.5} />
+                                    حفظ
+                                </button>
+                                <button className="action-btn secondary" onClick={handleCancelEdit}>
+                                    <X size={16} strokeWidth={1.5} />
+                                    إلغاء
+                                </button>
+                            </>
+                        ) : (
+                            <>
+                                <button className="action-btn secondary" onClick={handleEditUnit}>
+                                    <Edit2 size={16} strokeWidth={1.5} />
+                                    تعديل
+                                </button>
+                                <button className="action-btn danger" onClick={handleDeleteUnit}>
+                                    <Trash2 size={16} strokeWidth={1.5} />
+                                    حذف الوحدة
+                                </button>
+                            </>
+                        )}
+                    </div>
+                )}
             </div>
 
             {/* Tab Navigation */}
@@ -693,19 +697,21 @@ export default function Unit() {
                             </div>
                         </div>
                         
-                        <div className="section-actions">
-                            <button className="action-btn secondary" onClick={generateInvoicePDF}>
-                                <Download size={18} strokeWidth={2} />
-                                فاتورة الدفعات المستحقة
-                            </button>
-                            <button className="action-btn primary" onClick={() => { 
-                                setContractForm(initialContractForm);
-                                addContractModalRef.current?.showModal();
-                            }}>
-                                <Plus size={18} strokeWidth={2} />
-                                إضافة عقد
-                            </button>
-                        </div>
+                        {userCanAct && (
+                            <div className="section-actions">
+                                <button className="action-btn secondary" onClick={generateInvoicePDF}>
+                                    <Download size={18} strokeWidth={2} />
+                                    فاتورة الدفعات المستحقة
+                                </button>
+                                <button className="action-btn primary" onClick={() => { 
+                                    setContractForm(initialContractForm);
+                                    addContractModalRef.current?.showModal();
+                                }}>
+                                    <Plus size={18} strokeWidth={2} />
+                                    إضافة عقد
+                                </button>
+                            </div>
+                        )}
                     </div>
 
 
@@ -853,13 +859,15 @@ export default function Unit() {
                             </div>
                         </div>
                         
-                        <button className="action-btn primary" onClick={() => { 
-                            setTransactionForm(initialTransactionForm);
-                            addTransactionModalRef.current?.showModal();
-                        }}>
-                            <Plus size={18} strokeWidth={2} />
-                            إضافة معاملة
-                        </button>
+                        {userCanAct && (
+                            <button className="action-btn primary" onClick={() => { 
+                                setTransactionForm(initialTransactionForm);
+                                addTransactionModalRef.current?.showModal();
+                            }}>
+                                <Plus size={18} strokeWidth={2} />
+                                إضافة معاملة
+                            </button>
+                        )}
                     </div>
 
                     {isLoadingTransactions ? (
@@ -909,12 +917,14 @@ export default function Unit() {
                                         <div className="transaction-memo">{transaction.memo}</div>
                                     )}
 
-                                    <button 
-                                        className="transaction-delete"
-                                        onClick={() => handleDeleteTransaction(transaction._id)}
-                                    >
-                                        <Trash2 size={16} />
-                                    </button>
+                                    {userCanAct && (
+                                        <button 
+                                            className="transaction-delete"
+                                            onClick={() => handleDeleteTransaction(transaction._id)}
+                                        >
+                                            <Trash2 size={16} />
+                                        </button>
+                                    )}
                                 </div>
                             ))}
                         </div>

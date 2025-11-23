@@ -32,8 +32,17 @@ export function isAdmin() {
 }
 
 /**
+ * Check if the current user can perform actions (authority >= 2)
+ * @returns {boolean} True if user can perform actions, false if read-only
+ */
+export function canPerformActions() {
+    const user = getCurrentUser();
+    return user?.authority >= 2;
+}
+
+/**
  * Get the current user's authority level
- * @returns {number|null} Authority level (0 = revoked, 1 = default, 2 = user, 3 = admin) or null
+ * @returns {number|null} Authority level (0 = revoked, 1 = read-only, 2 = user, 3 = admin) or null
  */
 export function getUserAuthority() {
     const user = getCurrentUser();

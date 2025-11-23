@@ -9,6 +9,7 @@ import { useQuery } from '@tanstack/react-query';
 import {
   server,
   isAdmin,
+  canPerformActions,
 } from '@lib/index.js';
 
 //- Assets & Styles
@@ -47,6 +48,7 @@ const PURP = {
 
 export function StatsOverview() {
   const userIsAdmin = isAdmin();
+  const userCanAct = canPerformActions();
 
   // Don't show stats if user is not an admin
   if (!userIsAdmin) {
@@ -144,6 +146,7 @@ export function StatsOverview() {
 export function Properties() {
   const addPropertyModalRef = useRef();
   const userIsAdmin = isAdmin();
+  const userCanAct = canPerformActions();
 
   const propsQuery = useQuery({
     queryKey: ['0', 'properties'],
@@ -225,10 +228,12 @@ export function Properties() {
               </div>
             )}
 
-            <button disabled={propsQuery.isLoading} className="add-property-btn" onClick={() => { addPropertyModalRef.current.showModal() }}>
-                <Plus size={18} strokeWidth={2} />
-                إضافة عقار
-            </button>
+            {userCanAct && (
+                <button disabled={propsQuery.isLoading} className="add-property-btn" onClick={() => { addPropertyModalRef.current.showModal() }}>
+                    <Plus size={18} strokeWidth={2} />
+                    إضافة عقار
+                </button>
+            )}
         </div>
 
         <div className="properties-content">
