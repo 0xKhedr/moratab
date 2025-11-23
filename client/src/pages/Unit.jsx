@@ -531,7 +531,7 @@ export default function Unit() {
                     const month = ((startMonth - 1 + i) % 12) + 1;
                     monthNumbers.push(month);
                 }
-                const monthsDisplay = monthNumbers.join('، ');
+                const monthsDisplay = `(${monthNumbers.join('، ')})`;
                 
                 return { clientName, totalAmount, interval, monthsDisplay, dueDate };
             });
@@ -620,6 +620,19 @@ export default function Unit() {
                         .row {
                             display: flex;
                             margin-bottom: 18px;
+                        }
+                        
+                        .bedaya-row {
+                            justify-content: space-between;
+                        }
+                        
+                        .bedaya-row .rental-info {
+                            
+                            border-bottom: none;
+                        }
+                        
+                        .bedaya-row .due-date {
+                            
                         }
 
                         .money-box {
@@ -755,9 +768,10 @@ export default function Unit() {
                             <span class="data-label">:La Somme de</span>
                         </div>
 
-                        <div class="row">
+                        <div class="row bedaya-row">
                             <span class="data-label">وذلك :</span>
-                            <span class="data-field">ايجار ${unitName} عدد ${receipt.interval} شهور ${receipt.monthsDisplay} بداية من ${receipt.dueDate}</span>
+                            <span class="data-field">ايجار ${unitName} عدد ${receipt.interval} شهور ${receipt.monthsDisplay}</span>
+                            <span class="data-field">بداية من ${receipt.dueDate}</span>
                             <span class="data-label">:En reglement de</span>
                         </div>
 
