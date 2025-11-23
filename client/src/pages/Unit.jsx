@@ -135,6 +135,10 @@ export default function Unit() {
     const [transactionSearch, setTransactionSearch] = useState('');
     const [transactionTypeFilter, setTransactionTypeFilter] = useState('all'); // all, credit, debit
     const [transactionDateFilter, setTransactionDateFilter] = useState('all'); // all, thisMonth, lastMonth, thisYear
+    const [editingTransactionId, setEditingTransactionId] = useState(null);
+    const [editingTransactionData, setEditingTransactionData] = useState({});
+    const [showInvoiceMonthDropdown, setShowInvoiceMonthDropdown] = useState(false);
+    const [invoiceMonth, setInvoiceMonth] = useState('thisMonth'); // thisMonth, nextMonth, prevMonth
 
     // Fetch unit data
     const { data: unitData, isLoading: isLoadingUnit } = useQuery({
@@ -285,6 +289,22 @@ export default function Unit() {
         },
     });
 
+    // Update transaction mutation
+    const updateTransactionMutation = useMutation({
+        mutationFn: async ({ transactionId, data }) => {
+            await server.patch(`transactions/${transactionId}`, data);
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['transactions', unitId] });
+            queryClient.invalidateQueries({ queryKey: ['statistics', unitId] });
+            setEditingTransactionId(null);
+            setEditingTransactionData(null);
+        },
+        onError: (error) => {
+            console.error('Error updating transaction:', error);
+        },
+    });
+
     // Use contracts from contracts data or unit data as fallback
     const contracts = contractsData?.contracts || unitData?.contracts || [];
     const unit = unitData;
@@ -402,13 +422,59 @@ export default function Unit() {
         }
     };
 
-    // Generate PDF Invoice for unpaid payments this month
-    const generateInvoicePDF = async () => {
+    const handleEditTransaction = (transaction) => {
+        setEditingTransactionId(transaction._id);
+        setEditingTransactionData({
+            date: new Date(transaction.date).toISOString().split('T')[0],
+            type: transaction.type,
+            amount: transaction.amount,
+            method: transaction.method || '',
+            memo: transaction.memo || ''
+        });
+    };
+
+    const handleSaveTransaction = (transactionId) => {
+        updateTransactionMutation.mutate({
+            transactionId,
+            data: {
+                date: editingTransactionData.date,
+                type: editingTransactionData.type,
+                amount: Number(editingTransactionData.amount),
+                method: editingTransactionData.method,
+                memo: editingTransactionData.memo
+            }
+        });
+    };
+
+    const handleCancelTransactionEdit = () => {
+        setEditingTransactionId(null);
+        setEditingTransactionData(null);
+    };
+
+    // Generate PDF Invoice for all due payments in selected month
+    const generateInvoicePDF = async (selectedMonth = invoiceMonth) => {
         try {
-            // Get current month's start and end dates
+            // Calculate month based on selection
             const now = new Date();
-            const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-            const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+            let targetMonth = now.getMonth();
+            let targetYear = now.getFullYear();
+            
+            if (selectedMonth === 'nextMonth') {
+                targetMonth += 1;
+                if (targetMonth > 11) {
+                    targetMonth = 0;
+                    targetYear += 1;
+                }
+            } else if (selectedMonth === 'prevMonth') {
+                targetMonth -= 1;
+                if (targetMonth < 0) {
+                    targetMonth = 11;
+                    targetYear -= 1;
+                }
+            }
+            
+            const monthStart = new Date(targetYear, targetMonth, 1);
+            const monthEnd = new Date(targetYear, targetMonth + 1, 0, 23, 59, 59);
 
             // Fetch all payments
             const response = await server.get(`payments`);
@@ -422,20 +488,19 @@ export default function Unit() {
             // Get contract IDs for this unit
             const unitContractIds = contracts.map(c => c._id);
 
-            // Filter unpaid payments for this month for this unit
-            const unpaidPayments = allPayments.filter(payment => {
+            // Filter payments due in selected month for this unit (both paid and unpaid)
+            const monthPayments = allPayments.filter(payment => {
                 const dueDate = new Date(payment.due?.date);
-                const isThisMonth = dueDate >= monthStart && dueDate <= monthEnd;
-                const isUnpaid = !payment.actual;
+                const isInSelectedMonth = dueDate >= monthStart && dueDate <= monthEnd;
                 const paymentContractId = typeof payment.contract === 'string' 
                     ? payment.contract 
                     : payment.contract?._id;
                 const belongsToUnit = unitContractIds.includes(paymentContractId);
-                return isThisMonth && isUnpaid && belongsToUnit;
+                return isInSelectedMonth && belongsToUnit;
             });
 
-            if (unpaidPayments.length === 0) {
-                alert('لا توجد دفعات غير مدفوعة لهذا الشهر');
+            if (monthPayments.length === 0) {
+                alert('لا توجد دفعات مستحقة لهذا الشهر');
                 return;
             }
 
@@ -443,9 +508,10 @@ export default function Unit() {
             const unitName = unit?.name || `وحدة ${unit?.position?.number || unitId}`;
             const todayEn = new Date().toLocaleDateString('en-GB');
             const currentDate = new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
+            const monthName = new Date(targetYear, targetMonth, 1).toLocaleDateString('ar-EG', { month: 'long', year: 'numeric' });
             
             // Build invoice receipts for each payment
-            const invoiceReceipts = unpaidPayments.map(payment => {
+            const invoiceReceipts = monthPayments.map(payment => {
                 const paymentContractId = typeof payment.contract === 'string' 
                     ? payment.contract 
                     : payment.contract?._id;
@@ -457,6 +523,7 @@ export default function Unit() {
                 const totalAmount = dueAmount + extrasAmount;
                 const interval = contract?.interval || 1;
                 const startMonth = new Date(payment.due.date).getMonth() + 1; // 1-12
+                const dueDate = new Date(payment.due.date).toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
                 
                 // Generate month numbers based on interval
                 const monthNumbers = [];
@@ -466,7 +533,7 @@ export default function Unit() {
                 }
                 const monthsDisplay = monthNumbers.join('، ');
                 
-                return { clientName, totalAmount, interval, monthsDisplay };
+                return { clientName, totalAmount, interval, monthsDisplay, dueDate };
             });
             
             // Generate HTML invoice preview
@@ -539,12 +606,15 @@ export default function Unit() {
                             display: inline-block;
                             text-align: center;
                             border-bottom: 1px dotted;
+                            font-size: 1.1rem;
                         }
                         
                         .shadow-field {
                             flex: 1;
                             text-align: center;
                             background: #b2b598;
+                            font-size: 1.3rem;
+                            font-weight: 600;
                         }
 
                         .row {
@@ -687,12 +757,8 @@ export default function Unit() {
 
                         <div class="row">
                             <span class="data-label">وذلك :</span>
-                            <span class="data-field">ايجار ${unitName} عدد ${receipt.interval} شهور ${receipt.monthsDisplay}</span>
+                            <span class="data-field">ايجار ${unitName} عدد ${receipt.interval} شهور ${receipt.monthsDisplay} بداية من ${receipt.dueDate}</span>
                             <span class="data-label">:En reglement de</span>
-                        </div>
-
-                        <div class="row">
-                            <span class="data-field"></span>
                         </div>
 
                         <div class="signature-section">
@@ -848,10 +914,94 @@ export default function Unit() {
                         
                         {userCanAct && (
                             <div className="section-actions">
-                                <button className="action-btn secondary" onClick={generateInvoicePDF}>
-                                    <Download size={18} strokeWidth={2} />
-                                    فاتورة الدفعات المستحقة
-                                </button>
+                                <div style={{ position: 'relative', display: 'inline-block' }}>
+                                    <button 
+                                        className="action-btn secondary"
+                                        onClick={() => setShowInvoiceMonthDropdown(!showInvoiceMonthDropdown)}
+                                        style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+                                    >
+                                        <Download size={18} strokeWidth={2} />
+                                        فاتورة الدفعات
+                                        <span style={{ fontSize: '10px' }}>▼</span>
+                                    </button>
+                                    {showInvoiceMonthDropdown && (
+                                        <div style={{
+                                            position: 'absolute',
+                                            top: '100%',
+                                            right: 0,
+                                            marginTop: '4px',
+                                            backgroundColor: 'white',
+                                            border: '1px solid #e2e8f0',
+                                            borderRadius: '6px',
+                                            boxShadow: '0 4px 6px rgba(0, 0, 0, 0.1)',
+                                            zIndex: 1000,
+                                            minWidth: '180px'
+                                        }}>
+                                            <button
+                                                onClick={() => {
+                                                    generateInvoicePDF('prevMonth');
+                                                    setShowInvoiceMonthDropdown(false);
+                                                }}
+                                                style={{
+                                                    width: '100%',
+                                                    padding: '12px 16px',
+                                                    border: 'none',
+                                                    background: 'transparent',
+                                                    textAlign: 'right',
+                                                    cursor: 'pointer',
+                                                    fontSize: '14px',
+                                                    color: '#1e293b'
+                                                }}
+                                                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f1f5f9'}
+                                                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                                            >
+                                                الشهر الماضي
+                                            </button>
+                                            <button
+                                                onClick={() => {
+                                                    generateInvoicePDF('thisMonth');
+                                                    setShowInvoiceMonthDropdown(false);
+                                                }}
+                                                style={{
+                                                    width: '100%',
+                                                    padding: '12px 16px',
+                                                    border: 'none',
+                                                    background: 'transparent',
+                                                    textAlign: 'right',
+                                                    cursor: 'pointer',
+                                                    fontSize: '14px',
+                                                    color: '#1e293b',
+                                                    borderTop: '1px solid #e2e8f0',
+                                                    borderBottom: '1px solid #e2e8f0'
+                                                }}
+                                                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f1f5f9'}
+                                                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                                            >
+                                                هذا الشهر
+                                            </button>
+                                            <button
+                                                onClick={() => {
+                                                    generateInvoicePDF('nextMonth');
+                                                    setShowInvoiceMonthDropdown(false);
+                                                }}
+                                                style={{
+                                                    width: '100%',
+                                                    padding: '12px 16px',
+                                                    border: 'none',
+                                                    background: 'transparent',
+                                                    textAlign: 'right',
+                                                    cursor: 'pointer',
+                                                    fontSize: '14px',
+                                                    color: '#1e293b'
+                                                }}
+                                                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f1f5f9'}
+                                                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                                            >
+                                                الشهر القادم
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
                                 <button className="action-btn primary" onClick={() => { 
                                     setContractForm(initialContractForm);
                                     addContractModalRef.current?.showModal();
@@ -1158,104 +1308,259 @@ export default function Unit() {
                                 </div>
                                 
                                 {/* Table Body */}
-                                {filteredTransactions.map((transaction) => (
-                                    <div key={transaction._id} style={{
-                                        display: 'grid',
-                                        gridTemplateColumns: '140px 100px 1fr 150px 140px 60px',
-                                        gap: '12px',
-                                        padding: '16px',
-                                        borderBottom: '1px solid #f1f5f9',
-                                        alignItems: 'center',
-                                        transition: 'background-color 0.2s',
-                                    }}
-                                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f8fafc'}
-                                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}>
-                                        {/* Date */}
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '14px' }}>
-                                            <Calendar size={14} color="#64748b" />
-                                            {FMT.date.format(new Date(transaction.date))}
-                                        </div>
-                                        
-                                        {/* Type */}
-                                        <div>
-                                            <span style={{
-                                                display: 'inline-flex',
-                                                alignItems: 'center',
-                                                gap: '4px',
-                                                padding: '4px 10px',
-                                                borderRadius: '4px',
-                                                fontSize: '13px',
-                                                fontWeight: '500',
-                                                backgroundColor: transaction.type === 'debit' ? '#dcfce7' : '#fee2e2',
-                                                color: transaction.type === 'debit' ? '#16a34a' : '#dc2626'
-                                            }}>
-                                                {transaction.type === 'debit' ? (
-                                                    <>
-                                                        <ArrowDownRight size={14} />
-                                                        <span>دائن</span>
-                                                    </>
+                                {filteredTransactions.map((transaction) => {
+                                    const isEditing = editingTransactionId === transaction._id;
+                                    const editData = isEditing ? editingTransactionData : transaction;
+                                    
+                                    return (
+                                        <div key={transaction._id} style={{
+                                            display: 'grid',
+                                            gridTemplateColumns: '140px 100px 1fr 150px 140px 60px',
+                                            gap: '12px',
+                                            padding: '16px',
+                                            borderBottom: '1px solid #f1f5f9',
+                                            alignItems: 'center',
+                                            transition: 'background-color 0.2s',
+                                            backgroundColor: isEditing ? '#f0f9ff' : 'transparent'
+                                        }}
+                                        onMouseEnter={(e) => !isEditing && (e.currentTarget.style.backgroundColor = '#f8fafc')}
+                                        onMouseLeave={(e) => !isEditing && (e.currentTarget.style.backgroundColor = 'transparent')}>
+                                            {/* Date */}
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '14px' }}>
+                                                {isEditing ? (
+                                                    <input
+                                                        type="date"
+                                                        value={editData.date}
+                                                        onChange={(e) => setEditingTransactionData({...editData, date: e.target.value})}
+                                                        style={{
+                                                            width: '100%',
+                                                            padding: '4px 6px',
+                                                            border: '1px solid #3b82f6',
+                                                            borderRadius: '4px',
+                                                            fontSize: '13px'
+                                                        }}
+                                                    />
                                                 ) : (
                                                     <>
-                                                        <ArrowUpRight size={14} />
-                                                        <span>مدين</span>
+                                                        <Calendar size={14} color="#64748b" />
+                                                        {FMT.date.format(new Date(transaction.date))}
                                                     </>
                                                 )}
-                                            </span>
-                                        </div>
-                                        
-                                        {/* Memo */}
-                                        <div style={{ fontSize: '14px', color: '#475569' }}>
-                                            {transaction.memo || '-'}
-                                        </div>
-                                        
-                                        {/* Method */}
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '14px', color: '#64748b' }}>
-                                            {transaction.method ? (
-                                                <>
-                                                    <DollarSign size={14} />
-                                                    {transaction.method}
-                                                </>
-                                            ) : '-'}
-                                        </div>
-                                        
-                                        {/* Amount */}
-                                        <div style={{ 
-                                            textAlign: 'left', 
-                                            fontWeight: '600', 
-                                            fontSize: '15px',
-                                            color: transaction.type === 'debit' ? '#16a34a' : '#dc2626'
-                                        }}>
-                                            {FMT.money.format(transaction.amount)}
-                                            <span style={{ fontSize: '11px', fontWeight: '400', marginRight: '4px' }}>ج.م</span>
-                                        </div>
-                                        
-                                        {/* Actions */}
-                                        <div style={{ display: 'flex', justifyContent: 'center' }}>
-                                            {userCanAct && (
-                                                <button 
-                                                    onClick={() => handleDeleteTransaction(transaction._id)}
-                                                    style={{
-                                                        padding: '6px',
-                                                        border: 'none',
-                                                        background: 'transparent',
-                                                        cursor: 'pointer',
-                                                        color: '#ef4444',
-                                                        borderRadius: '4px',
-                                                        display: 'flex',
+                                            </div>
+                                            
+                                            {/* Type */}
+                                            <div>
+                                                {isEditing ? (
+                                                    <select
+                                                        value={editData.type}
+                                                        onChange={(e) => setEditingTransactionData({...editData, type: e.target.value})}
+                                                        style={{
+                                                            width: '100%',
+                                                            padding: '4px 6px',
+                                                            border: '1px solid #3b82f6',
+                                                            borderRadius: '4px',
+                                                            fontSize: '13px'
+                                                        }}
+                                                    >
+                                                        <option value="debit">دائن</option>
+                                                        <option value="credit">مدين</option>
+                                                    </select>
+                                                ) : (
+                                                    <span style={{
+                                                        display: 'inline-flex',
                                                         alignItems: 'center',
-                                                        justifyContent: 'center',
-                                                        transition: 'background-color 0.2s'
-                                                    }}
-                                                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#fee2e2'}
-                                                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
-                                                    title="حذف المعاملة"
-                                                >
-                                                    <Trash2 size={16} />
-                                                </button>
-                                            )}
+                                                        gap: '4px',
+                                                        padding: '4px 10px',
+                                                        borderRadius: '4px',
+                                                        fontSize: '13px',
+                                                        fontWeight: '500',
+                                                        backgroundColor: transaction.type === 'debit' ? '#dcfce7' : '#fee2e2',
+                                                        color: transaction.type === 'debit' ? '#16a34a' : '#dc2626'
+                                                    }}>
+                                                        {transaction.type === 'debit' ? (
+                                                            <>
+                                                                <ArrowDownRight size={14} />
+                                                                <span>دائن</span>
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <ArrowUpRight size={14} />
+                                                                <span>مدين</span>
+                                                            </>
+                                                        )}
+                                                    </span>
+                                                )}
+                                            </div>
+                                            
+                                            {/* Memo */}
+                                            <div style={{ fontSize: '14px', color: '#475569' }}>
+                                                {isEditing ? (
+                                                    <input
+                                                        type="text"
+                                                        value={editData.memo}
+                                                        onChange={(e) => setEditingTransactionData({...editData, memo: e.target.value})}
+                                                        placeholder="الملاحظات"
+                                                        style={{
+                                                            width: '100%',
+                                                            padding: '4px 8px',
+                                                            border: '1px solid #3b82f6',
+                                                            borderRadius: '4px',
+                                                            fontSize: '13px'
+                                                        }}
+                                                    />
+                                                ) : (
+                                                    transaction.memo || '-'
+                                                )}
+                                            </div>
+                                            
+                                            {/* Method */}
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '14px', color: '#64748b' }}>
+                                                {isEditing ? (
+                                                    <input
+                                                        type="text"
+                                                        value={editData.method}
+                                                        onChange={(e) => setEditingTransactionData({...editData, method: e.target.value})}
+                                                        placeholder="الطريقة"
+                                                        style={{
+                                                            width: '100%',
+                                                            padding: '4px 8px',
+                                                            border: '1px solid #3b82f6',
+                                                            borderRadius: '4px',
+                                                            fontSize: '13px'
+                                                        }}
+                                                    />
+                                                ) : transaction.method ? (
+                                                    <>
+                                                        <DollarSign size={14} />
+                                                        {transaction.method}
+                                                    </>
+                                                ) : '-'}
+                                            </div>
+                                            
+                                            {/* Amount */}
+                                            <div style={{ 
+                                                textAlign: 'left', 
+                                                fontWeight: '600', 
+                                                fontSize: '15px',
+                                                color: (isEditing ? editData.type : transaction.type) === 'debit' ? '#16a34a' : '#dc2626'
+                                            }}>
+                                                {isEditing ? (
+                                                    <input
+                                                        type="number"
+                                                        value={editData.amount}
+                                                        onChange={(e) => setEditingTransactionData({...editData, amount: parseFloat(e.target.value) || 0})}
+                                                        style={{
+                                                            width: '100%',
+                                                            padding: '4px 8px',
+                                                            border: '1px solid #3b82f6',
+                                                            borderRadius: '4px',
+                                                            fontSize: '13px',
+                                                            textAlign: 'left'
+                                                        }}
+                                                    />
+                                                ) : (
+                                                    <>
+                                                        {FMT.money.format(transaction.amount)}
+                                                        <span style={{ fontSize: '11px', fontWeight: '400', marginRight: '4px' }}>ج.م</span>
+                                                    </>
+                                                )}
+                                            </div>
+                                            
+                                            {/* Actions */}
+                                            <div style={{ display: 'flex', justifyContent: 'center', gap: '4px' }}>
+                                                {userCanAct && (
+                                                    isEditing ? (
+                                                        <>
+                                                            <button 
+                                                                onClick={() => handleSaveTransaction(transaction._id)}
+                                                                style={{
+                                                                    padding: '6px',
+                                                                    border: 'none',
+                                                                    background: 'transparent',
+                                                                    cursor: 'pointer',
+                                                                    color: '#16a34a',
+                                                                    borderRadius: '4px',
+                                                                    display: 'flex',
+                                                                    alignItems: 'center',
+                                                                    justifyContent: 'center',
+                                                                    transition: 'background-color 0.2s'
+                                                                }}
+                                                                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#dcfce7'}
+                                                                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                                                                title="حفظ"
+                                                            >
+                                                                <Save size={16} />
+                                                            </button>
+                                                            <button 
+                                                                onClick={handleCancelTransactionEdit}
+                                                                style={{
+                                                                    padding: '6px',
+                                                                    border: 'none',
+                                                                    background: 'transparent',
+                                                                    cursor: 'pointer',
+                                                                    color: '#64748b',
+                                                                    borderRadius: '4px',
+                                                                    display: 'flex',
+                                                                    alignItems: 'center',
+                                                                    justifyContent: 'center',
+                                                                    transition: 'background-color 0.2s'
+                                                                }}
+                                                                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f1f5f9'}
+                                                                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                                                                title="إلغاء"
+                                                            >
+                                                                <X size={16} />
+                                                            </button>
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <button 
+                                                                onClick={() => handleEditTransaction(transaction)}
+                                                                style={{
+                                                                    padding: '6px',
+                                                                    border: 'none',
+                                                                    background: 'transparent',
+                                                                    cursor: 'pointer',
+                                                                    color: '#3b82f6',
+                                                                    borderRadius: '4px',
+                                                                    display: 'flex',
+                                                                    alignItems: 'center',
+                                                                    justifyContent: 'center',
+                                                                    transition: 'background-color 0.2s'
+                                                                }}
+                                                                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#dbeafe'}
+                                                                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                                                                title="تعديل المعاملة"
+                                                            >
+                                                                <Edit2 size={16} />
+                                                            </button>
+                                                            <button 
+                                                                onClick={() => handleDeleteTransaction(transaction._id)}
+                                                                style={{
+                                                                    padding: '6px',
+                                                                    border: 'none',
+                                                                    background: 'transparent',
+                                                                    cursor: 'pointer',
+                                                                    color: '#ef4444',
+                                                                    borderRadius: '4px',
+                                                                    display: 'flex',
+                                                                    alignItems: 'center',
+                                                                    justifyContent: 'center',
+                                                                    transition: 'background-color 0.2s'
+                                                                }}
+                                                                onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#fee2e2'}
+                                                                onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                                                                title="حذف المعاملة"
+                                                            >
+                                                                <Trash2 size={16} />
+                                                            </button>
+                                                        </>
+                                                    )
+                                                )}
+                                            </div>
                                         </div>
-                                    </div>
-                                ))}
+                                    );
+                                })}
                             </div>
                         ) : transactionsData && transactionsData.length > 0 ? (
                             <div className="empty-state">
