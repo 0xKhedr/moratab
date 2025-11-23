@@ -292,7 +292,7 @@ export default function Unit() {
     // Update transaction mutation
     const updateTransactionMutation = useMutation({
         mutationFn: async ({ transactionId, data }) => {
-            await server.patch(`transactions/${transactionId}`, data);
+            await server.put(`transactions/${transactionId}`, data);
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['transactions', unitId] });
