@@ -1,5 +1,5 @@
 //- React Ecosystem
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router';
 
 //- TanStack Query
@@ -132,6 +132,9 @@ export default function Unit() {
     const [editingContractId, setEditingContractId] = useState(null);
     const [isEditingUnit, setIsEditingUnit] = useState(false);
     const [unitForm, setUnitForm] = useState({ name: '', position: '', purpose: '' });
+    const [transactionSearch, setTransactionSearch] = useState('');
+    const [transactionTypeFilter, setTransactionTypeFilter] = useState('all'); // all, credit, debit
+    const [transactionDateFilter, setTransactionDateFilter] = useState('all'); // all, thisMonth, lastMonth, thisYear
 
     // Fetch unit data
     const { data: unitData, isLoading: isLoadingUnit } = useQuery({
@@ -994,95 +997,282 @@ export default function Unit() {
             )}
 
             {/* Transactions Tab */}
-            {activeTab === 'transactions' && (
-                <div className="transactions-section">
-                    <div className="section-header">
-                        <div className="section-header-content">
-                            <Receipt className="section-icon" size={28} strokeWidth={1} />
-                            <div>
-                                <h2 className="section-title">المعاملات المالية</h2>
-                                <p className="section-subtitle">سجل المعاملات المدينة والدائنة</p>
-                            </div>
-                        </div>
+            {activeTab === 'transactions' && (() => {
+                // Filter transactions based on search and filters
+                const filteredTransactions = transactionsData ? transactionsData.filter(transaction => {
+                    // Search filter
+                    const searchLower = transactionSearch.toLowerCase();
+                    const matchesSearch = !transactionSearch || 
+                        (transaction.memo && transaction.memo.toLowerCase().includes(searchLower)) ||
+                        (transaction.method && transaction.method.toLowerCase().includes(searchLower)) ||
+                        transaction.amount.toString().includes(searchLower);
+                    
+                    // Type filter
+                    const matchesType = transactionTypeFilter === 'all' || transaction.type === transactionTypeFilter;
+                    
+                    // Date filter
+                    let matchesDate = true;
+                    if (transactionDateFilter !== 'all') {
+                        const transDate = new Date(transaction.date);
+                        const now = new Date();
                         
-                        {userCanAct && (
-                            <button className="action-btn primary" onClick={() => { 
-                                setTransactionForm(initialTransactionForm);
-                                addTransactionModalRef.current?.showModal();
-                            }}>
-                                <Plus size={18} strokeWidth={2} />
-                                إضافة معاملة
-                            </button>
-                        )}
-                    </div>
+                        if (transactionDateFilter === 'thisMonth') {
+                            matchesDate = transDate.getMonth() === now.getMonth() && 
+                                         transDate.getFullYear() === now.getFullYear();
+                        } else if (transactionDateFilter === 'lastMonth') {
+                            const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+                            matchesDate = transDate.getMonth() === lastMonth.getMonth() && 
+                                         transDate.getFullYear() === lastMonth.getFullYear();
+                        } else if (transactionDateFilter === 'thisYear') {
+                            matchesDate = transDate.getFullYear() === now.getFullYear();
+                        }
+                    }
+                    
+                    return matchesSearch && matchesType && matchesDate;
+                }) : [];
 
-                    {isLoadingTransactions ? (
-                        <div className="loading-state">
-                            <p>جاري تحميل المعاملات...</p>
+                return (
+                    <div className="transactions-section">
+                        <div className="section-header">
+                            <div className="section-header-content">
+                                <Receipt className="section-icon" size={28} strokeWidth={1} />
+                                <div>
+                                    <h2 className="section-title">المعاملات المالية</h2>
+                                    <p className="section-subtitle">سجل المعاملات المدينة والدائنة</p>
+                                </div>
+                            </div>
+                            
+                            {userCanAct && (
+                                <button className="action-btn primary" onClick={() => { 
+                                    setTransactionForm(initialTransactionForm);
+                                    addTransactionModalRef.current?.showModal();
+                                }}>
+                                    <Plus size={18} strokeWidth={2} />
+                                    إضافة معاملة
+                                </button>
+                            )}
                         </div>
-                    ) : transactionsData && transactionsData.length > 0 ? (
-                        <div className="transactions-list">
-                            {transactionsData.map((transaction) => (
-                                <div key={transaction._id} className={`transaction-card ${transaction.type}`}>
-                                    <div className="transaction-header">
-                                        <div className="transaction-type-badge">
-                                            {transaction.type === 'debit' ? (
-                                                <>
-                                                    <ArrowUpRight size={16} />
-                                                    <span>مدين</span>
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <ArrowDownRight size={16} />
-                                                    <span>دائن</span>
-                                                </>
-                                            )}
-                                        </div>
-                                        <div className="transaction-date">
-                                            <Calendar size={16} />
+
+                        {/* Filters Section */}
+                        {transactionsData && transactionsData.length > 0 && (
+                            <div style={{
+                                display: 'flex',
+                                gap: '12px',
+                                marginBottom: '24px',
+                                padding: '16px',
+                                backgroundColor: '#f8fafc',
+                                borderRadius: '8px',
+                                flexWrap: 'wrap',
+                                alignItems: 'center'
+                            }}>
+                                <input
+                                    type="text"
+                                    placeholder="بحث في المعاملات..."
+                                    value={transactionSearch}
+                                    onChange={(e) => setTransactionSearch(e.target.value)}
+                                    style={{
+                                        flex: '1 1 250px',
+                                        padding: '10px 14px',
+                                        border: '1px solid #e2e8f0',
+                                        borderRadius: '6px',
+                                        fontSize: '14px',
+                                        outline: 'none',
+                                        transition: 'border-color 0.2s',
+                                    }}
+                                    onFocus={(e) => e.target.style.borderColor = '#3b82f6'}
+                                    onBlur={(e) => e.target.style.borderColor = '#e2e8f0'}
+                                />
+                                
+                                <select
+                                    value={transactionTypeFilter}
+                                    onChange={(e) => setTransactionTypeFilter(e.target.value)}
+                                    style={{
+                                        padding: '10px 14px',
+                                        border: '1px solid #e2e8f0',
+                                        borderRadius: '6px',
+                                        fontSize: '14px',
+                                        backgroundColor: 'white',
+                                        cursor: 'pointer',
+                                        outline: 'none',
+                                    }}
+                                >
+                                    <option value="all">كل الأنواع</option>
+                                    <option value="debit">دائن فقط (دخل)</option>
+                                    <option value="credit">مدين فقط (مصروف)</option>
+                                </select>
+
+                                <select
+                                    value={transactionDateFilter}
+                                    onChange={(e) => setTransactionDateFilter(e.target.value)}
+                                    style={{
+                                        padding: '10px 14px',
+                                        border: '1px solid #e2e8f0',
+                                        borderRadius: '6px',
+                                        fontSize: '14px',
+                                        backgroundColor: 'white',
+                                        cursor: 'pointer',
+                                        outline: 'none',
+                                    }}
+                                >
+                                    <option value="all">كل الفترات</option>
+                                    <option value="thisMonth">هذا الشهر</option>
+                                    <option value="lastMonth">الشهر الماضي</option>
+                                    <option value="thisYear">هذا العام</option>
+                                </select>
+
+                                <div style={{ fontSize: '14px', color: '#64748b', marginRight: 'auto' }}>
+                                    {filteredTransactions.length} معاملة
+                                </div>
+                            </div>
+                        )}
+
+                        {isLoadingTransactions ? (
+                            <div className="loading-state">
+                                <p>جاري تحميل المعاملات...</p>
+                            </div>
+                        ) : filteredTransactions.length > 0 ? (
+                            <div style={{
+                                border: '1px solid #e2e8f0',
+                                borderRadius: '8px',
+                                overflow: 'hidden',
+                                backgroundColor: 'white'
+                            }}>
+                                {/* Table Header */}
+                                <div style={{
+                                    display: 'grid',
+                                    gridTemplateColumns: '140px 100px 1fr 150px 140px 60px',
+                                    gap: '12px',
+                                    padding: '16px',
+                                    backgroundColor: '#f8fafc',
+                                    borderBottom: '2px solid #e2e8f0',
+                                    fontWeight: '600',
+                                    fontSize: '14px',
+                                    color: '#475569'
+                                }}>
+                                    <div>التاريخ</div>
+                                    <div>النوع</div>
+                                    <div>الملاحظات</div>
+                                    <div>الطريقة</div>
+                                    <div style={{ textAlign: 'left' }}>المبلغ</div>
+                                    <div></div>
+                                </div>
+                                
+                                {/* Table Body */}
+                                {filteredTransactions.map((transaction) => (
+                                    <div key={transaction._id} style={{
+                                        display: 'grid',
+                                        gridTemplateColumns: '140px 100px 1fr 150px 140px 60px',
+                                        gap: '12px',
+                                        padding: '16px',
+                                        borderBottom: '1px solid #f1f5f9',
+                                        alignItems: 'center',
+                                        transition: 'background-color 0.2s',
+                                    }}
+                                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f8fafc'}
+                                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}>
+                                        {/* Date */}
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '14px' }}>
+                                            <Calendar size={14} color="#64748b" />
                                             {FMT.date.format(new Date(transaction.date))}
                                         </div>
-                                    </div>
-                                    
-                                    <div className="transaction-amount">
-                                        {FMT.money.format(transaction.amount)}
-                                        <span className="currency-eg">
-                                            <span className="currency-line">جنيه</span>
-                                            <span className="currency-line">مصري</span>
-                                        </span>
-                                    </div>
-
-                                    {transaction.method && (
-                                        <div className="transaction-method">
-                                            <DollarSign size={14} />
-                                            <span>{transaction.method}</span>
+                                        
+                                        {/* Type */}
+                                        <div>
+                                            <span style={{
+                                                display: 'inline-flex',
+                                                alignItems: 'center',
+                                                gap: '4px',
+                                                padding: '4px 10px',
+                                                borderRadius: '4px',
+                                                fontSize: '13px',
+                                                fontWeight: '500',
+                                                backgroundColor: transaction.type === 'debit' ? '#dcfce7' : '#fee2e2',
+                                                color: transaction.type === 'debit' ? '#16a34a' : '#dc2626'
+                                            }}>
+                                                {transaction.type === 'debit' ? (
+                                                    <>
+                                                        <ArrowDownRight size={14} />
+                                                        <span>دائن</span>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <ArrowUpRight size={14} />
+                                                        <span>مدين</span>
+                                                    </>
+                                                )}
+                                            </span>
                                         </div>
-                                    )}
-
-                                    {transaction.memo && (
-                                        <div className="transaction-memo">{transaction.memo}</div>
-                                    )}
-
-                                    {userCanAct && (
-                                        <button 
-                                            className="transaction-delete"
-                                            onClick={() => handleDeleteTransaction(transaction._id)}
-                                        >
-                                            <Trash2 size={16} />
-                                        </button>
-                                    )}
-                                </div>
-                            ))}
-                        </div>
-                    ) : (
-                        <div className="empty-state">
-                            <Receipt className="empty-icon" size={48} strokeWidth={1} />
-                            <h3>لا توجد معاملات</h3>
-                            <p>لم يتم تسجيل أي معاملات مالية لهذه الوحدة حتى الآن.</p>
-                        </div>
-                    )}
-                </div>
-            )}
+                                        
+                                        {/* Memo */}
+                                        <div style={{ fontSize: '14px', color: '#475569' }}>
+                                            {transaction.memo || '-'}
+                                        </div>
+                                        
+                                        {/* Method */}
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '14px', color: '#64748b' }}>
+                                            {transaction.method ? (
+                                                <>
+                                                    <DollarSign size={14} />
+                                                    {transaction.method}
+                                                </>
+                                            ) : '-'}
+                                        </div>
+                                        
+                                        {/* Amount */}
+                                        <div style={{ 
+                                            textAlign: 'left', 
+                                            fontWeight: '600', 
+                                            fontSize: '15px',
+                                            color: transaction.type === 'debit' ? '#16a34a' : '#dc2626'
+                                        }}>
+                                            {FMT.money.format(transaction.amount)}
+                                            <span style={{ fontSize: '11px', fontWeight: '400', marginRight: '4px' }}>ج.م</span>
+                                        </div>
+                                        
+                                        {/* Actions */}
+                                        <div style={{ display: 'flex', justifyContent: 'center' }}>
+                                            {userCanAct && (
+                                                <button 
+                                                    onClick={() => handleDeleteTransaction(transaction._id)}
+                                                    style={{
+                                                        padding: '6px',
+                                                        border: 'none',
+                                                        background: 'transparent',
+                                                        cursor: 'pointer',
+                                                        color: '#ef4444',
+                                                        borderRadius: '4px',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                        transition: 'background-color 0.2s'
+                                                    }}
+                                                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#fee2e2'}
+                                                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                                                    title="حذف المعاملة"
+                                                >
+                                                    <Trash2 size={16} />
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : transactionsData && transactionsData.length > 0 ? (
+                            <div className="empty-state">
+                                <Receipt className="empty-icon" size={48} strokeWidth={1} />
+                                <h3>لا توجد نتائج</h3>
+                                <p>لم يتم العثور على معاملات تطابق البحث والفلاتر المحددة.</p>
+                            </div>
+                        ) : (
+                            <div className="empty-state">
+                                <Receipt className="empty-icon" size={48} strokeWidth={1} />
+                                <h3>لا توجد معاملات</h3>
+                                <p>لم يتم تسجيل أي معاملات مالية لهذه الوحدة حتى الآن.</p>
+                            </div>
+                        )}
+                    </div>
+                );
+            })()}
 
             {/* Statistics Tab */}
             {activeTab === 'statistics' && (
