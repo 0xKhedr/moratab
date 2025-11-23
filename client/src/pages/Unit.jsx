@@ -34,6 +34,10 @@ ChartJS.register(
     Filler
 );
 
+//- PDF Generation
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+
 //- Globals
 import {
     server,
@@ -63,6 +67,7 @@ import {
     ArrowUpRight,
     ArrowDownRight,
     PieChart,
+    Download,
 } from 'lucide-react';
 
 //- Constants
@@ -392,6 +397,184 @@ export default function Unit() {
         }
     };
 
+    // Generate PDF Invoice for unpaid payments this month
+    const generateInvoicePDF = async () => {
+        try {
+            // Get current month's start and end dates
+            const now = new Date();
+            const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+            const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+
+            console.log('Generating invoice for unit:', unitId);
+            console.log('Month range:', monthStart, 'to', monthEnd);
+
+            // Fetch all payments
+            const response = await server.get(`payments`);
+            console.log('Fetched payments:', response.data);
+            
+            const allPayments = response.data?.data?.payments || [];
+            console.log('All payments count:', allPayments.length);
+
+            if (allPayments.length === 0) {
+                alert('لا توجد دفعات في النظام');
+                return;
+            }
+
+            // Get contract IDs for this unit
+            const unitContractIds = contracts.map(c => c._id);
+            console.log('Unit contract IDs:', unitContractIds);
+
+            // Filter unpaid payments for this month for this unit
+            const unpaidPayments = allPayments.filter(payment => {
+                try {
+                    const dueDate = new Date(payment.due?.date);
+                    const isThisMonth = dueDate >= monthStart && dueDate <= monthEnd;
+                    const isUnpaid = !payment.actual;
+                    
+                    // Check if payment belongs to this unit's contracts
+                    const paymentContractId = typeof payment.contract === 'string' 
+                        ? payment.contract 
+                        : payment.contract?._id;
+                    
+                    const belongsToUnit = unitContractIds.includes(paymentContractId);
+                    
+                    console.log('Payment check:', {
+                        paymentId: payment._id,
+                        dueDate,
+                        isThisMonth,
+                        isUnpaid,
+                        belongsToUnit,
+                        paymentContractId
+                    });
+                    
+                    return isThisMonth && isUnpaid && belongsToUnit;
+                } catch (err) {
+                    console.error('Error filtering payment:', err, payment);
+                    return false;
+                }
+            });
+
+            console.log('Unpaid payments filtered:', unpaidPayments.length);
+
+            if (unpaidPayments.length === 0) {
+                alert('لا توجد دفعات غير مدفوعة لهذا الشهر');
+                return;
+            }
+
+            // Create PDF
+            const doc = new jsPDF();
+            
+            // Title and header
+            doc.setFontSize(16);
+            doc.setFont('helvetica', 'bold');
+            doc.text('FACTURE / Invoice', 105, 15, { align: 'center' });
+            
+            // Invoice number
+            doc.setFontSize(10);
+            doc.setFont('helvetica', 'normal');
+            doc.text('No: 407', 15, 25);
+            
+            // Unit/Property info
+            const unitName = unit?.name || `Unit ${unit?.position?.number || unitId}`;
+            doc.text(`Unit: ${unitName}`, 15, 32);
+            doc.text(`Date: ${new Date().toLocaleDateString('en-GB')}`, 15, 39);
+
+            // Prepare table data
+            const tableData = [];
+            let totalAmount = 0;
+
+            for (const payment of unpaidPayments) {
+                try {
+                    // Find the contract for this payment
+                    const paymentContractId = typeof payment.contract === 'string' 
+                        ? payment.contract 
+                        : payment.contract?._id;
+                    
+                    const contract = contracts.find(c => c._id === paymentContractId);
+                    
+                    const clientName = contract?.client || 'N/A';
+                    const dueAmount = payment.due?.amount || 0;
+                    const extrasAmount = payment.extras?.reduce((sum, extra) => sum + (extra.amount || 0), 0) || 0;
+                    const totalRow = dueAmount + extrasAmount;
+                    
+                    totalAmount += totalRow;
+
+                    tableData.push([
+                        '', // Signature
+                        new Date(payment.due.date).toLocaleDateString('en-GB'),
+                        FMT.money.format(totalRow),
+                        clientName,
+                        payment.note || ''
+                    ]);
+                } catch (err) {
+                    console.error('Error processing payment for table:', err, payment);
+                }
+            }
+
+            if (tableData.length === 0) {
+                alert('خطأ في معالجة بيانات الدفعات');
+                return;
+            }
+
+            // Add table
+            autoTable(doc, {
+                startY: 45,
+                head: [['Signature', 'En Reglement de', 'La Somme de', 'Recu de Mr.', 'To']],
+                body: tableData,
+                styles: {
+                    font: 'helvetica',
+                    fontSize: 9,
+                    cellPadding: 4,
+                    lineColor: [200, 200, 200],
+                    lineWidth: 0.5,
+                },
+                headStyles: {
+                    fillColor: [255, 255, 200],
+                    textColor: 0,
+                    fontStyle: 'bold',
+                    halign: 'center',
+                },
+                columnStyles: {
+                    0: { cellWidth: 30 },
+                    1: { cellWidth: 35 },
+                    2: { cellWidth: 35 },
+                    3: { cellWidth: 50 },
+                    4: { cellWidth: 40 },
+                },
+                margin: { left: 10, right: 10 },
+                theme: 'grid',
+            });
+
+            // Add total
+            const finalY = doc.lastAutoTable.finalY + 10;
+            doc.setFontSize(12);
+            doc.setFont('helvetica', 'bold');
+            doc.text(`TOTAL: ${FMT.money.format(totalAmount)} EGP`, 105, finalY, { align: 'center' });
+
+            // Add footer
+            const footerY = finalY + 20;
+            doc.setFontSize(9);
+            doc.setFont('helvetica', 'normal');
+            doc.text('Signature: _______________________', 15, footerY);
+            doc.text('Date: _______________________', 120, footerY);
+
+            // Open PDF in preview mode (new tab)
+            const pdfBlob = doc.output('blob');
+            const pdfUrl = URL.createObjectURL(pdfBlob);
+            window.open(pdfUrl, '_blank');
+
+            console.log('Invoice preview opened successfully');
+
+        } catch (error) {
+            console.error('Error generating invoice:', error);
+            console.error('Error details:', {
+                message: error.message,
+                stack: error.stack
+            });
+            alert(`خطأ في إنشاء الفاتورة: ${error.message || 'الرجاء المحاولة مرة أخرى'}`);
+        }
+    };
+
     if (isLoadingUnit || isLoadingContracts) return (
         <div className="unit-page">
             <div className="loading-state">
@@ -510,13 +693,19 @@ export default function Unit() {
                             </div>
                         </div>
                         
-                        <button className="action-btn primary" onClick={() => { 
-                            setContractForm(initialContractForm);
-                            addContractModalRef.current?.showModal();
-                        }}>
-                            <Plus size={18} strokeWidth={2} />
-                            إضافة عقد
-                        </button>
+                        <div className="section-actions">
+                            <button className="action-btn secondary" onClick={generateInvoicePDF}>
+                                <Download size={18} strokeWidth={2} />
+                                فاتورة الدفعات المستحقة
+                            </button>
+                            <button className="action-btn primary" onClick={() => { 
+                                setContractForm(initialContractForm);
+                                addContractModalRef.current?.showModal();
+                            }}>
+                                <Plus size={18} strokeWidth={2} />
+                                إضافة عقد
+                            </button>
+                        </div>
                     </div>
 
 

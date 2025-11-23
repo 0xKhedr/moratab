@@ -23,17 +23,17 @@ export function getCurrentUser() {
 }
 
 /**
- * Check if the current user has admin authority (authority === 2)
+ * Check if the current user has admin authority (authority === 3)
  * @returns {boolean} True if user is admin, false otherwise
  */
 export function isAdmin() {
     const user = getCurrentUser();
-    return user?.authority === 2;
+    return user?.authority === 3;
 }
 
 /**
  * Get the current user's authority level
- * @returns {number|null} Authority level (0 = revoked, 1 = default, 2 = admin) or null
+ * @returns {number|null} Authority level (0 = revoked, 1 = default, 2 = user, 3 = admin) or null
  */
 export function getUserAuthority() {
     const user = getCurrentUser();
