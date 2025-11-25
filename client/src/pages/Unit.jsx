@@ -74,7 +74,7 @@ import {
 
 //- Constants
 const FMT = {
-  money: new Intl.NumberFormat('en-US'),
+  money: new Intl.NumberFormat('en-US', { maximumFractionDigits: 0, minimumFractionDigits: 0 }),
   date: new Intl.DateTimeFormat('ar-EG'),
 }
 
@@ -518,10 +518,19 @@ export default function Unit() {
                     : payment.contract?._id;
                 const contract = contracts.find(c => c._id === paymentContractId);
                 
-                const clientName = contract?.client || 'غير محدد';
+                let clientName = contract?.client || 'غير محدد';
+                // Remove trailing numbers
+                clientName = clientName.replace(/\s*\d+\s*$/, '');
+                // For medical units: remove any existing doctor prefix and add د/
+                if (unit?.purpose === 'medical') {
+                    // Remove existing doctor prefixes
+                    clientName = clientName.replace(/^(دكتور|دكتوره|د\.|د\/|د |Dr\.|Dr\/|Dr )\s*/i, '');
+                    // Add د/ prefix
+                    clientName = 'د/ ' + clientName;
+                }
                 const dueAmount = payment.due?.amount || 0;
                 const extrasAmount = payment.extras?.reduce((sum, extra) => sum + (extra.amount || 0), 0) || 0;
-                const totalAmount = dueAmount + extrasAmount;
+                const totalAmount = Math.round(dueAmount + extrasAmount);
                 const interval = contract?.interval || 1;
                 const startMonth = new Date(payment.due.date).getMonth() + 1; // 1-12
                 const dueDate = new Date(payment.due.date).toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
@@ -607,7 +616,7 @@ export default function Unit() {
                             display: inline-block;
                             text-align: center;
                             border-bottom: 1px dotted;
-                            font-size: 1.1rem;
+                            font-size: 1.3rem;
                         }
                         
                         .shadow-field {
@@ -625,6 +634,11 @@ export default function Unit() {
                         
                         .bedaya-row {
                             justify-content: space-between;
+                        }
+                        
+                        .bedaya-row .data-field {
+                            flex: 1 1 auto;
+                            min-width: 0;
                         }
                         
                         .bedaya-row .rental-info {
