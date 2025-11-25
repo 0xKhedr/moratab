@@ -13,22 +13,22 @@ ALTER TABLE public.entities ENABLE ROW LEVEL SECURITY;
 CREATE POLICY plc_delete ON public.entities FOR SELECT
 USING (
     public.entities_fn_is_ancestor(((SELECT auth.jwt()) ->> 'profile')::UUID, id)
-    OR public.permits_fn_get_authority((SELECT auth.jwt()) ->> 'profile')::public.permits_authority >= 'default'
+    OR public.permits_fn_get_authority((SELECT auth.jwt()) ->> 'profile', id)::public.permits_authority >= 'default'
     OR ((SELECT auth.jwt()) ->> 'authority')::public.profiles_authority >= 'sovereign'
 );
 
 CREATE POLICY plc_update ON public.entities FOR UPDATE
 USING (
-    public.entities_fn_is_ancestor(((SELECT auth.jwt()) ->> 'profile')::UUID, id)
+    public.entities_fn_is_ancestor(((SELECT auth.jwt()) ->> 'profile', id)::UUID, id)
     OR ((SELECT auth.jwt()) ->> 'authority')::public.profiles_authority >= 'sovereign'
 ) WITH CHECK (
-    public.entities_fn_is_ancestor(((SELECT auth.jwt()) ->> 'profile')::UUID, id)
+    public.entities_fn_is_ancestor(((SELECT auth.jwt()) ->> 'profile', id)::UUID, id)
     OR ((SELECT auth.jwt()) ->> 'authority')::public.profiles_authority >= 'sovereign'
 );
 
 CREATE POLICY plc_delete ON public.entities FOR DELETE
 USING (
-    public.entities_fn_is_ancestor(((SELECT auth.jwt()) ->> 'profile')::UUID, id)
+    public.entities_fn_is_ancestor(((SELECT auth.jwt()) ->> 'profile', id)::UUID, id)
     OR ((SELECT auth.jwt()) ->> 'authority')::public.profiles_authority >= 'sovereign'
 );
 

@@ -1,5 +1,5 @@
 CREATE TABLE IF NOT EXISTS public.permits (
-    id          UUID REFERENCES public.entites(id) ON UPDATE CASCADE ON DELETE CASCADE PRIMARY KEY, -- IMMUTABLE
+    id          UUID DEFAULT gen_random_uuid() PRIMARY KEY, -- IMMUTABLE
     holder      UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE ON UPDATE CASCADE, -- IMMUTABLE
     subject     UUID NOT NULL REFERENCES public.entites(id) ON UPDATE CASCADE ON DELETE, -- IMMUTABLE
     authority   public.permits_authority NOT NULL DEFAULT 'default',
