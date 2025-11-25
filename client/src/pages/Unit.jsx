@@ -43,6 +43,7 @@ import {
     server,
     canPerformActions,
 } from '@lib/index.js';
+import tafqit from '@lib/tafqit';
 
 //- Assets & Styles
 import './Unit.css';
@@ -764,14 +765,14 @@ export default function Unit() {
 
                         <div class="row">
                             <span class="data-label">مبلغ وقدره :</span>
-                            <span class="shadow-field">${FMT.money.format(receipt.totalAmount)} جنيه مصري</span>
+                            <span class="shadow-field">${tafqit(receipt.totalAmount)} جنيه مصري فقط لا غير</span>
                             <span class="data-label">:La Somme de</span>
                         </div>
 
                         <div class="row bedaya-row">
                             <span class="data-label">وذلك :</span>
                             <span class="data-field">ايجار ${unitName} عدد ${receipt.interval} شهور ${receipt.monthsDisplay}</span>
-                            <span class="data-field">بداية من ${receipt.dueDate}</span>
+                            <span class="data-field">استحقاق ${receipt.dueDate}</span>
                             <span class="data-label">:En reglement de</span>
                         </div>
 
