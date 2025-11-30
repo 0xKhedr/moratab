@@ -635,30 +635,13 @@ export default function Unit() {
                         
                         .bedaya-row {
                             justify-content: space-between;
+                            gap: 15px;
                         }
                         
                         .bedaya-row .data-field {
                             flex: 1 1 auto;
                             min-width: 0;
                             font-size: 1.1rem;
-                        }
-                        
-                        .istihkak-row {
-                            margin-top: -10px;
-                        }
-                        
-                        .istihkak-row .data-field {
-                            text-align: right;
-                            
-                        }
-                        
-                        .bedaya-row .rental-info {
-                            
-                            border-bottom: none;
-                        }
-                        
-                        .bedaya-row .due-date {
-                            
                         }
 
                         .money-box {
@@ -792,13 +775,8 @@ export default function Unit() {
                         </div>
 
                         <div class="row bedaya-row">
-                            <span class="data-label">وذلك :</span>
-                            <span class="data-field">ايجار ${unitName} عدد ${receipt.interval} شهور ${receipt.monthsDisplay}</span>
-                            <span class="data-label">:En reglement de</span>
-                        </div>
-
-                        <div class="row bedaya-row istihkak-row">
-                            <span class="data-field">استحقاق ${receipt.dueDate}</span>
+                            <span class="data-field">${unitName} عدد ${receipt.interval} شهور ${receipt.monthsDisplay}</span>
+                            <span class="data-field">${receipt.dueDate}</span>
                         </div>
 
                         <div class="signature-section">
