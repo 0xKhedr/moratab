@@ -563,31 +563,28 @@ export default function Unit() {
                             --pen-color: #2b45a3;
                         }
 
+                        * {
+                            box-sizing: border-box;
+                        }
+
+                        @page {
+                            margin: 0;
+                        }
+
                         body {
                             display: flex;
-                            flex-direction: column;
-                            align-items: center;
+                            flex-wrap: wrap;
                             margin: 0;
                             padding: 0;
                         }
 
                         .receipt-container {
-                            width: 700px;
+                            width: 50%;
+                            height: 50vh;
                             background-color: var(--paper-color);
-                            padding: 30px;
-                            margin-bottom: 0;
-                            page-break-after: avoid;
-                        }
-                        
-                        .cut-line {
-                            width: 700px;
-                            border-top: 2px dashed #666;
+                            padding: 15px;
                             margin: 0;
-                            padding: 10px 0;
-                            text-align: center;
-                            font-size: 0.8rem;
-                            color: #666;
-                            page-break-after: always;
+                            border: 1px dashed #666;
                         }
                         
                         .receipt-title {
@@ -604,6 +601,10 @@ export default function Unit() {
                         
                         .data-combo {
                             display: flex;
+                        }
+                        
+                        .data-combo .data-field {
+                            font-size: 1rem;
                         }
                         
                         .data-label {
@@ -623,7 +624,7 @@ export default function Unit() {
                             flex: 1;
                             text-align: center;
                             background: #b2b598;
-                            font-size: 1.3rem;
+                            font-size: 1rem;
                             font-weight: 600;
                         }
 
@@ -639,6 +640,16 @@ export default function Unit() {
                         .bedaya-row .data-field {
                             flex: 1 1 auto;
                             min-width: 0;
+                            font-size: 1.1rem;
+                        }
+                        
+                        .istihkak-row {
+                            margin-top: -10px;
+                        }
+                        
+                        .istihkak-row .data-field {
+                            text-align: right;
+                            
                         }
                         
                         .bedaya-row .rental-info {
@@ -722,9 +733,6 @@ export default function Unit() {
                             .action-buttons {
                                 display: none;
                             }
-                            .cut-line {
-                                border-top: 2px dashed #999;
-                            }
                         }
                     </style>
                 </head>
@@ -786,8 +794,11 @@ export default function Unit() {
                         <div class="row bedaya-row">
                             <span class="data-label">وذلك :</span>
                             <span class="data-field">ايجار ${unitName} عدد ${receipt.interval} شهور ${receipt.monthsDisplay}</span>
-                            <span class="data-field">استحقاق ${receipt.dueDate}</span>
                             <span class="data-label">:En reglement de</span>
+                        </div>
+
+                        <div class="row bedaya-row istihkak-row">
+                            <span class="data-field">استحقاق ${receipt.dueDate}</span>
                         </div>
 
                         <div class="signature-section">
@@ -802,8 +813,6 @@ export default function Unit() {
                             </div>
                         </div>
                     </div>
-                    
-                    ${index < invoiceReceipts.length - 1 ? '<div class="cut-line">✂ قص هنا / Cut here ✂</div>' : ''}
                 `).join('')}
 
                 </body>
