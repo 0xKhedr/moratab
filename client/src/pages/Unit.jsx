@@ -511,12 +511,20 @@ export default function Unit() {
             const currentDate = new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
             const monthName = new Date(targetYear, targetMonth, 1).toLocaleDateString('ar-EG', { month: 'long', year: 'numeric' });
             
+            // Generate invoice ID prefix (YYMM)
+            const yy = String(targetYear).slice(-2);
+            const mm = String(targetMonth + 1).padStart(2, '0');
+            const invoicePrefix = `${yy}${mm}`;
+            
             // Build invoice receipts for each payment
-            const invoiceReceipts = monthPayments.map(payment => {
+            const invoiceReceipts = monthPayments.map((payment, index) => {
                 const paymentContractId = typeof payment.contract === 'string' 
                     ? payment.contract 
                     : payment.contract?._id;
                 const contract = contracts.find(c => c._id === paymentContractId);
+                
+                // Generate invoice ID: YYMM-OOOO
+                const invoiceId = `${invoicePrefix}-${String(index + 1).padStart(4, '0')}`;
                 
                 let clientName = contract?.client || 'غير محدد';
                 // Remove trailing numbers
@@ -543,7 +551,7 @@ export default function Unit() {
                 }
                 const monthsDisplay = `(${monthNumbers.join('، ')})`;
                 
-                return { clientName, totalAmount, interval, monthsDisplay, dueDate };
+                return { invoiceId, clientName, totalAmount, interval, monthsDisplay, dueDate };
             });
             
             // Generate HTML invoice preview
@@ -737,7 +745,7 @@ export default function Unit() {
                         <div class="header-row">
                             <div class="data-combo">
                                 <span class="data-label">رقم :</span>
-                                <span class="data-field">407</span>
+                                <span class="data-field">${receipt.invoiceId}</span>
                                 <span class="data-label">:.No</span>
                             </div>
                             
