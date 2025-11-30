@@ -1,11 +1,11 @@
 CREATE TABLE IF NOT EXISTS public.notifications (
     id          UUID DEFAULT gen_random_uuid() PRIMARY KEY, -- IMMUTABLE
-    subject     UUID NOT NULL REFERENCES public.entites(id) ON UPDATE CASCADE ON DELETE, -- IMMUTABLE
+    subject     UUID NOT NULL REFERENCES public.entities(id) ON UPDATE CASCADE ON DELETE CASCADE, -- IMMUTABLE
     title       public.name NOT NULL,
-    content     public.paragraph,
+    content     public.paragraph NULL,
     is_read     BOOLEAN NOT NULL DEFAULT FALSE,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, -- IMMUTABLE
-    updated_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP -- SYSTEM
+    updated_at  TIMESTAMPTZ NULL -- SYSTEM
 );
 
 
@@ -16,7 +16,7 @@ ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
 CREATE POLICY plc_select ON public.notifications FOR SELECT
 USING (
     public.entities_fn_is_ancestor(((SELECT auth.jwt()) ->> 'profile')::UUID, subject)
-    OR public.permits_fn_get_authority((SELECT auth.jwt()) ->> 'profile', subject)::public.permits_authority >= 'default'
+    OR public.permits_fn_get_authority(((SELECT auth.jwt()) ->> 'profile')::UUID, subject)::public.permits_authority >= 'default'
     OR ((SELECT auth.jwt()) ->> 'authority')::public.profiles_authority >= 'sovereign'
 );
 

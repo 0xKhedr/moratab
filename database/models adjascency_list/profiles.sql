@@ -1,10 +1,10 @@
 CREATE TABLE IF NOT EXISTS public.profiles (
-    id          UUID REFERENCES public.entites(id) ON UPDATE CASCADE ON DELETE CASCADE PRIMARY KEY, -- IMMUTABLE
+    id          UUID REFERENCES public.entities(id) ON UPDATE CASCADE ON DELETE CASCADE PRIMARY KEY, -- IMMUTABLE
     "user"      UUID NOT NULL UNIQUE REFERENCES auth.users(id) ON DELETE CASCADE ON UPDATE CASCADE,
     authority   public.profiles_authority NOT NULL DEFAULT 'default', -- ADMIN
     is_public   BOOLEAN NOT NULL DEFAULT FALSE,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, -- IMMUTABLE
-    updated_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP -- SYSTEM
+    updated_at  TIMESTAMPTZ NULL -- SYSTEM
 );
 
 
@@ -16,7 +16,7 @@ CREATE POLICY plc_select ON public.profiles FOR SELECT
 USING (
     is_public
     OR public.entities_fn_is_ancestor(((SELECT auth.jwt()) ->> 'profile')::UUID, id)
-    OR public.permits_fn_get_authority((SELECT auth.jwt()) ->> 'profile', id)::public.permits_authority >= 'default'
+    OR public.permits_fn_get_authority(((SELECT auth.jwt()) ->> 'profile')::UUID, id)::public.permits_authority >= 'default'
     OR ((SELECT auth.jwt()) ->> 'authority')::public.profiles_authority >= 'sovereign'
 );
 
@@ -70,31 +70,3 @@ $$ LANGUAGE plpgsql;
 CREATE OR REPLACE TRIGGER t_insert_complex BEFORE INSERT ON public.profiles
 FOR EACH ROW
 EXECUTE FUNCTION public.profiles_tfn_insert_complex();
-
-
-
---> Functions
-CREATE OR REPLACE FUNCTION public.profiles_fn_hook_authority(event JSONB)
-    RETURNS JSONB
-    STABLE
-AS $$
-  DECLARE
-    profile     UUID;
-    authority   public.profiles_authority;
-  BEGIN
-    SELECT id, authority INTO profile, authority
-    FROM public.profiles
-    WHERE "user" = (event ->> 'user_id')::UUID;
-
-    IF NOT FOUND OR role < 'default' THEN
-        RETURN event;
-    END IF;
-
-    event := jsonb_set(event, '{claims}', (event -> 'claims') || jsonb_build_object(
-        'profile', profile,
-        'authority', authority
-    ));
-
-    RETURN event;
-  END;
-$$ LANGUAGE plpgsql;

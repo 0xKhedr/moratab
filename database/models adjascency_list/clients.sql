@@ -1,10 +1,10 @@
 CREATE TABLE IF NOT EXISTS public.clients (
-    id          UUID REFERENCES public.entites(id) ON UPDATE CASCADE ON DELETE CASCADE PRIMARY KEY, -- IMMUTABLE
+    id          UUID REFERENCES public.entities(id) ON UPDATE CASCADE ON DELETE CASCADE PRIMARY KEY, -- IMMUTABLE
     name        public.name NOT NULL,
     phone       public.phone NULL,
     is_public   BOOLEAN NOT NULL DEFAULT FALSE,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, -- IMMUTABLE
-    updated_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP -- SYSTEM
+    updated_at  TIMESTAMPTZ NULL -- SYSTEM
 );
 
 
@@ -16,28 +16,28 @@ CREATE POLICY plc_select ON public.clients FOR SELECT
 USING (
     is_public
     OR public.entities_fn_is_ancestor(((SELECT auth.jwt()) ->> 'profile')::UUID, id)
-    OR public.permits_fn_get_authority((SELECT auth.jwt()) ->> 'profile', id)::public.permits_authority >= 'default'
+    OR public.permits_fn_get_authority(((SELECT auth.jwt()) ->> 'profile')::UUID, id)::public.permits_authority >= 'default'
     OR ((SELECT auth.jwt()) ->> 'authority')::public.profiles_authority >= 'sovereign'
 );
 
 CREATE POLICY plc_insert ON public.clients FOR INSERT
 WITH CHECK (
     public.entities_fn_is_ancestor(((SELECT auth.jwt()) ->> 'profile')::UUID, id)
-    OR public.permits_fn_get_authority((SELECT auth.jwt()) ->> 'profile', id)::public.permits_authority >= 'sovereign'
+    OR public.permits_fn_get_authority(((SELECT auth.jwt()) ->> 'profile')::UUID, id)::public.permits_authority >= 'sovereign'
     OR ((SELECT auth.jwt()) ->> 'authority')::public.profiles_authority >= 'sovereign'
 );
 
 CREATE POLICY plc_update ON public.clients FOR UPDATE
 USING (
     public.entities_fn_is_ancestor(((SELECT auth.jwt()) ->> 'profile')::UUID, id)
-    OR public.permits_fn_get_authority((SELECT auth.jwt()) ->> 'profile', id)::public.permits_authority >= 'sovereign'
+    OR public.permits_fn_get_authority(((SELECT auth.jwt()) ->> 'profile')::UUID, id)::public.permits_authority >= 'sovereign'
     OR ((SELECT auth.jwt()) ->> 'authority')::public.profiles_authority >= 'sovereign'
 ) WITH CHECK (TRUE);
 
 CREATE POLICY plc_delete ON public.clients FOR DELETE
 USING (
     public.entities_fn_is_ancestor(((SELECT auth.jwt()) ->> 'profile')::UUID, id)
-    OR public.permits_fn_get_authority((SELECT auth.jwt()) ->> 'profile', id)::public.permits_authority >= 'sovereign'
+    OR public.permits_fn_get_authority(((SELECT auth.jwt()) ->> 'profile')::UUID, id)::public.permits_authority >= 'sovereign'
     OR ((SELECT auth.jwt()) ->> 'authority')::public.profiles_authority >= 'sovereign'
 );
 

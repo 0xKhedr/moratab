@@ -1,5 +1,5 @@
 CREATE TABLE IF NOT EXISTS public.contracts (
-    id                  UUID REFERENCES public.entites(id) ON UPDATE CASCADE ON DELETE CASCADE PRIMARY KEY, -- IMMUTABLE
+    id                  UUID REFERENCES public.entities(id) ON UPDATE CASCADE ON DELETE CASCADE PRIMARY KEY, -- IMMUTABLE
     start_date          TIMESTAMPTZ NOT NULL,
     end_date            TIMESTAMPTZ NOT NULL,
     payment_amount      REAL NOT NULL,
@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS public.contracts (
     note                public.paragraph NULL,
     is_public           BOOLEAN NOT NULL DEFAULT FALSE,
     created_at          TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, -- IMMUTABLE
-    updated_at          TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP -- SYSTEM
+    updated_at          TIMESTAMPTZ NULL -- SYSTEM
 );
 
 
@@ -25,28 +25,28 @@ CREATE POLICY plc_select ON public.contracts FOR SELECT
 USING (
     is_public
     OR public.entities_fn_is_ancestor(((SELECT auth.jwt()) ->> 'profile')::UUID, id)
-    OR public.permits_fn_get_authority((SELECT auth.jwt()) ->> 'profile', id)::public.permits_authority >= 'default'
+    OR public.permits_fn_get_authority(((SELECT auth.jwt()) ->> 'profile')::UUID, id)::public.permits_authority >= 'default'
     OR ((SELECT auth.jwt()) ->> 'authority')::public.profiles_authority >= 'sovereign'
 );
 
 CREATE POLICY plc_insert ON public.contracts FOR INSERT
 WITH CHECK (
     public.entities_fn_is_ancestor(((SELECT auth.jwt()) ->> 'profile')::UUID, id)
-    OR public.permits_fn_get_authority((SELECT auth.jwt()) ->> 'profile', id)::public.permits_authority >= 'sovereign'
+    OR public.permits_fn_get_authority(((SELECT auth.jwt()) ->> 'profile')::UUID, id)::public.permits_authority >= 'sovereign'
     OR ((SELECT auth.jwt()) ->> 'authority')::public.profiles_authority >= 'sovereign'
 );
 
 CREATE POLICY plc_update ON public.contracts FOR UPDATE
 USING (
     public.entities_fn_is_ancestor(((SELECT auth.jwt()) ->> 'profile')::UUID, id)
-    OR public.permits_fn_get_authority((SELECT auth.jwt()) ->> 'profile', id)::public.permits_authority >= 'sovereign'
+    OR public.permits_fn_get_authority(((SELECT auth.jwt()) ->> 'profile')::UUID, id)::public.permits_authority >= 'sovereign'
     OR ((SELECT auth.jwt()) ->> 'authority')::public.profiles_authority >= 'sovereign'
 ) WITH CHECK (TRUE);
 
 CREATE POLICY plc_delete ON public.contracts FOR DELETE
 USING (
     public.entities_fn_is_ancestor(((SELECT auth.jwt()) ->> 'profile')::UUID, id)
-    OR public.permits_fn_get_authority((SELECT auth.jwt()) ->> 'profile', id)::public.permits_authority >= 'sovereign'
+    OR public.permits_fn_get_authority(((SELECT auth.jwt()) ->> 'profile')::UUID, id)::public.permits_authority >= 'sovereign'
     OR ((SELECT auth.jwt()) ->> 'authority')::public.profiles_authority >= 'sovereign'
 );
 
@@ -76,16 +76,16 @@ AS $$
         inflation_cycle     FLOAT := COALESCE(EXTRACT(EPOCH FROM NEW.payment_interval) / EXTRACT(EPOCH FROM NULLIF(NEW.inflation_interval, INTERVAL '0')), 0);
         taxation_factor     REAL := COALESCE(NEW.taxation_rate, 0) + 1;
     BEGIN
-        WITH extras AS (SELECT extra
-                        FROM UNNEST(NEW.extras) AS extra)
         INSERT INTO public.payments (id, date, amount, extras)
+        WITH extras AS (SELECT extra.*
+                        FROM UNNEST(NEW.extras) AS extra)
         SELECT
             NEW.id,
             ARRAY[NEW.start_date + NEW.payment_interval * (ordinality - 1)],
             NEW.payment_amount * inflation_factor ^ FLOOR(inflation_cycle * (ordinality - 1)) * taxation_factor,
-            (SELECT ARRAY_AGG((extra.name, extra.amount))
+            (SELECT ARRAY_AGG((name, amount))
              FROM extras
-             WHERE extra.interval % ordinality = 0)
+             WHERE interval % ordinality = 0)
         FROM generate_series(NEW.start_date + NEW.payment_interval, NEW.end_date, NEW.payment_interval) WITH ORDINALITY;
 
         RETURN NULL;

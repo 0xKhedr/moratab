@@ -1,12 +1,14 @@
 CREATE TABLE IF NOT EXISTS public.payments (
-    id              UUID REFERENCES public.entites(id) ON UPDATE CASCADE ON DELETE CASCADE PRIMARY KEY, -- IMMUTABLE
-    date            TIMESTAMPTZ[] NOT NULL,
-    amount          REAL NOT NULL,
-    installments    payments_installment[] NULL,
+    id              UUID REFERENCES public.entities(id) ON UPDATE CASCADE ON DELETE CASCADE PRIMARY KEY, -- IMMUTABLE
+    due_date        TIMESTAMPTZ NOT NULL,
+    due_amount      REAL NOT NULL,
+    actual_date     TIMESTAMPTZ NULL,
+    actual_amount   REAL NULL,
+    order_date      TIMESTAMPTZ NOT NULL,
     extras          public.payments_extra[] NULL,
     note            public.paragraph NULL,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, -- IMMUTABLE
-    updated_at      TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP -- SYSTEM
+    updated_at      TIMESTAMPTZ NULL -- SYSTEM
 );
 
 
@@ -17,28 +19,28 @@ ALTER TABLE public.payments ENABLE ROW LEVEL SECURITY;
 CREATE POLICY plc_select ON public.payments FOR SELECT
 USING (
     public.entities_fn_is_ancestor(((SELECT auth.jwt()) ->> 'profile')::UUID, id)
-    OR public.permits_fn_get_authority((SELECT auth.jwt()) ->> 'profile', id)::public.permits_authority >= 'default'
+    OR public.permits_fn_get_authority(((SELECT auth.jwt()) ->> 'profile')::UUID, id)::public.permits_authority >= 'default'
     OR ((SELECT auth.jwt()) ->> 'authority')::public.profiles_authority >= 'sovereign'
 );
 
 CREATE POLICY plc_insert ON public.payments FOR INSERT
 WITH CHECK (
     public.entities_fn_is_ancestor(((SELECT auth.jwt()) ->> 'profile')::UUID, id)
-    OR public.permits_fn_get_authority((SELECT auth.jwt()) ->> 'profile', id)::public.permits_authority >= 'sovereign'
+    OR public.permits_fn_get_authority(((SELECT auth.jwt()) ->> 'profile')::UUID, id)::public.permits_authority >= 'sovereign'
     OR ((SELECT auth.jwt()) ->> 'authority')::public.profiles_authority >= 'sovereign'
 );
 
 CREATE POLICY plc_update ON public.payments FOR UPDATE
 USING (
     public.entities_fn_is_ancestor(((SELECT auth.jwt()) ->> 'profile')::UUID, id)
-    OR public.permits_fn_get_authority((SELECT auth.jwt()) ->> 'profile', id)::public.permits_authority >= 'sovereign'
+    OR public.permits_fn_get_authority(((SELECT auth.jwt()) ->> 'profile')::UUID, id)::public.permits_authority >= 'sovereign'
     OR ((SELECT auth.jwt()) ->> 'authority')::public.profiles_authority >= 'sovereign'
 ) WITH CHECK (TRUE);
 
 CREATE POLICY plc_delete ON public.payments FOR DELETE
 USING (
     public.entities_fn_is_ancestor(((SELECT auth.jwt()) ->> 'profile')::UUID, id)
-    OR public.permits_fn_get_authority((SELECT auth.jwt()) ->> 'profile', id)::public.permits_authority >= 'sovereign'
+    OR public.permits_fn_get_authority(((SELECT auth.jwt()) ->> 'profile')::UUID, id)::public.permits_authority >= 'sovereign'
     OR ((SELECT auth.jwt()) ->> 'authority')::public.profiles_authority >= 'sovereign'
 );
 
