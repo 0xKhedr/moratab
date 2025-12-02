@@ -109,9 +109,7 @@ unitsRouter.post('/:unitId/contracts', async (req, res) => {
         contractAttributes.unit = req.params.unitId;
     }
 
-    const contractsInsertions = await Contract.insertMany(contractsAttributes, {
-        lean: true,
-    });
+    const contractsInsertions = await Contract.insertMany(contractsAttributes);
 
     const paymentsAttributes = [];
     for (const contractInsertion of contractsInsertions) {
@@ -129,9 +127,7 @@ unitsRouter.post('/:unitId/contracts', async (req, res) => {
         }
     }
 
-    const paymentsInsertions = await Payment.insertMany(paymentsAttributes, {
-        lean: true,
-    });
+    const paymentsInsertions = await Payment.insertMany(paymentsAttributes);
 
     res.status(200).json({
         status: 'success',

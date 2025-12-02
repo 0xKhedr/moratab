@@ -541,7 +541,7 @@ export default function Unit() {
                 const totalAmount = Math.round(dueAmount + extrasAmount);
                 const interval = contract?.interval || 1;
                 const startMonth = new Date(payment.due.date).getMonth() + 1; // 1-12
-                const dueDate = new Date(payment.due.date).toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
+                const dueDate = new Date(payment.due.date).toLocaleDateString('en-GB');
                 
                 // Generate month numbers based on interval
                 const monthNumbers = [];
