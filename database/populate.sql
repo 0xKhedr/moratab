@@ -1,64 +1,90 @@
-BEGIN;
-
-INSERT INTO public.profiles ("user")
-SELECT id
+INSERT INTO public.profiles ("user", name)
+SELECT id, 'User ' || SUBSTRING(id::text, 1, 8)
 FROM auth.users;
 
-INSERT INTO public.complexes (path, name, purpose, description, location)
-SELECT
-    path || id,
-    'Synthetic Complex #' || id,
-    (enum_range(NULL::public.purpose))[FLOOR(RANDOM() * array_length(enum_range(NULL::public.purpose), 1)) + 1],
-    'Synthetic complex description.',
-    POINT((RANDOM() * 180) - 90, (RANDOM() * 360) - 180)
-FROM public.complexes;
+INSERT INTO public.clients (profile, name, phone, note)
+SELECT 
+    j_profile.id,
+    'Client ' || i,
+    '1555' || LPAD(i::text, 6, '0'),
+    'Client Note ' || i
+FROM generate_series(1, 1000) i
+CROSS JOIN LATERAL (
+    SELECT id
+    FROM public.profiles
+    WHERE i IS NOT NULL
+    ORDER BY random()
+    LIMIT 1
+) AS j_profile;
 
-INSERT INTO public.units (path, name, number, floor, stake, purpose, description)
-SELECT
-    path || id,
-    'Synthetic Unit #' || id,
-    id % 100,
-    (RANDOM() * 10)::INT,
-    stake,
-    purpose,
-    'Synthetic unit description.'
-FROM public.complexes;
+INSERT INTO public.complexes (folder, name, description, location)
+SELECT 
+    j_profile.id,
+    'Complex ' || i, 
+    'Description ' || i, 
+    point(30.0 + RANDOM(), 31.0 + RANDOM())
+FROM generate_series(1, 1000) i
+CROSS JOIN LATERAL (
+    SELECT id
+    FROM public.profiles
+    WHERE i IS NOT NULL
+    ORDER BY random()
+    LIMIT 1
+) AS j_profile;
 
-INSERT INTO public.contracts (path, start_date, end_date, payment_amount, payment_interval, inflation_rate, inflation_interval, taxation_rate, stake, purpose, note)
-SELECT
-    path || id,
-    NOW(),
-    NOW() + RANDOM() * INTERVAL '1 year' + INTERVAL '1 year',
-    RANDOM() * 3000 + 1000,
+INSERT INTO public.units (folder, name, number, floor, description)
+SELECT 
+    j_complex.id,
+    'Unit ' || i,
+    i, 
+    FLOOR(RANDOM() * 20 + 1)::int,
+    'Unit Description ' || i
+FROM generate_series(1, 1000) i
+CROSS JOIN LATERAL (
+    SELECT id
+    FROM public.complexes
+    WHERE i IS NOT NULL
+    ORDER BY random()
+    LIMIT 1
+) AS j_complex;
+
+INSERT INTO public.contracts (
+    unit, client, start_date, payment_date, end_date, 
+    payment_amount, payment_interval, inflation_rate, 
+    inflation_interval, taxation_rate
+)
+SELECT 
+    j_unit.id,
+    j_client.id,
+    NOW() - (random() * 365 || ' days')::interval,    
+    NOW() - (random() * 365 || ' days')::interval,    
+    NOW() + (random() * 365 || ' days')::interval,    
+    (random() * 4000 + 1000)::numeric(10,2),          
     INTERVAL '1 month',
-    RANDOM() * 0.1,
+    0.05, 
     INTERVAL '1 year',
-    0.1,
-    stake,
-    purpose,
-    'Synthetic contract note.'
-FROM public.units;
-
-INSERT INTO public.clients (path, name, phone)
-SELECT
-    path || id,
-    'Synthetic Client #' || id,
-    (900000000000 + (RANDOM() * 100000000000))::BIGINT::TEXT
-FROM public.contracts;
-
-INSERT INTO public.permits (holder, subject, authority, is_active)
-SELECT
-    holder,
-    subject,
-    (enum_range(NULL::public.permits_authority))[FLOOR(RANDOM() * array_length(enum_range(NULL::public.permits_authority), 1)) + 1],
-    TRUE
-FROM (SELECT
-      path || id AS subject,
-      (SELECT id
-       FROM public.profiles
-       WHERE public.profiles.id <> path[1]     
-       ORDER BY RANDOM()
-       LIMIT 1) AS holder
-      FROM public.units)
-
-COMMIT;
+    0.10
+FROM generate_series(1, 1000) AS i
+CROSS JOIN LATERAL (
+    SELECT public.profiles.id 
+    FROM public.profiles
+    WHERE i IS NOT NULL
+    ORDER BY random() 
+    LIMIT 1
+) AS j_profile
+CROSS JOIN LATERAL (
+    SELECT public.units.id 
+    FROM public.units
+    JOIN public.complexes ON public.units.folder = public.complexes.id
+    WHERE public.complexes.folder = j_profile.id
+    ORDER BY random() 
+    LIMIT 1
+) AS j_unit
+CROSS JOIN LATERAL (
+    SELECT public.clients.id
+    FROM public.clients
+    WHERE public.clients.profile = j_profile.id 
+    ORDER BY random() 
+    LIMIT 1
+) AS j_client
+WHERE j_unit.id IS NOT NULL AND j_client.id IS NOT NULL;

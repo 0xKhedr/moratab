@@ -26,3 +26,9 @@
 -- Optimize permit check with a select?
 -- Turn permit check and other functions from plpgsql to sql where possible?
 -- Configure CAST options and decide on IMPLICIT.
+
+
+
+-- Hierarchical attributes architecture?
+-- Contract update trigger.
+-- Column level security doesn't work.
