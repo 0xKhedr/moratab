@@ -1,11 +1,5 @@
 --> Global Schemas
-REVOKE CREATE ON DATABASE postgres FROM PUBLIC;
-
-REVOKE CREATE ON SCHEMA public FROM PUBLIC;
-
 CREATE SCHEMA IF NOT EXISTS private;
-
-REVOKE ALL ON SCHEMA private FROM PUBLIC;
 
 
 
@@ -57,16 +51,16 @@ WITH FUNCTION cast_contracts_extra_to_payments_extra(public.contracts_extra) AS 
 
 
 --> Global Trigger Functions
-CREATE OR REPLACE FUNCTION public.tgfn_insert_entities()
+CREATE OR REPLACE FUNCTION public.tgfn_insert_entity()
     RETURNS TRIGGER
     SECURITY DEFINER
     SET search_path = ''
 AS $$
     BEGIN
-        INSERT INTO private.entities (id, label)
-        VALUES (NEW.id, TG_TABLE_NAME);
+        INSERT INTO private.entity (id, label)
+        VALUES (NEW.id, FORMAT('%.%', TG_TABLE_SCHEMA, TG_TABLE_NAME));
 
-        RETURN NULL;
+        RETURN NEW;
     END;
 $$ LANGUAGE plpgsql;
 
@@ -83,7 +77,7 @@ AS $$
     END;
 $$ LANGUAGE plpgsql;
 
-CREATE OR REPLACE FUNCTION public.tgfn_delete_entities()
+CREATE OR REPLACE FUNCTION public.tgfn_delete_entity()
     RETURNS TRIGGER
     SECURITY DEFINER
     SET search_path = ''
@@ -99,7 +93,7 @@ $$ LANGUAGE plpgsql;
 
 
 
---> Global Functions
+--> Global Graph Functions
 CREATE OR REPLACE FUNCTION private.fn_get_ancestry(p_entity UUID)
     RETURNS TABLE (id UUID, distance INTEGER)
     SECURITY DEFINER
@@ -131,6 +125,7 @@ AS $$
                        WHERE id = p_ancestor);
     END;
 $$ LANGUAGE plpgsql;
+
 
 CREATE OR REPLACE FUNCTION private.fn_get_posterity(p_entity UUID)
     RETURNS TABLE (id UUID, distance INTEGER)
@@ -166,6 +161,9 @@ AS $$
     END;
 $$ LANGUAGE plpgsql;
 
+
+
+--> Global Utility Functions
 CREATE OR REPLACE FUNCTION public.fn_get_authority(p_profile UUID, p_entity UUID)
     RETURNS public.permits_authority
     SECURITY DEFINER

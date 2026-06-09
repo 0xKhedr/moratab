@@ -32,3 +32,11 @@
 -- Hierarchical attributes architecture?
 -- Contract update trigger.
 -- Column level security doesn't work.
+
+
+
+-- Function stability needs to be explored inside RLS policies and edges update authorization
+-- Explore thick WHEN clause for edges update authorization
+-- Review is_ancestor and share_ancestor lack of early exit
+-- Add exception messages and hints
+-- Consider adding a profile column for every resource

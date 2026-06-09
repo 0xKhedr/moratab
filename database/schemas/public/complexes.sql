@@ -2,12 +2,11 @@ CREATE TABLE IF NOT EXISTS public.complexes (
     id          UUID DEFAULT gen_random_uuid() PRIMARY KEY, -- IMMUTABLE
     folder      UUID NOT NULL,
     name        public.name NOT NULL,
-    description public.paragraph NULL,
-    location    POINT NULL,
-    created_by  UUID NULL DEFAULT current_setting('request.jwt.claims.profile', true)::UUID REFERENCES public.profiles(id) ON UPDATE CASCADE ON DELETE NO ACTION, -- IMMUTABLE
+    description public.paragraph,
+    created_by  UUID DEFAULT current_setting('request.jwt.claims.profile', true)::UUID REFERENCES public.profiles(id) ON UPDATE CASCADE ON DELETE NO ACTION, -- IMMUTABLE
     created_at  TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP, -- IMMUTABLE
-    updated_by  UUID NULL REFERENCES public.profiles(id) ON UPDATE CASCADE ON DELETE NO ACTION, -- SYSTEM
-    updated_at  TIMESTAMPTZ NULL, -- SYSTEM
+    updated_by  UUID REFERENCES public.profiles(id) ON UPDATE CASCADE ON DELETE NO ACTION, -- SYSTEM
+    updated_at  TIMESTAMPTZ, -- SYSTEM
 
     UNIQUE (folder, name)
 );
