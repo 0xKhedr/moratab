@@ -794,7 +794,7 @@ export default function Contract() {
                             <div className="contract-details">
                                 <div className="contract-detail">
                                     <Building2 size={16} strokeWidth={1.5} />
-                                    <span>وحدة رقم {contract.unit?.position?.number || 'غير محدد'}</span>
+                                    <span>{contract.unit?.name || `وحدة رقم ${contract.unit?.position?.number || 'غير محدد'}`}</span>
                                 </div>
                                 <div className="contract-detail">
                                     <Calendar size={16} strokeWidth={1.5} />

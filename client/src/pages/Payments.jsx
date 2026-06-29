@@ -337,7 +337,7 @@ export default function Payments() {
               
               return `
                 <tr>
-                  <td>${payment.contract?.unit?.property?.name || 'غير محدد'} - وحدة ${payment.contract?.unit?.position?.number || payment.contract?.unit?.name || 'غير محدد'}</td>
+                  <td>${payment.contract?.unit?.property?.name || 'غير محدد'} - ${payment.contract?.unit?.name || (payment.contract?.unit?.position?.number != null ? `وحدة ${payment.contract.unit.position.number}` : 'غير محدد')}</td>
                   <td>${payment.contract?.client || 'غير محدد'}</td>
                   <td>${FMT.date.format(new Date(payment.due.date))}</td>
                   <td>${FMT.money.format(
@@ -866,13 +866,12 @@ export default function Payments() {
                     {payment.contract?.unit?.property?.name || 'غير محدد'}
                     <span className="unit-separator">•</span>
                     <Home size={14} strokeWidth={1.5} />
-                    وحدة {
-                      payment.contract?.unit?.position?.number 
-                        ? (typeof payment.contract.unit.position === 'object' 
-                            ? `${payment.contract.unit.position.number} - دور ${payment.contract.unit.position.floor}`
-                            : payment.contract.unit.position.number)
-                        : payment.contract?.unit?.name || 'غير محدد'
-                    }
+                    {payment.contract?.unit?.name ||
+                      (payment.contract?.unit?.position?.number != null
+                        ? (payment.contract.unit.position.floor != null
+                            ? `وحدة ${payment.contract.unit.position.number} - دور ${payment.contract.unit.position.floor}`
+                            : `وحدة ${payment.contract.unit.position.number}`)
+                        : 'غير محدد')}
                   </span>
                   <span>{payment.contract?.client || 'غير محدد'}</span>
                   <span>{FMT.date.format(new Date(payment.due.date))}</span>

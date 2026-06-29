@@ -130,7 +130,7 @@ export function ARAgingReport() {
                     {units.map((unit, index) => (
                       <tr key={`${propertyName}-${index}`} className="unit-row">
                         <td className="unit-info">
-                          <span className="unit-label">وحدة {unit.unitNumber || unit.unitName || 'غير محدد'}</span>
+                          <span className="unit-label">{unit.unitName || `وحدة ${unit.unitNumber || 'غير محدد'}`}</span>
                           <span className="client-label"> - {unit.clientName || 'غير محدد'}</span>
                         </td>
                         <td className="amount">

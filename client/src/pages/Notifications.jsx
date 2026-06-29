@@ -154,7 +154,7 @@ export default function Notifications() {
                         <span className="separator">•</span>
                         <Home size={16} strokeWidth={1.5} />
                         <span>{contract.unitName}</span>
-                        {contract.unitPosition && (
+                        {!contract.unitName && contract.unitPosition && (
                           <>
                             <span className="separator">•</span>
                             <span className="unit-position">
