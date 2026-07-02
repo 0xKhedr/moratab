@@ -93,7 +93,7 @@ export function StatsOverview() {
             <DollarSign size={24} strokeWidth={2} />
           </div>
           <div className="stat-content">
-            <p className="stat-label">الدخل الشهري (مع الإضافات)</p>
+            <p className="stat-label">الدخل الشهري</p>
             <h3 className="stat-value">
               {FMT.money.format(stats.totalMonthlyIncome)} 
               <span className="currency-eg">
@@ -269,7 +269,7 @@ export function Properties() {
                                 <span className="currency-line">مصري</span>
                               </span>
                             </span>
-                            <span className="stat-label">دخل شهري (مع إضافات)</span>
+                            <span className="stat-label">دخل شهري</span>
                         </div>
                       )}
                       

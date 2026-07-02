@@ -457,6 +457,49 @@
     box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
 }
 
+.modal.add-contract-modal .form-input,
+.modal.add-contract-modal .form-select,
+.modal.edit-contract-modal .form-input,
+.modal.edit-contract-modal .form-select {
+    min-height: 2.25rem;
+    box-sizing: border-box;
+    font-weight: 500;
+    background-color: #fafafa;
+    border-color: #d9dee5;
+    border-radius: 0;
+    padding: 0.35rem 0.65rem;
+    transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.modal.add-contract-modal .form-input::placeholder,
+.modal.edit-contract-modal .form-input::placeholder {
+    color: #9ca3af;
+    font-weight: 500;
+}
+
+.modal.add-contract-modal .form-select,
+.modal.edit-contract-modal .form-select {
+    appearance: none;
+    cursor: pointer;
+}
+
+.modal.add-contract-modal .form-input:hover,
+.modal.add-contract-modal .form-select:hover,
+.modal.edit-contract-modal .form-input:hover,
+.modal.edit-contract-modal .form-select:hover {
+    background-color: #ffffff;
+    border-color: #bec3ca;
+}
+
+.modal.add-contract-modal .form-input:focus,
+.modal.add-contract-modal .form-select:focus,
+.modal.edit-contract-modal .form-input:focus,
+.modal.edit-contract-modal .form-select:focus {
+    background-color: #ffffff;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.12);
+}
+
 .form-checkbox {
     display: flex;
     align-items: center;
@@ -500,6 +543,22 @@
 .btn-primary:hover {
     background: linear-gradient(135deg, #2563eb, #1d4ed8);
     border-color: #2563eb;
+}
+
+.btn-primary:disabled {
+    background: #9ca3af;
+    border-color: #9ca3af;
+    cursor: not-allowed;
+}
+
+.spin-icon {
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 .btn-secondary {

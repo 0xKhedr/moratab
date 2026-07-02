@@ -70,6 +70,7 @@ import {
     ArrowDownRight,
     PieChart,
     Download,
+    Loader,
 } from 'lucide-react';
 
 //- Constants
@@ -96,6 +97,17 @@ const purposeOptions = [
     { value: 'other', label: 'أخرى' },
 ];
 
+const getInitialContractForm = (purpose = 'residential') => ({ 
+    client: '', 
+    start: '', 
+    end: '', 
+    interval: '', 
+    isMonthly: true, 
+    fee: '', 
+    purpose: purpose || 'residential', 
+    isActive: true 
+});
+
 export default function Unit() {
     const { unitId } = useParams();
     const navigate = useNavigate();
@@ -106,16 +118,7 @@ export default function Unit() {
     const userCanAct = canPerformActions();
     
     // Initial state values
-    const initialContractForm = { 
-        client: '', 
-        start: '', 
-        end: '', 
-        interval: '', 
-        isMonthly: true, 
-        fee: '', 
-        purpose: 'residential', 
-        isActive: true 
-    };
+    const initialContractForm = getInitialContractForm();
 
     const initialTransactionForm = {
         date: new Date().toISOString().split('T')[0],
@@ -219,7 +222,7 @@ export default function Unit() {
             queryClient.invalidateQueries({ queryKey: ['unit', unitId] });
             queryClient.invalidateQueries({ queryKey: ['contracts', unitId] });
             addContractModalRef.current?.close();
-            setContractForm(initialContractForm);
+            setContractForm(getInitialContractForm(unitData?.purpose));
         },
         onError: (error) => {
             console.error('Error adding contract:', error);
@@ -235,7 +238,7 @@ export default function Unit() {
             queryClient.invalidateQueries({ queryKey: ['unit', unitId] });
             queryClient.invalidateQueries({ queryKey: ['contracts', unitId] });
             editContractModalRef.current?.close();
-            setContractForm(initialContractForm);
+            setContractForm(getInitialContractForm(unitData?.purpose));
             setEditingContractId(null);
         },
         onError: (error) => {
@@ -353,8 +356,10 @@ export default function Unit() {
         
         addContractMutation.mutate({
             ...contractForm,
-            interval: Number(contractForm.interval),
+            interval: Number(contractForm.interval || 1),
             fee: Number(contractForm.fee),
+            isMonthly: true,
+            isActive: true,
         });
     };
 
@@ -365,10 +370,10 @@ export default function Unit() {
             start: contract.start ? new Date(contract.start).toISOString().split('T')[0] : '',
             end: contract.end ? new Date(contract.end).toISOString().split('T')[0] : '',
             interval: contract.interval || '',
-            isMonthly: contract.isMonthly !== undefined ? contract.isMonthly : true,
+            isMonthly: true,
             fee: contract.fee || '',
             purpose: contract.purpose || 'residential',
-            isActive: contract.isActive !== undefined ? contract.isActive : true,
+            isActive: true,
         });
         editContractModalRef.current?.showModal();
     };
@@ -381,8 +386,10 @@ export default function Unit() {
             contractId: editingContractId,
             contractData: {
                 ...contractForm,
-                interval: Number(contractForm.interval),
+                interval: Number(contractForm.interval || 1),
                 fee: Number(contractForm.fee),
+                isMonthly: true,
+                isActive: true,
             },
         });
     };
@@ -1027,7 +1034,7 @@ export default function Unit() {
                                     )}
                                 </div>
                                 <button className="action-btn primary" onClick={() => { 
-                                    setContractForm(initialContractForm);
+                                    setContractForm(getInitialContractForm(unit.purpose));
                                     addContractModalRef.current?.showModal();
                                 }}>
                                     <Plus size={18} strokeWidth={2} />
@@ -1071,7 +1078,7 @@ export default function Unit() {
                                     <div className="contract-card-section contract-card-payment">
                                         <DollarSign size={18} className="contract-card-icon" />
                                         <div>
-                                            <div className="contract-card-label">الرسوم</div>
+                                            <div className="contract-card-label">قيمة الدفعة</div>
                                             <div className="contract-card-value">
                                                 {FMT.money.format(contract.fee)} 
                                                 <span className="currency-eg">
@@ -1132,7 +1139,7 @@ export default function Unit() {
                                     <div className="contract-card-section contract-card-payment">
                                         <DollarSign size={18} className="contract-card-icon" />
                                         <div>
-                                            <div className="contract-card-label">الرسوم</div>
+                                            <div className="contract-card-label">قيمة الدفعة</div>
                                             <div className="contract-card-value">
                                                 {FMT.money.format(contract.fee)} 
                                                 <span className="currency-eg">
@@ -2198,19 +2205,19 @@ export default function Unit() {
 
                     <div className="form-row-split">
                         <div className="form-col">
-                            <label htmlFor="contract-interval">فترة الدفع (أشهر)</label>
+                            <label htmlFor="contract-interval">فترة السداد (أشهر)</label>
                             <input 
-                                required 
                                 id="contract-interval" 
                                 type="number" 
                                 name="interval" 
                                 className="form-input"
+                                placeholder="1"
                                 value={contractForm.interval}
                                 onChange={handleFormChange}
                             />
                         </div>
                         <div className="form-col">
-                            <label htmlFor="contract-fee">الرسوم</label>
+                            <label htmlFor="contract-fee">قيمة الدفعة</label>
                             <input 
                                 required 
                                 id="contract-fee" 
@@ -2238,34 +2245,21 @@ export default function Unit() {
                         </select>
                     </div>
 
-                    <div className="form-checkbox">
-                        <input 
-                            id="contract-monthly" 
-                            type="checkbox" 
-                            name="isMonthly" 
-                            checked={contractForm.isMonthly}
-                            onChange={handleFormChange}
-                        />
-                        <label htmlFor="contract-monthly">دفع شهري (إذا لم يتم التحديد، سيكون دفع يومي)</label>
-                    </div>
-
-                    <div className="form-checkbox">
-                        <input 
-                            id="contract-active" 
-                            type="checkbox" 
-                            name="isActive" 
-                            checked={contractForm.isActive}
-                            onChange={handleFormChange}
-                        />
-                        <label htmlFor="contract-active">عقد نشط</label>
-                    </div>
-
                     <div className="modal-actions">
                         <button type="button" className="btn-secondary" onClick={() => { 
                             addContractModalRef.current?.close();
-                            setContractForm(initialContractForm);
+                            setContractForm(getInitialContractForm(unit.purpose));
                         }}>إلغاء</button>
-                        <button type="submit" className="btn-primary">إضافة العقد</button>
+                        <button
+                            type="submit"
+                            className="btn-primary"
+                            disabled={addContractMutation.isPending}
+                        >
+                            {addContractMutation.isPending && (
+                                <Loader size={16} strokeWidth={2} className="spin-icon" />
+                            )}
+                            {addContractMutation.isPending ? 'جاري الإضافة' : 'إضافة العقد'}
+                        </button>
                     </div>
                 </form>
             </dialog>
@@ -2318,9 +2312,8 @@ export default function Unit() {
 
                     <div className="form-row-split">
                         <div className="form-col">
-                            <label htmlFor="edit-contract-interval">فترة الدفع (أشهر)</label>
+                            <label htmlFor="edit-contract-interval">فترة السداد (أشهر)</label>
                             <input 
-                                required 
                                 id="edit-contract-interval" 
                                 type="number" 
                                 name="interval" 
@@ -2331,7 +2324,7 @@ export default function Unit() {
                             />
                         </div>
                         <div className="form-col">
-                            <label htmlFor="edit-contract-fee">الرسوم</label>
+                            <label htmlFor="edit-contract-fee">قيمة الدفعة</label>
                             <input 
                                 required 
                                 id="edit-contract-fee" 
@@ -2360,32 +2353,10 @@ export default function Unit() {
                         </select>
                     </div>
 
-                    <div className="form-checkbox">
-                        <input 
-                            id="edit-contract-monthly" 
-                            type="checkbox" 
-                            name="isMonthly" 
-                            checked={contractForm.isMonthly}
-                            onChange={handleFormChange}
-                        />
-                        <label htmlFor="edit-contract-monthly">دفع شهري (إذا لم يتم التحديد، سيكون دفع يومي)</label>
-                    </div>
-
-                    <div className="form-checkbox">
-                        <input 
-                            id="edit-contract-active" 
-                            type="checkbox" 
-                            name="isActive" 
-                            checked={contractForm.isActive}
-                            onChange={handleFormChange}
-                        />
-                        <label htmlFor="edit-contract-active">عقد نشط</label>
-                    </div>
-
                     <div className="modal-actions">
                         <button type="button" className="btn-secondary" onClick={() => { 
                             editContractModalRef.current?.close();
-                            setContractForm(initialContractForm);
+                            setContractForm(getInitialContractForm(unit.purpose));
                             setEditingContractId(null);
                         }}>إلغاء</button>
                         <button type="submit" className="btn-primary">حفظ التغييرات</button>

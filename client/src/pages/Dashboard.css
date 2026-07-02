@@ -304,4 +304,62 @@
 
 .add-property-modal {
     width: 30rem;
+    max-width: 90vw;
+}
+
+.add-property-modal .modal-form {
+    margin-top: 1.5rem;
+}
+
+.add-property-modal .form-row {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(8rem, 1fr);
+    gap: 1rem;
+}
+
+.add-property-modal .form-input,
+.add-property-modal .form-select {
+    width: 100%;
+    min-height: 2.25rem;
+    box-sizing: border-box;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 500;
+    color: #1f2937;
+    background-color: #fafafa;
+    border: 0.01rem solid #d9dee5;
+    border-radius: 0;
+    padding: 0.35rem 0.65rem;
+    outline: none;
+    transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.add-property-modal .form-input::placeholder {
+    color: #9ca3af;
+    font-weight: 500;
+}
+
+.add-property-modal .form-select {
+    appearance: none;
+    text-align: center;
+    cursor: pointer;
+}
+
+.add-property-modal .form-input:hover,
+.add-property-modal .form-select:hover {
+    background-color: #ffffff;
+    border-color: #bec3ca;
+}
+
+.add-property-modal .form-input:focus,
+.add-property-modal .form-select:focus {
+    background-color: #ffffff;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.12);
+}
+
+@media (max-width: 600px) {
+    .add-property-modal .form-row {
+        grid-template-columns: 1fr;
+    }
 }

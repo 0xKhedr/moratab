@@ -41,6 +41,12 @@ const PURP = {
 
 const purposeOptions = ['سكني', 'تجاري', 'طبي', 'أخرى'];
 
+const getInitialUnitForm = (purpose = 'residential') => ({
+    name: '',
+    number: '',
+    purpose: purpose || 'residential',
+});
+
 export default function Property() {
     const { propertyId } = useParams();
     const navigate = useNavigate();
@@ -49,7 +55,7 @@ export default function Property() {
     const userIsAdmin = isAdmin();
     const userCanAct = canPerformActions();
     
-    const [unitForm, setUnitForm] = useState({ name: '', number: '', purpose: 'سكني' });
+    const [unitForm, setUnitForm] = useState(getInitialUnitForm());
     const [isEditingProperty, setIsEditingProperty] = useState(false);
     const [propertyForm, setPropertyForm] = useState({ name: '', purpose: '' });
 
@@ -92,7 +98,7 @@ export default function Property() {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['units', propertyId] });
             addUnitModalRef.current.close();
-            setUnitForm({ name: '', number: '', purpose: 'سكني' });
+            setUnitForm(getInitialUnitForm(propertyData?.purpose));
         },
         onError: (error) => {
             console.error('Error adding unit:', error);
@@ -174,6 +180,16 @@ export default function Property() {
         });
     };
 
+    const handleOpenAddUnitModal = () => {
+        setUnitForm(getInitialUnitForm(property.purpose));
+        addUnitModalRef.current.showModal();
+    };
+
+    const handleCloseAddUnitModal = () => {
+        addUnitModalRef.current.close();
+        setUnitForm(getInitialUnitForm(property.purpose));
+    };
+
     return (
         <div className="property-page">
             <div className="property-header">
@@ -245,7 +261,7 @@ export default function Property() {
                     </div>
                     
                     {userCanAct && (
-                        <button className="action-btn primary" onClick={() => { addUnitModalRef.current.showModal() }}>
+                        <button className="action-btn primary" onClick={handleOpenAddUnitModal}>
                             <Plus size={18} strokeWidth={2} />
                             إضافة وحدة
                         </button>
@@ -274,7 +290,7 @@ export default function Property() {
                                 {(userIsAdmin || units.length > 1) && (
                                     <div className="stat-item" style={{ backgroundColor: "#dcefff" }}>
                                         <span className="stat-value">${FMT.money.format(unit.contracts.income)}</span> {/* Add prefix unit */}
-                                        <span className="stat-label">دخل شهري (مع إضافات)</span>
+                                        <span className="stat-label">دخل شهري</span>
                                     </div>
                                 )}
                             </div>
@@ -317,9 +333,6 @@ export default function Property() {
                                 <option key={value} value={value}>{label}</option>
                             ))}
                         </select>
-                    </div>
-
-                    <div className="form-row">
                         <input 
                             required 
                             id="unit-number" 
@@ -334,7 +347,7 @@ export default function Property() {
                     </div>
 
                     <div className="modal-actions">
-                        <button type="button" className="btn-secondary" onClick={() => { addUnitModalRef.current.close() }}>إلغاء</button>
+                        <button type="button" className="btn-secondary" onClick={handleCloseAddUnitModal}>إلغاء</button>
                         <button type="submit" className="btn-primary">إضافة الوحدة</button>
                     </div>
                 </form>

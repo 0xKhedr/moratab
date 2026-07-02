@@ -1042,7 +1042,7 @@ export default function Contract() {
             {/* Add Payment Modal */}
             {isAddPaymentModalOpen && (
                 <div className="modal-overlay" onClick={handleClosePaymentModal}>
-                    <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+                    <div className="modal-content payment-modal-content" onClick={(e) => e.stopPropagation()}>
                         <div className="modal-header">
                             <h3 className="modal-title">إضافة دفعة جديدة</h3>
                             <button className="modal-close" onClick={handleClosePaymentModal}>
@@ -1192,7 +1192,7 @@ export default function Contract() {
             {/* Edit Payment Modal */}
             {isEditPaymentModalOpen && (
                 <div className="modal-overlay" onClick={handleCloseEditPaymentModal}>
-                    <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+                    <div className="modal-content payment-modal-content" onClick={(e) => e.stopPropagation()}>
                         <div className="modal-header">
                             <h3 className="modal-title">تعديل الدفعة</h3>
                             <button className="modal-close" onClick={handleCloseEditPaymentModal}>
