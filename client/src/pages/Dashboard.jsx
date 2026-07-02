@@ -37,6 +37,8 @@ const FMT = {
 
 // Helper function to round money to nearest 100
 const roundToNearest100 = (value) => Math.round(value / 100) * 100;
+const getPropertyStake = (property) => Number(property.stake ?? 1);
+const getStakedPropertyIncome = (property) => property.units.contracts.income * getPropertyStake(property);
 
 const PURP = {
   'residential': 'سكني',
@@ -169,7 +171,7 @@ export function Properties() {
     totalProperties: filteredProperties.length,
     totalUnits: filteredProperties.reduce((sum, p) => sum + p.units.count, 0),
     totalContracts: filteredProperties.reduce((sum, p) => sum + p.units.contracts.count, 0),
-    totalMonthlyIncome: filteredProperties.reduce((sum, p) => sum + p.units.contracts.income, 0),
+    totalMonthlyIncome: filteredProperties.reduce((sum, p) => sum + getStakedPropertyIncome(p), 0),
   } : null;
 
   const handleSubmit = async function(e) {
@@ -263,7 +265,7 @@ export function Properties() {
                       {userIsAdmin && (
                         <div className="stat-item" style={{ gridRow: "span 2", backgroundColor: "#dcefff" }}>
                             <span className="stat-value main-stat money">
-                              {FMT.money.format(roundToNearest100(property.units.contracts.income))}
+                              {FMT.money.format(roundToNearest100(getStakedPropertyIncome(property)))}
                               <span className="currency-eg small">
                                 <span className="currency-line">جنــيــه</span>
                                 <span className="currency-line">مصري</span>

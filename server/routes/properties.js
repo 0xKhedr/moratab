@@ -48,15 +48,16 @@ propertiesRouter.get('/:propertyId', async (req, res) => {
 });
 
 propertiesRouter.patch('/:propertyId', async (req, res) => {
-    const propertyUpdate = await Property.updateOne({
-        _id: req.params.propertyId,
-    }, {
+    const property = await Property.findByIdAndUpdate(req.params.propertyId, {
         $set: req.body,
+    }, {
+        new: true,
+        runValidators: true,
     });
 
     res.status(200).json({
         status: 'success',
-        data: null,
+        data: { property, },
     });
 });
 

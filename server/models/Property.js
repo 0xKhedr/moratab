@@ -38,6 +38,12 @@ const propertySchema = new Schema({
         trim: true, lowercase: true,
         minLength: 1, maxLength: 30,
     },
+    stake: {
+        type: Number,
+        required: true,
+        min: 0, max: 1,
+        default: 1,
+    },
     config: {
         isPublic: {
             type: Boolean,

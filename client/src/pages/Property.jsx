@@ -46,6 +46,9 @@ const getInitialUnitForm = (purpose = 'residential') => ({
     number: '',
     purpose: purpose || 'residential',
 });
+const getPropertyStake = (property) => Number(property?.stake ?? 1);
+const formatStake = (property) => `${Math.round(getPropertyStake(property) * 100)}%`;
+const shouldShowStake = (property) => Math.abs(getPropertyStake(property) - 1) > 0.000001;
 
 export default function Property() {
     const { propertyId } = useParams();
@@ -57,7 +60,7 @@ export default function Property() {
     
     const [unitForm, setUnitForm] = useState(getInitialUnitForm());
     const [isEditingProperty, setIsEditingProperty] = useState(false);
-    const [propertyForm, setPropertyForm] = useState({ name: '', purpose: '' });
+    const [propertyForm, setPropertyForm] = useState({ name: '', purpose: '', stake: 1 });
 
     // Fetch property data
     const { data: propertyData, isLoading: isLoadingProperty } = useQuery({
@@ -108,10 +111,15 @@ export default function Property() {
     // Update property mutation
     const updatePropertyMutation = useMutation({
         mutationFn: async (propertyData) => {
-            await server.patch(`properties/${propertyId}`, propertyData);
+            const response = await server.patch(`properties/${propertyId}`, propertyData);
+            return response.data.data.property;
         },
-        onSuccess: () => {
+        onSuccess: (updatedProperty) => {
+            if (updatedProperty) {
+                queryClient.setQueryData(['property', propertyId], updatedProperty);
+            }
             queryClient.invalidateQueries({ queryKey: ['property', propertyId] });
+            queryClient.invalidateQueries({ queryKey: ['0', 'properties'] });
             setIsEditingProperty(false);
         },
         onError: (error) => {
@@ -152,17 +160,22 @@ export default function Property() {
         setPropertyForm({
             name: property.name,
             purpose: property.purpose,
+            stake: getPropertyStake(property),
         });
         setIsEditingProperty(true);
     };
 
     const handleSaveProperty = () => {
-        updatePropertyMutation.mutate(propertyForm);
+        const stake = Number(propertyForm.stake);
+        updatePropertyMutation.mutate({
+            ...propertyForm,
+            stake: Number.isFinite(stake) ? stake : 1,
+        });
     };
 
     const handleCancelEdit = () => {
         setIsEditingProperty(false);
-        setPropertyForm({ name: '', purpose: '' });
+        setPropertyForm({ name: '', purpose: '', stake: 1 });
     };
     
     const handleAddUnitSave = (e) => {
@@ -212,11 +225,27 @@ export default function Property() {
                                     <option key={value} value={value}>{label}</option>
                                 ))}
                             </select>
+                            <label className="property-stake-field" htmlFor="property-stake">
+                                <span>الحصة</span>
+                                <input
+                                    id="property-stake"
+                                    type="number"
+                                    min="0"
+                                    max="1"
+                                    step="0.01"
+                                    value={propertyForm.stake}
+                                    onChange={(e) => setPropertyForm({ ...propertyForm, stake: e.target.value })}
+                                    className="property-stake-input"
+                                />
+                            </label>
                         </div>
                     ) : (
                         <>
                             <h1 className="property-title">{property.name}</h1>
                             <span className="property-purpose-badge">{PURP[property.purpose]}</span>
+                            {shouldShowStake(property) && (
+                                <span className="property-stake-badge">الحصة {formatStake(property)}</span>
+                            )}
                         </>
                     )}
                 </div>
