@@ -23,7 +23,6 @@ import {
   Building2,
   Home,
   Filter,
-  RefreshCw,
   Trash2,
   FileDown,
 } from 'lucide-react';
@@ -83,29 +82,6 @@ export default function Payments() {
   const userCanAct = canPerformActions();
   const queryClient = useQueryClient();
 
-  // Revise mutation - fixes all contract payments
-  const reviseMutation = useMutation({
-    mutationFn: async () => {
-      const response = await server.post('contracts/revise');
-      return response.data;
-    },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries(['payments']);
-      const summary = data.data.summary;
-      alert(
-        `تمت مراجعة المدفوعات بنجاح!\n\n` +
-        `العقود المعالجة: ${summary.contractsProcessed}\n` +
-        `مدفوعات مضافة: ${summary.paymentsAdded}\n` +
-        `مدفوعات محدثة: ${summary.paymentsUpdated}\n` +
-        `مدفوعات محذوفة: ${summary.paymentsDeleted}\n` +
-        (summary.errors.length > 0 ? `\nأخطاء: ${summary.errors.length}` : '')
-      );
-    },
-    onError: (error) => {
-      alert('فشلت عملية المراجعة: ' + (error.response?.data?.message || error.message));
-    },
-  });
-
   // Delete payment mutation
   const deletePaymentMutation = useMutation({
     mutationFn: async (paymentId) => {
@@ -138,12 +114,6 @@ export default function Payments() {
       alert('فشل تسجيل الدفع: ' + (error.response?.data?.message || error.message));
     },
   });
-
-  const handleRevise = () => {
-    if (window.confirm('هل أنت متأكد من مراجعة جميع المدفوعات؟\nسيتم إضافة/تحديث/حذف المدفوعات حسب الحاجة.')) {
-      reviseMutation.mutate();
-    }
-  };
 
   const handleDeletePayment = (paymentId) => {
     if (window.confirm('هل أنت متأكد من حذف هذا المدفوع؟')) {
@@ -514,17 +484,6 @@ export default function Payments() {
             <FileDown size={18} strokeWidth={1.5} />
             تصدير PDF
           </button>
-          {userIsAdmin && (
-            <button 
-              className="revise-btn"
-              onClick={handleRevise}
-              disabled={reviseMutation.isPending}
-              title="مراجعة وإصلاح جميع المدفوعات"
-            >
-              <RefreshCw size={18} strokeWidth={1.5} className={reviseMutation.isPending ? 'spinning' : ''} />
-              {reviseMutation.isPending ? 'جاري المراجعة...' : 'مراجعة المدفوعات'}
-            </button>
-          )}
         </div>
       </header>
 
