@@ -116,7 +116,8 @@ unitsRouter.post('/:unitId/contracts', async (req, res) => {
         const schedule = new Schedule(contractInsertion);
         for (let slot = 0; slot <= schedule.tail; slot++) {
             const date = schedule.slot_to_date(slot)
-            const amount = contractInsertion.fee * (1 + contractInsertion.inflationRate / 100) ** Math.floor(slot / 12) * (1 + contractInsertion.tax / 100);
+            const base = contractInsertion.fee * (1 + contractInsertion.inflationRate / 100) ** Math.floor(slot / 12);
+            const amount = base + Math.floor(base * contractInsertion.tax / 100);
         
             paymentsAttributes.push({
                 contract: contractInsertion._id,

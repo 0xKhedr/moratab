@@ -168,7 +168,8 @@ contractsRouter.patch('/:contractId', async (req, res) => {
             console.log(lower, upper)
 
             const date = schedule.slot_to_date(slot);
-            const amount = contractUpdated.fee * (1 + contractUpdated.inflationRate / 100) ** Math.floor(slot / 12) * (1 + contractUpdated.tax / 100);
+            const base = contractUpdated.fee * (1 + contractUpdated.inflationRate / 100) ** Math.floor(slot / 12);
+            const amount = base + Math.floor(base * contractUpdated.tax / 100);
             
             paymentsAttributes.push({
                 contract: req.params.contractId,
@@ -196,7 +197,10 @@ contractsRouter.patch('/:contractId', async (req, res) => {
                 actual: { $exists: false, },
             }},
             { $set: {
-                'due.amount': { $multiply: [contractUpdated.fee, { $pow: [1 + contractUpdated.inflationRate / 100, { $floor: { $divide: [{ $subtract: ['$slot', 1] }, 12] } }] }, 1 + (contractUpdated.tax) / 100] },
+                'due.amount': { $let: {
+                    vars: { base: { $multiply: [contractUpdated.fee, { $pow: [1 + contractUpdated.inflationRate / 100, { $floor: { $divide: [{ $subtract: ['$slot', 1] }, 12] } }] }] } },
+                    in: { $add: ['$$base', { $floor: { $multiply: ['$$base', contractUpdated.tax / 100] } }] },
+                } },
                 'extras': contractUpdated.extras,
             }},
             { $merge: {
