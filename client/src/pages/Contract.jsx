@@ -352,10 +352,11 @@ export default function Contract() {
     }, [paymentForm, addPaymentMutation, contractId]);
 
     const handleMarkAsPaid = useCallback((payment) => {
+        const extrasTotal = payment.extras?.reduce((sum, e) => sum + (e.amount || 0), 0) || 0;
         const paymentData = {
             actual: {
                 date: new Date(),
-                amount: payment.due.amount
+                amount: payment.due.amount + extrasTotal
             }
         };
         markPaidMutation.mutate({ paymentId: payment._id, paymentData });
@@ -515,9 +516,8 @@ export default function Contract() {
     
     const totalPaid = payments.reduce((sum, payment) => {
         if (!payment.actual) return sum;
-        const baseAmount = payment.actual?.amount || 0;
-        const extrasTotal = payment.extras ? payment.extras.reduce((s, e) => s + (e.amount || 0), 0) : 0;
-        return sum + baseAmount + extrasTotal;
+        // actual.amount already includes extras (recorded at mark-as-paid time)
+        return sum + (payment.actual?.amount || 0);
     }, 0);
     
     const remaining = totalDue - totalPaid;
@@ -941,8 +941,8 @@ export default function Contract() {
                         <thead>
                             <tr>
                                 <th>تاريخ الاستحقاق</th>
+                                <th>قيمة الدفعة</th>
                                 <th>المبلغ المستحق</th>
-                                <th>الإضافات</th>
                                 <th>تاريخ الدفع</th>
                                 <th>المبلغ المدفوع والحالة</th>
                                 <th>إجراءات</th>
@@ -953,24 +953,18 @@ export default function Contract() {
                                 <tr key={payment._id} className={payment.actual ? 'paid' : 'unpaid'}>
                                     <td>{format.date.format(new Date(payment.due.date))}</td>
                                     <td>
-                                        {format.money.format(payment.due.amount)} 
+                                        {format.money.format(payment.due.amount)}
                                         <span className="currency-eg">
                                             <span className="currency-line">جنيه</span>
                                             <span className="currency-line">مصري</span>
                                         </span>
                                     </td>
                                     <td>
-                                        {payment.extras && payment.extras.length > 0 ? (
-                                            <div className="payment-extras-cell">
-                                                {payment.extras.map((extra, idx) => (
-                                                    <span key={idx} className="payment-extra-tag">
-                                                        {extra.name}: {format.money.format(extra.amount)}
-                                                    </span>
-                                                ))}
-                                            </div>
-                                        ) : (
-                                            <span className="no-extras-indicator">-</span>
-                                        )}
+                                        {format.money.format(payment.due.amount + (payment.extras?.reduce((s, e) => s + (e.amount || 0), 0) || 0))}
+                                        <span className="currency-eg">
+                                            <span className="currency-line">جنيه</span>
+                                            <span className="currency-line">مصري</span>
+                                        </span>
                                     </td>
                                     <td>{payment.actual ? format.date.format(new Date(payment.actual.date)) : '-'}</td>
                                     <td>

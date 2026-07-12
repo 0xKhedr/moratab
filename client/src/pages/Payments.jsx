@@ -122,7 +122,8 @@ export default function Payments() {
   };
 
   const handleMarkPaid = (payment) => {
-    const amount = payment.due.amount;
+    const extrasTotal = payment.extras?.reduce((sum, e) => sum + (e.amount || 0), 0) || 0;
+    const amount = payment.due.amount + extrasTotal;
     if (window.confirm(`هل تريد تسجيل دفع بقيمة ${FMT.money.format(amount)} ج.م؟`)) {
       markPaidMutation.mutate({
         paymentId: payment._id,
@@ -444,7 +445,8 @@ export default function Payments() {
       // For total section, track paid vs unpaid
       if (selectedSection === 'total') {
         if (payment.actual) {
-          acc.paid += (payment.actual.amount || amount) + extrasTotal;
+          // actual.amount already includes extras (recorded at mark-as-paid time)
+          acc.paid += payment.actual.amount || amount;
         } else {
           acc.unpaid += amount;
         }
@@ -838,21 +840,12 @@ export default function Payments() {
                     <div className="amount-main">
                       {FMT.money.format(
                         payment.due.amount + (payment.extras?.reduce((sum, e) => sum + (e.amount || 0), 0) || 0)
-                      )} 
+                      )}
                       <span className="currency-eg">
                         <span className="currency-line">جنيه</span>
                         <span className="currency-line">مصري</span>
                       </span>
                     </div>
-                    {payment.extras && payment.extras.length > 0 && (
-                      <div className="extras-breakdown">
-                        {payment.extras.map((extra, idx) => (
-                          <span key={idx} className="extra-item-small">
-                            {extra.name}: {FMT.money.format(extra.amount)}
-                          </span>
-                        ))}
-                      </div>
-                    )}
                   </span>
                   <span className="status-cell">
                     <StatusIcon strokeWidth={1.5} />
