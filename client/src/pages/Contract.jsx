@@ -942,6 +942,7 @@ export default function Contract() {
                             <tr>
                                 <th>تاريخ الاستحقاق</th>
                                 <th>قيمة الدفعة</th>
+                                <th>الإضافات</th>
                                 <th>المبلغ المستحق</th>
                                 <th>تاريخ الدفع</th>
                                 <th>المبلغ المدفوع والحالة</th>
@@ -958,6 +959,19 @@ export default function Contract() {
                                             <span className="currency-line">جنيه</span>
                                             <span className="currency-line">مصري</span>
                                         </span>
+                                    </td>
+                                    <td>
+                                        {payment.extras && payment.extras.length > 0 ? (
+                                            <div className="payment-extras-cell">
+                                                {payment.extras.map((extra, idx) => (
+                                                    <span key={idx} className="payment-extra-tag">
+                                                        {extra.name}: {format.money.format(extra.amount)}
+                                                    </span>
+                                                ))}
+                                            </div>
+                                        ) : (
+                                            <span className="no-extras-indicator">-</span>
+                                        )}
                                     </td>
                                     <td>
                                         {format.money.format(payment.due.amount + (payment.extras?.reduce((s, e) => s + (e.amount || 0), 0) || 0))}
